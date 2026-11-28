@@ -258,6 +258,7 @@ public class LevelBuilder : MonoBehaviour
     void NoMonsterZone(Vector3 center, Vector3 size)
     {
         Transform t = NewEmpty("NoMonsterZone", collision.parent);
+        t.gameObject.layer = LayerMask.NameToLayer("Environment");   // 길찾기 굽기는 Environment 레이어만 봄
         var v = t.gameObject.AddComponent<NavMeshModifierVolume>();
         v.center = center;
         v.size = size;
