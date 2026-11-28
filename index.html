@@ -1,0 +1,3224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 던전 탈출! - 프로토타입 3단계</title>
+
+<!--
+  =====================================================================
+  화면 위에 겹쳐 보이는 글자/막대(HUD)의 모양을 정하는 부분 (CSS)
+  =====================================================================
+-->
+<style>
+  html, body {
+    margin: 0; padding: 0; overflow: hidden;
+    background: #000; font-family: "Malgun Gothic", "맑은 고딕", sans-serif;
+    user-select: none;
+  }
+  canvas { display: block; }
+
+  /* HUD 전체를 담는 상자. 마우스 클릭은 아래 게임 화면으로 통과시킴 */
+  #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; z-index: 10; }
+
+  /* 화면 정중앙 조준점(+) */
+  #crosshair {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: 28px; font-weight: bold; color: rgba(255,255,255,0.9);
+    text-shadow: 0 0 3px #000, 0 0 6px #000; line-height: 1;
+  }
+
+  /* 왼쪽 아래 체력바 */
+  #healthWrap { position: absolute; left: 24px; bottom: 24px; width: 280px; }
+  #healthWrap .label { font-size: 14px; margin-bottom: 4px; text-shadow: 0 0 4px #000; }
+  #healthBar {
+    width: 100%; height: 20px; background: rgba(40,0,0,0.75);
+    border: 2px solid rgba(255,255,255,0.5); border-radius: 4px; overflow: hidden;
+  }
+  #healthFill { height: 100%; width: 100%; background: linear-gradient(#ff5555, #b81c1c); transition: width 0.1s; }
+  #healthText { font-size: 13px; margin-top: 3px; text-shadow: 0 0 4px #000; }
+
+  /* 아래 가운데 스킬 쿨타임 */
+  #skills { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 12px; }
+  .skill {
+    position: relative; width: 78px; height: 78px; border-radius: 8px; overflow: hidden;
+    background: rgba(0,0,0,0.55); border: 2px solid rgba(255,160,60,0.9);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 12px; text-align: center; text-shadow: 0 0 3px #000;
+  }
+  .skill.notReady { border-color: rgba(120,120,120,0.8); }
+  .skill .name { font-weight: bold; font-size: 13px; z-index: 2; }
+  .skill .key { color: #ffd27a; font-size: 11px; z-index: 2; margin-top: 2px; }
+  .skill .time { font-size: 18px; font-weight: bold; z-index: 2; margin-top: 2px; min-height: 20px; }
+  /* 쿨타임 동안 위에서 아래로 줄어드는 어두운 덮개 */
+  .skill .cover { position: absolute; left: 0; bottom: 0; width: 100%; height: 0%; background: rgba(0,0,0,0.65); z-index: 1; }
+
+  /* 오른쪽 위 정보(남은 몬스터, 열쇠) */
+  #info {
+    position: absolute; top: 16px; right: 16px; padding: 10px 14px; border-radius: 8px;
+    background: rgba(0,0,0,0.5); font-size: 16px; line-height: 1.6; text-shadow: 0 0 3px #000;
+    transition: right 0.15s;
+  }
+  #keyStatus.has { color: #ffe14d; font-weight: bold; }
+
+  /* 화면 위 가운데 보스 이름 + 체력바 */
+  #bossHud { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 560px; max-width: 70vw; text-align: center; }
+  #bossHud.hidden { display: none; }
+  #bossName { font-size: 20px; font-weight: bold; letter-spacing: 2px; margin-bottom: 6px; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+  #bossBar { width: 100%; height: 16px; background: rgba(30,0,0,0.75); border: 2px solid rgba(255,255,255,0.55); border-radius: 4px; overflow: hidden; }
+  #bossFill { height: 100%; width: 100%; background: linear-gradient(#ff4a4a, #9c1010); transition: width 0.1s; }
+  #bossHud.phase2 #bossFill { background: linear-gradient(#6dff7a, #1f9c2c); }   /* 2페이즈: 초록 */
+  #bossHud.shielded #bossFill { background: linear-gradient(#e0f2ff, #6aa8d8); } /* 보호막 중: 하얀 푸른빛 */
+
+  /* 맞았을 때 화면 가장자리를 빨갛게 */
+  #vignette {
+    position: absolute; inset: 0; opacity: 0;
+    box-shadow: inset 0 0 160px 70px rgba(255,0,0,0.85);
+  }
+
+  /* 화면 가운데 큰 안내 문구 (시작 / 일시정지 / 게임 오버 / 클리어) */
+  #overlay {
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.55); color: #fff; text-align: center; cursor: pointer;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h1 { font-size: 48px; margin: 0 0 12px; text-shadow: 0 0 12px #000; }
+  #overlay p { font-size: 18px; margin: 6px 0; }
+  #overlay .controls { margin-top: 18px; font-size: 15px; line-height: 1.8; color: #ddd; }
+  #overlay .controls b { color: #ffd27a; }
+  #overlay .controls .test { color: #999; font-size: 13px; }
+  #overlay p.big { font-size: 26px; font-weight: bold; }
+  #overlay p.small { font-size: 13px; color: #aaa; }
+  #overlay.gameover h1 { color: #ff4a4a; }
+  #overlay.clear h1 { color: #ffe14d; }
+
+  /* 조절 패널(lil-gui)이 안내 문구보다 위에 오도록 */
+  .lil-gui.autoPlace { z-index: 1000 !important; }
+</style>
+
+<!--
+  =====================================================================
+  외부 라이브러리 주소 (버전 번호 고정)
+  - three: 3D 그래픽 라이브러리
+  - lil-gui: 수치 조절 패널 라이브러리
+  인터넷에서 불러오므로 실행할 때 인터넷 연결이 필요합니다.
+  =====================================================================
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "lil-gui": "https://cdn.jsdelivr.net/npm/lil-gui@0.19.2/dist/lil-gui.esm.min.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- HUD: 게임 화면 위에 겹쳐 보이는 정보들 -->
+<div id="hud">
+  <div id="vignette"></div>
+  <div id="crosshair">+</div>
+
+  <div id="healthWrap">
+    <div class="label">체력</div>
+    <div id="healthBar"><div id="healthFill"></div></div>
+    <div id="healthText">100 / 100</div>
+  </div>
+
+  <div id="skills">
+    <div class="skill" id="skillFireball"><div class="cover"></div><div class="name">파이어볼</div><div class="key">좌클릭</div><div class="time"></div></div>
+    <div class="skill" id="skillAoe"><div class="cover"></div><div class="name">범위 폭발</div><div class="key">우클릭</div><div class="time"></div></div>
+    <div class="skill" id="skillTeleport"><div class="cover"></div><div class="name">순간이동</div><div class="key">Shift</div><div class="time"></div></div>
+  </div>
+
+  <div id="info">
+    <div id="room1Info">
+      <div>남은 몬스터: <span id="enemyCount">3</span></div>
+      <div>열쇠: <span id="keyStatus">없음</span></div>
+    </div>
+    <div id="room4Info" style="display:none">방 4 — 보스</div>
+  </div>
+
+  <div id="bossHud" class="hidden">
+    <div id="bossName"></div>
+    <div id="bossBar"><div id="bossFill"></div></div>
+  </div>
+</div>
+
+<!-- 화면 가운데 안내 문구 -->
+<div id="overlay"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import GUI from 'lil-gui';
+
+// =====================================================================
+// CONFIG — 게임의 모든 숫자를 한곳에 모아둔 곳
+// ---------------------------------------------------------------------
+// 숫자를 바꾸고 싶으면 여기를 고치거나, 게임 중 H키 조절 패널을 쓰면 됩니다.
+// 단위: 길이 1 = 1m, 시간 = 초
+// Unity로 옮길 때는 이 값들을 ScriptableObject나 인스펙터 값으로 옮기면 됩니다.
+// =====================================================================
+const CONFIG = {
+  room: {
+    width: 20,            // 방 가로 (X 방향)
+    length: 30,           // 방 세로 (Z 방향)
+    wallHeight: 5,        // 벽 높이 (= 천장 높이)
+    wallThickness: 1,     // 벽 두께
+    pillarSize: 1.5,      // 기둥 한 변 길이
+    pillarPositions: [[-4, -6], [4, -6], [-4, 6], [4, 6]], // 기둥 위치 [x, z] (방 가운데 기준)
+    doorWidth: 3,         // 문 너비
+    doorHeight: 3,        // 문 높이
+    corridorLength: 10,   // 방 1 문 뒤 → 방 4 입구까지 복도 길이
+    corridorHeight: 3.5,  // 문 뒤 복도 천장 높이
+  },
+  light: {
+    ambient: 1.2,         // 전체 조명 밝기 (처음 0.35 → 0.7 → 지금 1.2)
+    ambientColor: '#a89c8c', // 전체 조명 색 (처음엔 어두운 청회색 #445066 → 밝은 따뜻한 회색)
+    ceilingLight: 1.0,    // 위에서 은은하게 비추는 조명 밝기 (기둥 앞면처럼 횃불이 안 닿는 곳을 밝힘)
+    torchIntensity: 80,   // 횃불 밝기 (처음 25 → 35 → 지금 80)
+    torchRange: 24,       // 횃불이 비추는 거리 (처음 16)
+    fogNear: 20,          // 안개가 시작되는 거리 (처음 12)
+    fogFar: 70,           // 안개가 완전히 짙어지는 거리 (처음 45)
+    torchFlicker: 0.25,   // 횃불 깜빡임 정도 (0 = 안 깜빡임)
+    torchPositions: [[-9.7, 3.2, -10], [9.7, 3.2, -10], [-9.7, 3.2, 4], [9.7, 3.2, 4]], // [x, y, z]
+  },
+  player: {
+    height: 1.8,          // 키
+    radius: 0.4,          // 몸 반지름 (충돌용)
+    maxHealth: 100,       // 최대 체력
+    moveSpeed: 5,         // 이동 속도 (초당 m)
+    jumpHeight: 1.5,      // 점프 높이
+    gravity: 25,          // 중력 (클수록 빨리 떨어짐)
+    teleportDistance: 5,  // 순간이동 거리
+    teleportCooldown: 3,  // 순간이동 쿨타임
+    mouseSensitivity: 0.0025, // 마우스 감도
+    startPosition: [0, 11],   // 시작 위치 [x, z] (문 반대쪽 끝. 너무 벽에 붙이면 시작부터 카메라가 당겨짐)
+  },
+  camera: {
+    right: 0.6,           // 플레이어 오른쪽으로 얼마나
+    up: 1.6,              // 위로 얼마나
+    back: 3.5,            // 뒤로 얼마나
+    pitchMin: -60,        // 아래로 볼 수 있는 최대 각도
+    pitchMax: 70,         // 위로 볼 수 있는 최대 각도
+    followSharpness: 20,  // 따라가는 빠르기 (클수록 딱 붙음, 작을수록 느긋함)
+    wallPadding: 0.2,     // 벽에 부딪혔을 때 벽에서 얼마나 떨어뜨릴지
+    fadeDistance: 1.3,    // 카메라가 이보다 가까우면 플레이어를 반투명하게
+    fov: 70,              // 시야각
+  },
+  aim: {
+    maxDistance: 50,      // 아무것도 안 맞으면 이 거리 앞을 조준점으로 사용
+  },
+  fireball: {
+    speed: 20, damage: 25, range: 50,
+    cooldown: 0.4,        // 쿨타임 (휘두르기 시작부터 셈). 휘두르는 동작 길이도 이 값
+    fireDelay: 0.12,      // 클릭 → 휘두르기 시작 → 이만큼 뒤에 발사
+    reserveWindow: 0.15,  // 휘두르기가 끝나기 이만큼 전부터의 클릭은 예약 (끝나자마자 한 번 더)
+    diameter: 0.4,        // 눈에 보이는 크기 (지름)
+    hitRadius: 0.3,       // 몬스터에 맞는 판정 범위 (반지름, 넉넉하게)
+  },
+  aoe: {
+    radius: 3, damage: 40, cooldown: 5,
+    maxDistance: 25,      // 플레이어에서 최대 거리
+    maxHeight: 4,         // 이 높이까지 떠 있는 몬스터도 맞음
+  },
+  groundEnemy: {
+    height: 1.8, radius: 0.4,
+    maxHealth: 60, moveSpeed: 3,
+    detectRange: 15,      // 이 거리 안에 들어오면 발견
+    keepMin: 7, keepMax: 12, // 플레이어와 유지하려는 거리
+    attackInterval: 2,    // 공격 간격
+    strafeSpeedRatio: 0.5,// 게걸음 속도 = 이동 속도 × 이 값
+    spawns: [[-5, -10], [5, -10]], // 시작 위치 [x, z]
+  },
+  flyingEnemy: {
+    diameter: 0.8, maxHealth: 30,
+    detectRange: 15,
+    orbitRadius: 8,       // 플레이어 주변을 도는 원의 반지름
+    flySpeed: 4,          // 나는 속도
+    minHeight: 3, maxHeight: 5, // 둥둥 떠다니는 높이 범위
+    bobSpeed: 1.2,        // 위아래로 오르내리는 빠르기
+    attackInterval: 3,
+    spawn: [0, -5],       // 시작 위치 [x, z] (플레이어 시작점에서 16m → 시작하자마자 발견되지 않음)
+  },
+  enemyOrb: {
+    speed: 10, damage: 10,
+    diameter: 0.5,        // 보라색 마법구 크기 (지름)
+    range: 40,            // 이만큼 날아가면 사라짐
+  },
+  keyDoor: {
+    keyPosition: [0, -12.5], // 열쇠가 나타나는 곳 [x, z] (문 앞)
+    pickupDistance: 1.2,  // 이만큼 가까우면 열쇠 획득
+    doorOpenDistance: 3,  // 열쇠를 가진 채 이만큼 가까우면 문 열림
+    doorOpenSpeed: 1.5,   // 문이 올라가는 속도
+  },
+  // 방 4 (원형 보스방). 중심 위치는 방 1·복도 길이로 자동 계산됨
+  room4: {
+    radius: 15,           // 반지름 (지름 30)
+    height: 8,            // 천장 높이
+    doorWidth: 3, doorHeight: 3,
+    pillarDistance: 9,    // 방 중심에서 기둥까지 거리
+    pillarSize: 1.5,
+    torchCount: 6,
+    entryTriggerDepth: 3, // 입구에서 이만큼 들어오면 문이 닫히고 보스가 깨어남
+    exitCorridorLength: 6,// 출구 뒤 복도 길이
+    entrySpawnBack: 3,    // 4번 키·R키로 올 때, 방 입구에서 이만큼 뒤(복도)에 섬
+  },
+  boss: {
+    name: '감옥의 파수꾼',
+    maxHealth: 600,
+    moveSpeed: 2,
+    height: 4, radius: 1.2, // 키, 충돌 반지름 (플레이어를 밀어내는 크기)
+    hitRadius: 0.8,       // 파이어볼에 맞는 몸통 반지름 (해골이라 몸이 가늘어서 충돌 반지름보다 작게)
+    telegraphTime: 1,     // 탄막 예고 시간 (1페이즈)
+    telegraphTime2: 0.7,  // 예고 동작 시간 (2페이즈)
+    attackInterval: 2.5,  // 공격이 끝나고 다음 예고까지 (1페이즈)
+    attackInterval2: 1.6, // (2페이즈)
+    phase2Ratio: 0.5,     // 체력이 이 비율 이하가 되면 2페이즈
+    summonRatio1: 0.75,   // 첫 번째 소환 + 보호막
+    summonRatio2: 0.35,   // 두 번째 소환 + 보호막 (2페이즈)
+    wakeTime: 1.5,        // 깨어나는 연출 시간
+    roarTime: 1,          // 2페이즈로 바뀔 때 포효 시간
+    deathRemoveTime: 2,   // 쓰러지고 사라질 때까지
+    colors: {
+      bone: '#cfc8b4',    // 뼈 (회백색)
+      glow1: '#bfe6ff',   // 눈·가슴 빛, 1페이즈 (하얀 푸른빛). 보호막도 이 색
+      glow2: '#4dff6a',   // 2페이즈 (초록)
+      weak: '#ffc400',    // 약점 노출 (진한 노랑)
+    },
+    blast: {              // 패턴 A: 바닥 장판
+      count: 3, count2: 5,      // 개수 (1페이즈 / 2페이즈). 1개는 플레이어 발밑
+      radius: 2.5,
+      warnTime: 1.2, warnTime2: 0.9, // 빨간 원이 뜨고 터질 때까지
+      damage: 20,
+      randomRange: 6,     // 나머지 원은 플레이어 주변 이 거리 안 무작위
+      minGap: 2,          // 원끼리 중심이 이만큼 이상 떨어지게
+    },
+    fan: {                // 패턴 B: 탄막 (부채꼴 마법구)
+      count: 5, count2: 7, spreadDeg: 60,
+      speed: 12, damage: 10, diameter: 0.6, range: 40,
+      repeatDelay2: 0.5,  // 2페이즈: 이만큼 뒤에 틈을 엇갈려 한 번 더
+    },
+    summon: {             // 소환 + 보호막
+      count: 2, count2: 3,      // 도깨비불 수 (75% / 35%)
+      shieldRadius: 2.6,
+      blastIntervalMult: 2,     // 보호막 중 장판 간격 = 평소 공격 간격 × 이 값
+      spawnHeight: 4,           // 도깨비불이 나타나는 높이
+      spawnDistance: 3,         // 보스에서 이만큼 떨어진 곳에 나타남
+    },
+    weak: {               // 약점 노출
+      time: 3,            // 노출 시간 (보스 멈춤)
+      damageMult: 2,      // 약점에 맞으면 데미지 배수
+      eyeRadius: 0.35,    // 눈 판정 반지름
+      coreRadius: 0.6,    // 가슴 핵 판정 반지름
+    },
+  },
+  effects: {
+    hitFlashTime: 0.1,     // 몬스터가 하얗게 번쩍이는 시간
+    deathRemoveTime: 1,     // 쓰러지고 사라질 때까지 시간
+    shakeStrength: 0.15,    // 피격 시 카메라 흔들림 세기
+    shakeTime: 0.25,        // 피격 시 카메라 흔들림 시간
+    damageVignetteTime: 0.35, // 피격 시 화면 가장자리 빨간색 지속 시간
+    teleportFlashTime: 0.3, // 순간이동 빛 효과 시간
+    losReactionTime: 0.5,   // 숨었다가 다시 보이면 몬스터가 쏘기까지 최소 시간
+  },
+};
+
+// =====================================================================
+// 공통 준비물 — 화면(렌더러), 장면(씬), 카메라, 시계
+// =====================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050608);
+scene.fog = new THREE.Fog(0x050608, CONFIG.light.fogNear, CONFIG.light.fogFar); // 멀리 있는 것은 어둡게
+
+const camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, window.innerWidth / window.innerHeight, 0.05, 200);
+const clock = new THREE.Clock();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// 레벨(벽, 바닥, 기둥, 문)을 모아두는 목록
+const levelMeshes = []; // 레이캐스트(광선 쏘기)용 3D 물체
+const solidBoxes = [];  // 충돌 계산용 상자 정보 {min, max}
+
+// 게임 안의 물체 목록 (아래에서 채워짐)
+let player, tpCamera, playerAttack, keyAndDoor;
+let boss = null;       // 방 4 보스
+let floorBlasts = [];  // 보스 바닥 장판 목록
+let enemies = [];
+let projectiles = [];
+
+// 자주 쓰는 계산 도구
+const raycaster = new THREE.Raycaster();
+const tmpV1 = new THREE.Vector3();
+const tmpV2 = new THREE.Vector3();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DEG = Math.PI / 180;
+
+// ---------------------------------------------------------------------
+// 빛나는 효과용 동그란 그림을 코드로 만들기 (외부 이미지 파일 대신)
+// 가운데는 하얗고 바깥으로 갈수록 투명해지는 원
+// ---------------------------------------------------------------------
+const glowTexture = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.25, 'rgba(255,255,255,0.8)');
+  grd.addColorStop(0.6, 'rgba(255,255,255,0.2)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+})();
+
+// 빛나는 동그라미(스프라이트) 하나 만들기. 스프라이트 = 항상 카메라를 바라보는 평면
+function makeGlowSprite(color, size, opacity = 1) {
+  const mat = new THREE.SpriteMaterial({
+    map: glowTexture, color, transparent: true, opacity,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+  });
+  const s = new THREE.Sprite(mat);
+  s.scale.set(size, size, 1);
+  return s;
+}
+
+// =====================================================================
+// 충돌 계산 도우미 함수들
+// ---------------------------------------------------------------------
+// 벽·기둥·문을 "상자", 플레이어·몬스터를 위에서 본 "원"으로 생각해서 계산합니다.
+// (Unity에서는 CharacterController와 Collider가 이 일을 대신 해줍니다)
+// =====================================================================
+
+// 원(위에서 본 몸통)이 상자와 겹치면 바깥으로 밀어냄
+function resolveCircleVsBoxes(pos, radius, bottomY, topY) {
+  for (let pass = 0; pass < 2; pass++) { // 모서리에서 두 상자에 동시에 닿을 수 있어서 두 번 계산
+    for (const b of solidBoxes) {
+      // 바닥·천장 판은 옆으로 밀어내는 대상이 아님 (높이는 따로 처리)
+      if (b.slab) continue;
+      // 높이가 겹치지 않으면 무시 (예: 위로 올라간 문)
+      if (b.max.y <= bottomY + 0.01 || b.min.y >= topY - 0.01) continue;
+      const cx = clamp(pos.x, b.min.x, b.max.x);
+      const cz = clamp(pos.z, b.min.z, b.max.z);
+      const dx = pos.x - cx, dz = pos.z - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= radius * radius) continue;
+      if (d2 > 1e-8) {
+        const d = Math.sqrt(d2);
+        pos.x = cx + (dx / d) * radius;
+        pos.z = cz + (dz / d) * radius;
+      } else {
+        // 중심이 상자 안에 들어간 경우: 가장 가까운 면 쪽으로 빼냄
+        const l = pos.x - b.min.x, r = b.max.x - pos.x, bk = pos.z - b.min.z, f = b.max.z - pos.z;
+        const m = Math.min(l, r, bk, f);
+        if (m === l) pos.x = b.min.x - radius;
+        else if (m === r) pos.x = b.max.x + radius;
+        else if (m === bk) pos.z = b.min.z - radius;
+        else pos.z = b.max.z + radius;
+      }
+    }
+  }
+}
+
+// 원이 어떤 상자와 겹치는지 검사만 함 (밀어내지 않음)
+function circleHitsBoxes(pos, radius, bottomY, topY) {
+  for (const b of solidBoxes) {
+    if (b.slab) continue;
+    if (b.max.y <= bottomY + 0.01 || b.min.y >= topY - 0.01) continue;
+    const cx = clamp(pos.x, b.min.x, b.max.x);
+    const cz = clamp(pos.z, b.min.z, b.max.z);
+    const dx = pos.x - cx, dz = pos.z - cz;
+    if (dx * dx + dz * dz < radius * radius) return true;
+  }
+  return false;
+}
+
+// 공(날아가는 마법구)이 상자(벽·바닥·천장·기둥·문)에 닿았는지 검사
+function sphereHitsBoxes(pos, radius) {
+  for (const b of solidBoxes) {
+    const cx = clamp(pos.x, b.min.x, b.max.x);
+    const cy = clamp(pos.y, b.min.y, b.max.y);
+    const cz = clamp(pos.z, b.min.z, b.max.z);
+    const dx = pos.x - cx, dy = pos.y - cy, dz = pos.z - cz;
+    if (dx * dx + dy * dy + dz * dz < radius * radius) return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------
+// 방 4(원형 방)의 둥근 벽 충돌
+// 둥근 벽은 상자로 표현할 수 없어서 "중심에서의 거리"로 따로 계산합니다.
+// (Unity에서는 MeshCollider가 대신 해줍니다)
+// ---------------------------------------------------------------------
+const ROOM4_CENTER = new THREE.Vector3(
+  0, 0, -CONFIG.room.length / 2 - CONFIG.room.wallThickness - CONFIG.room.corridorLength - CONFIG.room4.radius);
+
+// 둥근 벽에 닿았으면 {dx, dz, d}, 아니면 null
+// allowGap = true면 입구·출구 구멍(문 높이 아래)은 통과할 수 있음 (보스는 false)
+function room4WallHit(pos, radius, bottomY, allowGap) {
+  const R4 = CONFIG.room4;
+  const dx = pos.x - ROOM4_CENTER.x, dz = pos.z - ROOM4_CENTER.z;
+  const d = Math.hypot(dx, dz);
+  if (d <= R4.radius - radius || d > R4.radius + 2) return null; // 방 안쪽이거나 아예 먼 곳
+  if (bottomY >= R4.height) return null;
+  if (allowGap && Math.abs(dx) < R4.doorWidth / 2 && bottomY < R4.doorHeight) return null;
+  return { dx, dz, d };
+}
+
+// 상자 + 둥근 벽 모두 고려해서 밀어내기
+function resolveCircleVsLevel(pos, radius, bottomY, topY, allowGap = true) {
+  resolveCircleVsBoxes(pos, radius, bottomY, topY);
+  const h = room4WallHit(pos, radius, bottomY, allowGap);
+  if (h) {
+    const k = (CONFIG.room4.radius - radius) / h.d;
+    pos.x = ROOM4_CENTER.x + h.dx * k;
+    pos.z = ROOM4_CENTER.z + h.dz * k;
+  }
+}
+function circleHitsLevel(pos, radius, bottomY, topY, allowGap = true) {
+  return circleHitsBoxes(pos, radius, bottomY, topY) || !!room4WallHit(pos, radius, bottomY, allowGap);
+}
+function sphereHitsLevel(pos, radius) {
+  return sphereHitsBoxes(pos, radius) || !!room4WallHit(pos, radius, pos.y - radius, true);
+}
+// 이 위치가 방 4 안인지
+function isInRoom4(pos) {
+  return Math.hypot(pos.x - ROOM4_CENTER.x, pos.z - ROOM4_CENTER.z) < CONFIG.room4.radius;
+}
+
+// 공이 세워진 캡슐(플레이어·지상 몬스터)에 닿았는지 검사
+function sphereHitsCapsule(p, sr, feet, capRadius, capHeight) {
+  const y0 = feet.y + capRadius, y1 = feet.y + capHeight - capRadius;
+  const cy = clamp(p.y, y0, y1);
+  const dx = p.x - feet.x, dy = p.y - cy, dz = p.z - feet.z;
+  const rr = sr + capRadius;
+  return dx * dx + dy * dy + dz * dz < rr * rr;
+}
+
+// 두 점 사이에 벽·기둥이 있는지 (시야가 막혔는지) 레이캐스트로 검사
+function isLineBlocked(from, to) {
+  tmpV1.subVectors(to, from);
+  const dist = tmpV1.length();
+  if (dist < 0.001) return false;
+  raycaster.set(from, tmpV1.divideScalar(dist));
+  raycaster.near = 0;
+  raycaster.far = dist;
+  return raycaster.intersectObjects(levelMeshes, false).length > 0;
+}
+
+// =====================================================================
+// 효과(Effects) — 불꽃 입자, 폭발, 빛 번쩍임 등 눈요기 담당
+// ---------------------------------------------------------------------
+// 입자 = 잠깐 나타났다 사라지는 작은 빛 덩어리
+// =====================================================================
+const FX = {
+  MAX_PARTICLES: 600,
+  particles: [],
+  pool: [],        // 다 쓴 입자를 버리지 않고 재사용 (성능을 위해)
+  timed: [],       // 일정 시간 동안 변하는 효과 (번쩍임, 퍼지는 원 등)
+  lights: [],      // 폭발 때 잠깐 켜지는 조명 (개수를 고정해야 화면이 끊기지 않음)
+  lightIndex: 0,
+
+  init() {
+    for (let i = 0; i < 3; i++) {
+      const l = new THREE.PointLight(0xff8833, 0, 8, 2);
+      scene.add(l);
+      this.lights.push({ light: l, time: 0, dur: 1, base: 0 });
+    }
+  },
+
+  // 입자 하나 만들기
+  spawn({ pos, vel, color, size, life, endSize = 0, gravity = 0, drag = 0 }) {
+    if (this.particles.length >= this.MAX_PARTICLES) return;
+    const s = this.pool.pop() || makeGlowSprite(0xffffff, 1);
+    s.material.color.set(color);
+    s.material.opacity = 1;
+    s.position.copy(pos);
+    s.scale.set(size, size, 1);
+    scene.add(s);
+    this.particles.push({ s, vel: vel.clone(), life, maxLife: life, size, endSize, gravity, drag });
+  },
+
+  // 사방으로 터지는 입자 여러 개
+  burst(pos, color, count, speed, life, size, gravity = 0) {
+    for (let i = 0; i < count; i++) {
+      const dir = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
+      this.spawn({
+        pos, vel: dir.multiplyScalar(speed * (0.4 + Math.random() * 0.6)),
+        color, size: size * (0.6 + Math.random() * 0.6), life: life * (0.6 + Math.random() * 0.6),
+        gravity, drag: 2,
+      });
+    }
+  },
+
+  // 한 점에서 커지며 사라지는 빛 덩어리
+  flash(pos, color, size, life) {
+    const s = makeGlowSprite(color, 0.1);
+    s.position.copy(pos);
+    scene.add(s);
+    this.timed.push({
+      t: 0, dur: life,
+      update: (k) => { const sc = size * (0.3 + 0.7 * k); s.scale.set(sc, sc, 1); s.material.opacity = 1 - k; },
+      end: () => { scene.remove(s); s.material.dispose(); },
+    });
+  },
+
+  // 바닥에서 퍼져 나가는 원 (범위 폭발용)
+  groundRing(pos, color, radius, life) {
+    const geo = new THREE.RingGeometry(0.85, 1, 48);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(pos.x, 0.05, pos.z);
+    scene.add(m);
+    this.timed.push({
+      t: 0, dur: life,
+      update: (k) => { const sc = radius * (0.2 + 0.8 * Math.sqrt(k)); m.scale.set(sc, sc, 1); mat.opacity = 1 - k; },
+      end: () => { scene.remove(m); geo.dispose(); mat.dispose(); },
+    });
+  },
+
+  // 잠깐 켜졌다 꺼지는 조명
+  lightPulse(pos, color, intensity, distance, life) {
+    const L = this.lights[this.lightIndex];
+    this.lightIndex = (this.lightIndex + 1) % this.lights.length;
+    L.light.position.copy(pos);
+    L.light.color.set(color);
+    L.light.distance = distance;
+    L.base = intensity; L.time = 0; L.dur = life;
+    L.light.intensity = intensity;
+  },
+
+  // 작은 폭발 = 번쩍임 + 입자 + 조명
+  smallExplosion(pos, color, lightColor) {
+    this.flash(pos, color, 1.6, 0.25);
+    this.burst(pos, color, 14, 5, 0.35, 0.3);
+    this.lightPulse(pos, lightColor ?? color, 25, 6, 0.25);
+  },
+
+  update(dt) {
+    // 입자 움직이기
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        scene.remove(p.s);
+        this.pool.push(p.s);
+        this.particles.splice(i, 1);
+        continue;
+      }
+      const k = 1 - p.life / p.maxLife; // 0 → 1 로 진행
+      p.vel.y -= p.gravity * dt;
+      p.vel.multiplyScalar(Math.max(0, 1 - p.drag * dt));
+      p.s.position.addScaledVector(p.vel, dt);
+      const sc = p.size + (p.endSize - p.size) * k;
+      p.s.scale.set(sc, sc, 1);
+      p.s.material.opacity = 1 - k;
+    }
+    // 시간형 효과
+    for (let i = this.timed.length - 1; i >= 0; i--) {
+      const e = this.timed[i];
+      e.t += dt;
+      const k = Math.min(1, e.t / e.dur);
+      e.update(k);
+      if (k >= 1) { e.end(); this.timed.splice(i, 1); }
+    }
+    // 폭발 조명 서서히 끄기
+    for (const L of this.lights) {
+      if (L.light.intensity <= 0) continue;
+      L.time += dt;
+      L.light.intensity = Math.max(0, L.base * (1 - L.time / L.dur));
+    }
+  },
+
+  clear() {
+    for (const p of this.particles) { scene.remove(p.s); this.pool.push(p.s); }
+    this.particles.length = 0;
+    for (const e of this.timed) e.end();
+    this.timed.length = 0;
+    for (const L of this.lights) L.light.intensity = 0;
+  },
+};
+
+// =====================================================================
+// 방(Level) 만들기 — 바닥, 벽, 천장, 기둥, 횃불, 문 뒤 복도
+// ---------------------------------------------------------------------
+// 방의 가운데가 (0, 0, 0)입니다.
+//  - 플레이어는 +Z 쪽 끝에서 시작
+//  - 잠긴 문은 -Z 쪽 벽에 있음
+// =====================================================================
+const Level = {
+  torches: [],
+
+  build() {
+    const R = CONFIG.room;
+    const W = R.width, L = R.length, H = R.wallHeight, T = R.wallThickness;
+    const halfW = W / 2, halfL = L / 2;
+
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x2e2620, roughness: 0.95 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x3b3733, roughness: 0.95 });
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x1f1c1a, roughness: 1 });
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x4a3f36, roughness: 0.9 });
+
+    // 바닥과 천장
+    this.addBox(W + 2 * T, 0.2, L + 2 * T, 0, -0.1, 0, floorMat);
+    this.addBox(W + 2 * T, 0.2, L + 2 * T, 0, H + 0.1, 0, ceilMat);
+
+    // 왼쪽, 오른쪽, 뒤쪽(시작 지점 쪽) 벽
+    this.addBox(T, H, L + 2 * T, -halfW - T / 2, H / 2, 0, wallMat);
+    this.addBox(T, H, L + 2 * T, halfW + T / 2, H / 2, 0, wallMat);
+    this.addBox(W + 2 * T, H, T, 0, H / 2, halfL + T / 2, wallMat);
+
+    // 앞쪽(문 쪽) 벽: 가운데에 문 구멍을 남기고 세 조각으로 만듦
+    const dW = R.doorWidth, dH = R.doorHeight;
+    const sideW = (W + 2 * T - dW) / 2;
+    const frontZ = -halfL - T / 2;
+    this.addBox(sideW, H, T, -(dW / 2 + sideW / 2), H / 2, frontZ, wallMat);
+    this.addBox(sideW, H, T, (dW / 2 + sideW / 2), H / 2, frontZ, wallMat);
+    this.addBox(dW, H - dH, T, 0, dH + (H - dH) / 2, frontZ, wallMat); // 문 위쪽
+
+    // 방 1 문 뒤 → 방 4 입구까지 이어지는 복도
+    const cL = R.corridorLength, cH = R.corridorHeight;
+    const cStart = -halfL - T;            // 복도 시작 Z
+    const cCenter = cStart - cL / 2;
+    this.addBox(dW + 2, 0.2, cL, 0, -0.1, cCenter, floorMat);
+    this.addBox(dW + 2, 0.2, cL, 0, cH + 0.1, cCenter, ceilMat);
+    // 옆벽은 방 4의 둥근 벽에 닿도록 살짝 더 길게
+    const sideL = cL + 0.15, sideC = cStart - sideL / 2;
+    this.addBox(1, cH, sideL, -dW / 2 - 0.5, cH / 2, sideC, wallMat);
+    this.addBox(1, cH, sideL, dW / 2 + 0.5, cH / 2, sideC, wallMat);
+    this.mats = { floorMat, wallMat, ceilMat, pillarMat, bracketMat: null };
+
+    // 기둥 4개 (천장까지)
+    for (const [x, z] of R.pillarPositions) {
+      this.addBox(R.pillarSize, H, R.pillarSize, x, H / 2, z, pillarMat);
+    }
+
+    // 조명: 아주 약한 전체 조명
+    this.ambient = new THREE.AmbientLight(CONFIG.light.ambientColor, CONFIG.light.ambient);
+    scene.add(this.ambient);
+    // 위에서 은은하게 비추는 조명 (위쪽은 따뜻한 색, 아래쪽은 어두운 색)
+    this.ceiling = new THREE.HemisphereLight(0xffe0c0, 0x302820, CONFIG.light.ceilingLight);
+    scene.add(this.ceiling);
+
+    // 횃불 4개 (주황색 포인트 라이트 + 작은 불꽃 모양)
+    this.bracketMat = new THREE.MeshStandardMaterial({ color: 0x1a1512, roughness: 0.8 });
+    for (const [x, y, z] of CONFIG.light.torchPositions) {
+      this.addTorch(x, y, z, x < 0 ? 0.4 : -0.4, 0); // 벽에서 방 안쪽으로 살짝 떨어뜨린 곳에 조명
+    }
+
+    this.buildRoom4();
+  },
+
+  // 횃불 하나 만들기. (ox, oz) = 조명을 벽에서 방 안쪽으로 떨어뜨리는 방향
+  addTorch(x, y, z, ox, oz) {
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.5, 0.15), this.bracketMat);
+    bracket.position.set(x, y - 0.35, z);
+    scene.add(bracket);
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffaa44, fog: false }));
+    flame.position.set(x, y, z);
+    scene.add(flame);
+    const glow = makeGlowSprite(0xff7a22, 1.4, 0.9);
+    glow.position.set(x, y, z);
+    scene.add(glow);
+    const light = new THREE.PointLight(0xff8a3a, CONFIG.light.torchIntensity, CONFIG.light.torchRange, 2);
+    light.position.set(x + ox, y, z + oz);
+    scene.add(light);
+    this.torches.push({ light, glow, phase: [Math.random() * 10, Math.random() * 10, Math.random() * 10] });
+  },
+
+  // -------------------------------------------------------------------
+  // 방 4 (원형 보스방) 만들기
+  //  - 둥근 벽은 원통 모양을 입구·출구 자리만 비워서 두 조각으로 만듦
+  //  - 입구(방 1 쪽, +Z)와 출구(-Z) 위쪽은 상자로 막음
+  // -------------------------------------------------------------------
+  buildRoom4() {
+    const R4 = CONFIG.room4, c = ROOM4_CENTER;
+    const { floorMat, ceilMat, pillarMat, wallMat } = this.mats;
+    const Rr = R4.radius, H4 = R4.height, dW = R4.doorWidth, dH = R4.doorHeight;
+
+    // 바닥·천장 (방 크기의 네모 판. 원 밖 모서리는 벽 뒤라 안 보임)
+    this.addBox(Rr * 2, 0.2, Rr * 2, c.x, -0.1, c.z, floorMat);
+    this.addBox(Rr * 2, 0.2, Rr * 2, c.x, H4 + 0.1, c.z, ceilMat);
+
+    // 둥근 벽: 입구·출구 구멍 각도만큼 비움
+    const roundWallMat = wallMat.clone();
+    roundWallMat.side = THREE.DoubleSide;
+    const gap = 2 * Math.asin((dW / 2 + 0.05) / Rr); // 구멍 하나의 각도
+    // three.js 원통의 각도 0 = +Z 방향. 입구(+Z)는 0, 출구(-Z)는 π
+    const arcLen = Math.PI - gap;
+    for (const start of [gap / 2, Math.PI + gap / 2]) {
+      const geo = new THREE.CylinderGeometry(Rr, Rr, H4, 48, 1, true, start, arcLen);
+      const wall = new THREE.Mesh(geo, roundWallMat);
+      wall.position.set(c.x, H4 / 2, c.z);
+      scene.add(wall);
+      levelMeshes.push(wall); // 레이캐스트(카메라·조준·시야)용. 충돌은 room4WallHit가 담당
+    }
+    // 입구·출구 위쪽 벽 (문 위)
+    for (const zz of [c.z + Rr, c.z - Rr]) {
+      this.addBox(dW + 0.4, H4 - dH, 1, c.x, dH + (H4 - dH) / 2, zz, wallMat);
+    }
+
+    // 출구 뒤 짧은 복도 (막혀 있음)
+    const eL = R4.exitCorridorLength, cH = CONFIG.room.corridorHeight;
+    const eStart = c.z - Rr;
+    const eCenter = eStart - eL / 2;
+    this.addBox(dW + 2, 0.2, eL, c.x, -0.1, eCenter, floorMat);
+    this.addBox(dW + 2, 0.2, eL, c.x, cH + 0.1, eCenter, ceilMat);
+    const sideL = eL + 0.15, sideC = eStart + 0.15 - sideL / 2;
+    this.addBox(1, cH, sideL, c.x - dW / 2 - 0.5, cH / 2, sideC, wallMat);
+    this.addBox(1, cH, sideL, c.x + dW / 2 + 0.5, cH / 2, sideC, wallMat);
+    this.addBox(dW + 2, cH, 1, c.x, cH / 2, eStart - eL - 0.5, wallMat);
+    this.escapeZ = eStart - 1.5; // 플레이어가 이 Z보다 더 나가면 "탈출 성공!"
+
+    // 기둥: 대각선 네 방향 (입구~출구 직선은 비워둠)
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + i * Math.PI / 2;
+      const x = c.x + Math.cos(a) * R4.pillarDistance, z = c.z + Math.sin(a) * R4.pillarDistance;
+      this.addBox(R4.pillarSize, H4, R4.pillarSize, x, H4 / 2, z, pillarMat);
+    }
+
+    // 횃불: 둥근 벽을 따라 고르게 (입구·출구 자리는 피함)
+    for (let i = 0; i < R4.torchCount; i++) {
+      const a = (i / R4.torchCount) * Math.PI * 2; // 0 = +X 방향
+      const dx = Math.cos(a), dz = Math.sin(a);
+      this.addTorch(c.x + dx * (Rr - 0.3), 4, c.z + dz * (Rr - 0.3), -dx * 0.4, -dz * 0.4);
+    }
+  },
+
+  // 상자 하나를 만들어서 장면, 레이캐스트 목록, 충돌 목록에 넣음
+  addBox(w, h, d, x, y, z, mat) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    levelMeshes.push(mesh);
+    const box = {
+      mesh, min: new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2), max: new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2),
+      slab: h <= 0.3, // 얇은 판(바닥·천장)인지. 판은 "옆으로 밀어내기" 계산에서 제외
+    };
+    solidBoxes.push(box);
+    return box;
+  },
+
+  // 횃불 깜빡임
+  update(time) {
+    const f = CONFIG.light.torchFlicker;
+    for (const t of this.torches) {
+      const n = 0.5 * Math.sin(time * 13 + t.phase[0]) + 0.3 * Math.sin(time * 7.3 + t.phase[1]) + 0.2 * Math.sin(time * 23 + t.phase[2]);
+      t.light.intensity = CONFIG.light.torchIntensity * (1 + f * n);
+      t.light.distance = CONFIG.light.torchRange;
+      const s = 1.4 * (1 + f * 0.5 * n);
+      t.glow.scale.set(s, s, 1);
+    }
+    // 조절 패널에서 바꾼 값을 매 프레임 반영
+    this.ambient.intensity = CONFIG.light.ambient;
+    this.ambient.color.set(CONFIG.light.ambientColor);
+    this.ceiling.intensity = CONFIG.light.ceilingLight;
+    scene.fog.near = CONFIG.light.fogNear;
+    scene.fog.far = CONFIG.light.fogFar;
+  },
+};
+
+// =====================================================================
+// Input — 키보드와 마우스 입력을 기억해두는 곳
+// =====================================================================
+const Input = {
+  keys: {},      // 지금 누르고 있는 키
+  pressed: {},   // 이번 프레임에 "막" 누른 키 (점프, 순간이동처럼 한 번만 반응할 때)
+  isLocked() { return document.pointerLockElement === renderer.domElement; },
+  endFrame() { this.pressed = {}; },
+  clearAll() { this.keys = {}; this.pressed = {}; },
+};
+
+document.addEventListener('keydown', (e) => {
+  // 조절 패널의 입력칸에 글자를 칠 때는 게임 키로 쓰지 않음
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+  if (!e.repeat) Input.pressed[e.code] = true;
+  Input.keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'KeyH') DebugPanel.toggle();
+  if (e.code === 'KeyR') Game.restartCurrentRoom(); // (테스트) 지금 있는 방의 처음부터
+  if (e.code === 'Digit1' || e.code === 'Numpad1') Game.reset();     // 게임 전체 처음부터 (방 1)
+  if (e.code === 'Digit4' || e.code === 'Numpad4') Game.gotoRoom4(); // 보스방 입구로 바로 가기 (테스트용)
+});
+document.addEventListener('keyup', (e) => { Input.keys[e.code] = false; });
+
+// 마우스 움직임 → 카메라 회전 (마우스가 잠겨 있을 때만)
+document.addEventListener('mousemove', (e) => {
+  if (!Input.isLocked() || !Game.isRunning()) return;
+  // 크롬에서 가끔 생기는 비정상적으로 큰 튐 값은 무시
+  if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return;
+  tpCamera.onMouseMove(e.movementX, e.movementY);
+});
+
+// 마우스 버튼 → 공격
+document.addEventListener('mousedown', (e) => {
+  // 게임 오버·탈출 화면에서 좌클릭 = 처음부터
+  // (화면이 뜨고 0.5초 뒤부터 받음. 죽는 순간 누르던 클릭 때문에 바로 넘어가지 않게)
+  if (Game.state !== 'playing' && e.button === 0) {
+    if (e.target.closest && e.target.closest('.lil-gui')) return;
+    if (performance.now() - Game.endTime > 500) Game.reset();
+    return;
+  }
+  if (!Input.isLocked() || !Game.isRunning()) return;
+  if (e.button === 0) playerAttack.onLeftDown();
+  if (e.button === 2) playerAttack.onRightDown();
+});
+document.addEventListener('mouseup', (e) => {
+  if (!Input.isLocked()) return;
+  if (e.button === 2) playerAttack.onRightUp();
+});
+document.addEventListener('contextmenu', (e) => e.preventDefault()); // 우클릭 메뉴 막기
+
+// 화면 클릭 → 마우스 잠금 (조절 패널을 클릭할 때는 제외)
+document.addEventListener('click', (e) => {
+  if (Input.isLocked()) return;
+  if (e.target.closest && e.target.closest('.lil-gui')) return;
+  const p = renderer.domElement.requestPointerLock();
+  if (p && p.catch) p.catch(() => { /* ESC 직후 바로 다시 잠그면 크롬이 거절함. 잠시 뒤 다시 클릭하면 됨 */ });
+});
+document.addEventListener('pointerlockchange', () => {
+  Input.clearAll(); // 잠금이 풀릴 때 눌려 있던 키가 계속 눌린 것으로 남지 않게
+  if (!Input.isLocked()) playerAttack.cancelAoe();
+  Game.started = Game.started || Input.isLocked();
+  HUD.updateOverlay();
+});
+
+// =====================================================================
+// PlayerController — 플레이어 (이동, 점프, 순간이동, 체력)
+// ---------------------------------------------------------------------
+// - WASD: 카메라가 보는 방향 기준으로 이동
+// - 몸은 항상 카메라의 수평 방향을 바라봄 (그래서 옆걸음·뒷걸음 가능)
+// - Space: 점프 (땅에 있을 때만)
+// - Shift: 순간이동 (벽·기둥 앞에서 멈춤, 몬스터는 통과)
+// - position은 "발바닥" 위치
+// =====================================================================
+class PlayerController {
+  constructor() {
+    const C = CONFIG.player;
+    this.group = new THREE.Group();
+
+    // 파란 캡슐 몸통
+    this.bodyMat = new THREE.MeshStandardMaterial({ color: 0x2f6bff, emissive: 0x0a1a44, roughness: 0.5 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(C.radius, C.height - C.radius * 2, 6, 16), this.bodyMat);
+    body.position.y = C.height / 2;
+    this.group.add(body);
+
+    // 앞쪽 표시 (어느 쪽을 보는지 알 수 있게 작은 눈가리개)
+    this.visorMat = new THREE.MeshStandardMaterial({ color: 0x9fd0ff, emissive: 0x3070c0 });
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 0.1), this.visorMat);
+    visor.position.set(0, 1.5, -C.radius + 0.02);
+    this.group.add(visor);
+
+    // 오른손에 든 지팡이 (끝에서 파이어볼이 나감)
+    this.staffMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.8 });
+    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.3, 8), this.staffMat);
+    staff.position.set(0.55, 0.85, -0.25);
+    staff.rotation.x = -0.35; // 위쪽이 앞으로 기울어짐
+    this.group.add(staff);
+    this.staff = staff;        // 휘두르기 동작에 씀 (PlayerAttack)
+    this.staffTip = new THREE.Object3D();
+    this.staffTip.position.set(0, 0.68, 0); // 지팡이 맨 위
+    staff.add(this.staffTip);
+    const tipGem = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa040 }));
+    this.staffTip.add(tipGem);
+    this.tipGlow = makeGlowSprite(0xff8833, 0.5, 0.8);
+    this.staffTip.add(this.tipGlow);
+
+    scene.add(this.group);
+    this.position = new THREE.Vector3();
+    this.reset();
+  }
+
+  reset() {
+    const C = CONFIG.player;
+    this.position.set(C.startPosition[0], 0, C.startPosition[1]);
+    this.velY = 0;
+    this.grounded = true;
+    this.health = C.maxHealth;
+    this.dead = false;
+    this.teleportTimer = 0; // 남은 쿨타임
+    this.group.position.copy(this.position);
+  }
+
+  // 몸통 가운데쯤 위치 (몬스터가 노리는 곳)
+  getChest(out) { return out.set(this.position.x, this.position.y + 1.0, this.position.z); }
+  getHead(out) { return out.set(this.position.x, this.position.y + CONFIG.camera.up, this.position.z); }
+
+  update(dt, yaw) {
+    const C = CONFIG.player;
+    this.teleportTimer = Math.max(0, this.teleportTimer - dt);
+
+    // 1) 카메라 기준 앞/오른쪽 방향 계산
+    const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+
+    // 2) WASD로 이동 방향 만들기
+    const k = Input.keys;
+    const moveDir = new THREE.Vector3();
+    if (k.KeyW) moveDir.add(forward);
+    if (k.KeyS) moveDir.sub(forward);
+    if (k.KeyD) moveDir.add(right);
+    if (k.KeyA) moveDir.sub(right);
+    const hasMove = moveDir.lengthSq() > 0;
+    if (hasMove) moveDir.normalize();
+
+    // 3) 수평 이동
+    this.position.addScaledVector(moveDir, C.moveSpeed * dt);
+
+    // 4) 점프와 중력
+    if (Input.pressed.Space && this.grounded) {
+      this.velY = Math.sqrt(2 * C.gravity * C.jumpHeight); // 원하는 높이까지 올라가는 데 필요한 속도
+      this.grounded = false;
+    }
+    this.velY -= C.gravity * dt;
+    this.position.y += this.velY * dt;
+    if (this.position.y <= 0) { this.position.y = 0; this.velY = 0; this.grounded = true; }
+    const ceiling = CONFIG.room.wallHeight - C.height;
+    if (this.position.y > ceiling) { this.position.y = ceiling; this.velY = Math.min(0, this.velY); }
+
+    // 5) 순간이동 (공중에서도 가능, 수평으로만)
+    if ((Input.pressed.ShiftLeft || Input.pressed.ShiftRight) && this.teleportTimer <= 0) {
+      this.teleport(hasMove ? moveDir : forward);
+    }
+
+    // 6) 충돌 처리: 몬스터에게 밀리고, 벽·기둥 밖으로 밀려남
+    this.pushOutOfEnemies();
+    resolveCircleVsLevel(this.position, C.radius, this.position.y, this.position.y + C.height);
+
+    // 7) 3D 모델 위치·방향 갱신 (몸은 카메라 수평 방향을 바라봄)
+    this.group.position.copy(this.position);
+    this.group.rotation.y = yaw;
+  }
+
+  // 순간이동: 조금씩 앞으로 가 보면서, 벽·기둥에 닿기 직전 위치에서 멈춤
+  teleport(dir) {
+    const C = CONFIG.player;
+    const from = this.position.clone();
+    const test = this.position.clone();
+    const last = this.position.clone();
+    const step = 0.05;
+    let traveled = 0;
+    while (traveled < C.teleportDistance) {
+      const s = Math.min(step, C.teleportDistance - traveled);
+      test.addScaledVector(dir, s);
+      traveled += s;
+      if (circleHitsLevel(test, C.radius, this.position.y, this.position.y + C.height)) break;
+      last.copy(test);
+    }
+    this.position.x = last.x;
+    this.position.z = last.z;
+    this.teleportTimer = C.teleportCooldown;
+
+    // 사라진 자리와 나타난 자리에 빛 효과
+    const t = CONFIG.effects.teleportFlashTime;
+    for (const p of [from, this.position]) {
+      const c = new THREE.Vector3(p.x, p.y + 0.9, p.z);
+      FX.flash(c, 0xbfe0ff, 3, t);
+      FX.burst(c, 0x9fd0ff, 14, 4, t * 1.5, 0.25);
+    }
+  }
+
+  // 지상 몬스터와 겹치면 플레이어를 바깥으로 밀어냄 (순간이동 도착 지점이 몬스터 몸 안일 때도)
+  pushOutOfEnemies() {
+    const r = CONFIG.player.radius;
+    // 지상 몬스터들 + 보스 (보스에게 닿아도 피해는 없고 밀려나기만 함)
+    const bodies = enemies.filter(e => e.type === 'ground' && e.isAlive());
+    if (boss && boss.isSolid()) bodies.push(boss);
+    for (const e of bodies) {
+      const dx = this.position.x - e.position.x, dz = this.position.z - e.position.z;
+      const minD = r + (e.type === 'boss' ? boss.bodyRadius() : CONFIG.groundEnemy.radius); // 보호막이 있으면 보호막 크기
+      const d2 = dx * dx + dz * dz;
+      if (d2 < minD * minD && d2 > 1e-6) {
+        const d = Math.sqrt(d2);
+        this.position.x = e.position.x + (dx / d) * minD;
+        this.position.z = e.position.z + (dz / d) * minD;
+      }
+    }
+  }
+
+  hitTestSphere(p, r) {
+    return sphereHitsCapsule(p, r, this.position, CONFIG.player.radius, CONFIG.player.height);
+  }
+
+  takeDamage(amount) {
+    if (this.dead || Game.state !== 'playing') return;
+    this.health = Math.max(0, this.health - amount);
+    HUD.flashDamage();
+    tpCamera.shake();
+    if (this.health <= 0) {
+      this.dead = true;
+      Game.gameOver();
+    }
+  }
+
+  // 카메라가 너무 가까우면 반투명하게
+  setOpacity(o) {
+    for (const m of [this.bodyMat, this.visorMat, this.staffMat]) {
+      m.transparent = o < 1;
+      m.opacity = o;
+    }
+  }
+}
+
+// =====================================================================
+// ThirdPersonCamera — 3인칭 숄더뷰 카메라
+// ---------------------------------------------------------------------
+// - 플레이어 오른쪽 어깨 뒤에 위치
+// - 마우스로 좌우(yaw)·위아래(pitch) 회전
+// - 플레이어를 부드럽게 따라감
+// - 카메라와 플레이어 사이에 벽이 있으면 카메라를 앞으로 당김 (레이캐스트)
+// =====================================================================
+class ThirdPersonCamera {
+  constructor(cam) {
+    this.cam = cam;
+    this.yaw = 0;     // 좌우 회전 (라디안)
+    this.pitch = 0;   // 위아래 회전 (라디안)
+    this.followPos = new THREE.Vector3();
+    this.shakeTimer = 0;
+    this.lookDir = new THREE.Vector3(0, 0, -1);
+  }
+
+  reset() {
+    this.yaw = 0;
+    this.pitch = 0;
+    this.followPos.copy(player.position);
+    this.shakeTimer = 0;
+  }
+
+  onMouseMove(dx, dy) {
+    const s = CONFIG.player.mouseSensitivity;
+    this.yaw -= dx * s;
+    this.pitch -= dy * s;
+    this.pitch = clamp(this.pitch, CONFIG.camera.pitchMin * DEG, CONFIG.camera.pitchMax * DEG);
+  }
+
+  // 카메라가 바라보는 방향 (위아래 포함)
+  getLookDir(out) {
+    const cp = Math.cos(this.pitch);
+    return out.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
+  }
+
+  shake() { this.shakeTimer = CONFIG.effects.shakeTime; }
+
+  update(dt) {
+    const C = CONFIG.camera;
+    // 1) 부드럽게 따라가기: 매 프레임 목표 위치 쪽으로 조금씩 다가감
+    const k = 1 - Math.exp(-C.followSharpness * dt);
+    this.followPos.lerp(player.position, k);
+
+    // 2) 카메라가 있고 싶은 위치 계산 (어깨 위 → 뒤로)
+    const look = this.getLookDir(this.lookDir);
+    const right = tmpV1.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const head = new THREE.Vector3(this.followPos.x, this.followPos.y + C.up, this.followPos.z);
+    const shoulder = head.clone().addScaledVector(right, C.right);
+    const desired = shoulder.clone().addScaledVector(look, -C.back);
+
+    // 3) 벽 충돌: 머리에서 원하는 카메라 위치로 광선을 쏴서 벽에 막히면 앞으로 당김
+    const toCam = new THREE.Vector3().subVectors(desired, head);
+    const fullDist = toCam.length();
+    toCam.divideScalar(fullDist);
+    raycaster.set(head, toCam);
+    raycaster.near = 0;
+    raycaster.far = fullDist + C.wallPadding;
+    const hits = raycaster.intersectObjects(levelMeshes, false);
+    let camDist = fullDist;
+    if (hits.length > 0) camDist = Math.max(0.1, Math.min(fullDist, hits[0].distance - C.wallPadding));
+    const camPos = head.clone().addScaledVector(toCam, camDist);
+
+    // 4) 카메라 배치하고 바라보게 하기
+    this.cam.position.copy(camPos);
+    this.cam.lookAt(camPos.x + look.x, camPos.y + look.y, camPos.z + look.z);
+
+    // 5) 피격 흔들림 (위치만 살짝 흔듦)
+    if (this.shakeTimer > 0) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      const s = CONFIG.effects.shakeStrength * (this.shakeTimer / CONFIG.effects.shakeTime);
+      this.cam.position.x += (Math.random() * 2 - 1) * s;
+      this.cam.position.y += (Math.random() * 2 - 1) * s;
+      this.cam.position.z += (Math.random() * 2 - 1) * s;
+    }
+
+    // 6) 카메라가 플레이어에게 아주 가까우면 플레이어를 반투명하게
+    player.setOpacity(camPos.distanceTo(head) < C.fadeDistance ? 0.25 : 1);
+  }
+}
+
+// =====================================================================
+// Projectile — 날아가는 마법구 공통 (내 파이어볼, 적 보라색 마법구)
+// ---------------------------------------------------------------------
+// - 일직선으로 날아감
+// - 빠르게 날아가도 벽을 뚫지 않게 한 프레임을 잘게 나눠서 검사
+// - owner가 'player'면 몬스터를, 'enemy'면 플레이어를 맞힘
+// =====================================================================
+const projGeoCache = {};
+class Projectile {
+  constructor({ owner, origin, dir, speed, damage, diameter, hitRadius, range, coreColor, glowColor, trailColor, fromBoss = false }) {
+    this.owner = owner;
+    this.fromBoss = fromBoss; // 보스가 쏜 것인지 (보스가 죽으면 한꺼번에 지우기 위해)
+    this.damage = damage;
+    this.radius = diameter / 2;      // 벽·바닥에 닿는 크기
+    this.hitRadius = hitRadius;      // 캐릭터에 맞는 크기
+    this.range = range;
+    this.traveled = 0;
+    this.velocity = dir.clone().normalize().multiplyScalar(speed);
+    this.glowColor = glowColor;
+    this.trailColor = trailColor;
+
+    if (!projGeoCache[diameter]) projGeoCache[diameter] = new THREE.SphereGeometry(diameter / 2, 12, 8);
+    this.mesh = new THREE.Mesh(projGeoCache[diameter], new THREE.MeshBasicMaterial({ color: coreColor, fog: false }));
+    this.mesh.position.copy(origin);
+    this.glow = makeGlowSprite(glowColor, diameter * 3.5, 1);
+    this.mesh.add(this.glow);
+    scene.add(this.mesh);
+  }
+
+  // true = 계속 날아감, false = 사라짐
+  update(dt) {
+    const pos = this.mesh.position;
+    const total = this.velocity.length() * dt;
+    const steps = Math.max(1, Math.ceil(total / 0.15));
+    const stepDt = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      pos.addScaledVector(this.velocity, stepDt);
+      this.traveled += total / steps;
+
+      // 캐릭터에 맞았는지
+      if (this.owner === 'player') {
+        for (const e of Game.damageables()) { // 살아 있는 몬스터 + 보스
+          if (e.hitTestSphere(pos, this.hitRadius)) {
+            e.takeDamage(this.damage, { pos: pos.clone(), dir: this.velocity }); // 보스는 이 정보로 약점 판정
+            this.explode();
+            return false;
+          }
+        }
+      } else if (!player.dead && player.hitTestSphere(pos, this.hitRadius)) {
+        player.takeDamage(this.damage);
+        this.explode();
+        return false;
+      }
+      // 벽·바닥·천장·기둥·문에 맞았는지
+      if (sphereHitsLevel(pos, this.radius)) { this.explode(); return false; }
+      // 사거리 끝
+      if (this.traveled >= this.range) { FX.flash(pos, this.glowColor, 0.8, 0.2); return false; }
+    }
+    // 불꽃 꼬리
+    for (let i = 0; i < 2; i++) {
+      FX.spawn({
+        pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.1)),
+        vel: this.velocity.clone().multiplyScalar(-0.05).add(new THREE.Vector3(0, 0.4, 0)),
+        color: this.trailColor, size: this.radius * 2.2, life: 0.22,
+      });
+    }
+    return true;
+  }
+
+  explode() {
+    FX.smallExplosion(this.mesh.position, this.glowColor);
+  }
+
+  dispose() {
+    scene.remove(this.mesh);
+    this.mesh.material.dispose();
+    this.glow.material.dispose();
+  }
+}
+
+// =====================================================================
+// PlayerAttack — 3D 조준, 파이어볼(좌클릭), 범위 폭발(우클릭)
+// ---------------------------------------------------------------------
+// 파이어볼 (Unity의 Animation Event 방식과 같게)
+//  1. 클릭 → 지팡이 휘두르기 시작
+//  2. 0.12초 뒤 발사 (조준 방향은 발사하는 순간의 조준점)
+//  3. 누르고 있어도 연사하지 않음. 클릭 한 번 = 한 발
+//  4. 휘두르는 중 클릭: 끝나기 0.15초 전부터는 예약 → 끝나자마자 한 번 더. 그보다 이르면 무시
+//
+// 3D 조준 순서
+//  1. 화면 정중앙(카메라 방향)으로 광선을 쏴서 처음 맞는 지점 = 조준점
+//  2. 아무것도 안 맞으면 50m 앞 지점을 조준점으로 사용
+//  3. 지팡이 끝에서 조준점을 향해 발사 (위아래 방향도 그대로)
+// =====================================================================
+class PlayerAttack {
+  constructor() {
+    this.swinging = false;  // 지팡이를 휘두르는 중인지
+    this.swingTimer = 0;    // 휘두르기 시작 후 지난 시간
+    this.fired = false;     // 이번 휘두르기에서 이미 발사했는지
+    this.queued = false;    // 예약된 다음 휘두르기가 있는지
+    this.fireballTimer = 0; // HUD에 보여줄 남은 쿨타임
+    this.aoeTimer = 0;
+    this.aoeAiming = false;
+    this.aoeTarget = new THREE.Vector3();
+    this.aimPoint = new THREE.Vector3();
+
+    // 범위 폭발 미리보기 원 (테두리 + 반투명 안쪽)
+    this.indicator = new THREE.Group();
+    this.ringMat = new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    this.fillMat = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), this.ringMat);
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 64), this.fillMat);
+    ring.rotation.x = fill.rotation.x = -Math.PI / 2;
+    this.indicator.add(ring, fill);
+    this.indicator.visible = false;
+    scene.add(this.indicator);
+  }
+
+  reset() {
+    this.swinging = false;
+    this.swingTimer = 0;
+    this.fired = false;
+    this.queued = false;
+    this.fireballTimer = 0;
+    this.aoeTimer = 0;
+    this.cancelAoe();
+    player.staff.rotation.x = -0.35;
+  }
+
+  // 화면 정중앙이 가리키는 3D 지점 찾기
+  computeAimPoint() {
+    const camPos = camera.position;
+    const dir = tpCamera.getLookDir(tmpV2).clone();
+    // 카메라와 플레이어 사이에 있는 물체는 무시하도록, 플레이어 위치쯤부터 검사 시작
+    const head = player.getHead(new THREE.Vector3());
+    const near = Math.max(0, tmpV1.subVectors(head, camPos).dot(dir));
+    raycaster.set(camPos, dir);
+    raycaster.near = near;
+    raycaster.far = near + CONFIG.aim.maxDistance;
+    const targets = levelMeshes.concat(enemies.filter(e => e.isAlive()).map(e => e.hitMesh));
+    if (boss && boss.isAlive()) {
+      if (boss.shield.active) targets.push(boss.shield.mesh); // 보호막이 있으면 보호막 표면을 조준
+      else targets.push(...boss.hitMeshes);
+    }
+    const hits = raycaster.intersectObjects(targets, false);
+    if (hits.length > 0) this.aimPoint.copy(hits[0].point);
+    else this.aimPoint.copy(camPos).addScaledVector(dir, near + CONFIG.aim.maxDistance);
+    raycaster.near = 0;
+    return this.aimPoint;
+  }
+
+  // 휘두르는 동작 한 번의 길이 (= 쿨타임. 단, 발사 지연보다 짧아지지는 않게)
+  swingLength() { return Math.max(CONFIG.fireball.cooldown, CONFIG.fireball.fireDelay); }
+
+  onLeftDown() {
+    if (this.aoeAiming) { this.cancelAoe(); return; } // 범위 폭발 조준 중이면 좌클릭 = 취소
+    if (!this.swinging) { this.startSwing(); return; }
+    // 휘두르는 중: 끝나기 0.15초 전부터의 클릭만 예약, 그보다 이른 클릭은 무시
+    const remain = this.swingLength() - this.swingTimer;
+    if (remain <= CONFIG.fireball.reserveWindow) this.queued = true;
+  }
+
+  startSwing() {
+    this.swinging = true;
+    this.swingTimer = 0;
+    this.fired = false;
+    this.queued = false;
+  }
+  onRightDown() { this.aoeAiming = true; }
+  onRightUp() {
+    if (!this.aoeAiming) return;
+    this.aoeAiming = false;
+    this.indicator.visible = false;
+    if (this.aoeTimer <= 0) this.explodeAoe(this.aoeTarget);
+  }
+  cancelAoe() {
+    this.aoeAiming = false;
+    this.indicator.visible = false;
+  }
+
+  // 실제 발사 (휘두르기 시작 0.12초 뒤에 update에서 부름)
+  fireFireball() {
+    const F = CONFIG.fireball;
+    const aim = this.computeAimPoint();
+    const origin = player.staffTip.getWorldPosition(new THREE.Vector3());
+    // 지팡이 끝이 벽 속에 들어가 있으면 가슴 앞에서 발사
+    if (sphereHitsLevel(origin, 0.05)) player.getChest(origin);
+    const dir = new THREE.Vector3().subVectors(aim, origin);
+    if (dir.length() < 0.5) tpCamera.getLookDir(dir); // 조준점이 너무 가까우면 카메라 방향으로
+    projectiles.push(new Projectile({
+      owner: 'player', origin, dir, speed: F.speed, damage: F.damage,
+      diameter: F.diameter, hitRadius: F.hitRadius, range: F.range,
+      coreColor: 0xffd27a, glowColor: 0xff7a1a, trailColor: 0xff5a10,
+    }));
+    FX.flash(origin, 0xff9a40, 0.8, 0.1);
+  }
+
+  // 범위 폭발 위치 계산: 조준점 바로 아래 바닥, 너무 멀면 25m로 당김, 방 밖으로는 안 나감
+  updateAoeTarget() {
+    const A = CONFIG.aoe, R = CONFIG.room;
+    const aim = this.computeAimPoint();
+    const dx = aim.x - player.position.x, dz = aim.z - player.position.z;
+    const d = Math.hypot(dx, dz);
+    let x = aim.x, z = aim.z;
+    if (d > A.maxDistance) {
+      x = player.position.x + (dx / d) * A.maxDistance;
+      z = player.position.z + (dz / d) * A.maxDistance;
+    }
+    if (Game.currentRoom === 4) {
+      // 방 4: 원 밖으로 나가지 않게
+      const cx = x - ROOM4_CENTER.x, cz = z - ROOM4_CENTER.z;
+      const cd = Math.hypot(cx, cz), maxR = CONFIG.room4.radius - 0.1;
+      if (cd > maxR) { x = ROOM4_CENTER.x + cx / cd * maxR; z = ROOM4_CENTER.z + cz / cd * maxR; }
+    } else {
+      x = clamp(x, -R.width / 2 + 0.1, R.width / 2 - 0.1);
+      z = clamp(z, -R.length / 2 + 0.1, R.length / 2 - 0.1);
+    }
+    this.aoeTarget.set(x, 0, z);
+  }
+
+  explodeAoe(center) {
+    const A = CONFIG.aoe;
+    for (const e of Game.damageables()) { // 살아 있는 몬스터 + 보스
+      const d = Math.hypot(e.position.x - center.x, e.position.z - center.z);
+      if (d <= A.radius && e.position.y <= A.maxHeight) e.takeDamage(A.damage);
+    }
+    this.aoeTimer = A.cooldown;
+    // 폭발 효과
+    const c = new THREE.Vector3(center.x, 0.3, center.z);
+    FX.groundRing(c, 0xff8a2a, A.radius, 0.45);
+    FX.flash(new THREE.Vector3(center.x, 1, center.z), 0xff7a1a, A.radius * 2.2, 0.35);
+    for (let i = 0; i < 50; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const r = Math.random() * A.radius;
+      FX.spawn({
+        pos: new THREE.Vector3(center.x + Math.cos(ang) * r, 0.1 + Math.random() * 0.4, center.z + Math.sin(ang) * r),
+        vel: new THREE.Vector3(Math.cos(ang) * 2, 3 + Math.random() * 5, Math.sin(ang) * 2),
+        color: Math.random() < 0.5 ? 0xff6a10 : 0xffb040, size: 0.5, life: 0.6, gravity: 6, drag: 1,
+      });
+    }
+    FX.lightPulse(new THREE.Vector3(center.x, 1.5, center.z), 0xff7a2a, 80, 12, 0.4);
+  }
+
+  // 지팡이 모양: 발사 전에는 뒤로 젖혔다가, 발사 순간 앞으로 내리치고, 천천히 제자리로
+  updateStaffPose() {
+    const F = CONFIG.fireball, t = this.swingTimer;
+    let off = 0; // 기본 기울기에서 더할 각도 (+ = 뒤로, - = 앞으로)
+    if (this.swinging) {
+      if (t < F.fireDelay) off = 0.6 * (t / F.fireDelay);
+      else off = -0.9 * Math.max(0, 1 - (t - F.fireDelay) / Math.max(0.01, this.swingLength() - F.fireDelay));
+    }
+    player.staff.rotation.x = -0.35 + off;
+  }
+
+  update(dt) {
+    const F = CONFIG.fireball;
+    this.aoeTimer = Math.max(0, this.aoeTimer - dt);
+
+    // 파이어볼 휘두르기 진행
+    if (this.swinging) {
+      this.swingTimer += dt;
+      if (!this.fired && this.swingTimer >= F.fireDelay) { this.fired = true; this.fireFireball(); }
+      if (this.swingTimer >= this.swingLength()) {
+        this.swinging = false;
+        if (this.queued && !this.aoeAiming) this.startSwing(); // 예약해 둔 클릭: 끝나자마자 한 번 더
+      }
+    }
+    this.fireballTimer = this.swinging ? Math.max(0, this.swingLength() - this.swingTimer) : 0;
+    this.updateStaffPose();
+
+    // 우클릭을 누르고 있는 동안 바닥에 범위 원 미리보기
+    if (this.aoeAiming) {
+      this.updateAoeTarget();
+      const r = CONFIG.aoe.radius;
+      this.indicator.position.set(this.aoeTarget.x, 0.03, this.aoeTarget.z);
+      this.indicator.scale.set(r, 1, r);
+      this.indicator.visible = true;
+      const ready = this.aoeTimer <= 0;
+      this.ringMat.color.set(ready ? 0xff8a2a : 0x777777); // 쿨타임 중이면 회색 (떼도 안 터짐)
+      this.fillMat.color.set(ready ? 0xff7a1a : 0x555555);
+    }
+  }
+}
+
+// =====================================================================
+// 몬스터 공통 부분 (EnemyBase)
+// ---------------------------------------------------------------------
+// 모든 몬스터는 상태(state)를 가짐:  'idle'(대기) → 'chase'(추격) → 'attack'(공격)
+// 체력이 0이 되면 'dead'(죽음) 상태.
+// 상태마다 updateIdle / updateChase / updateAttack / updateDead 함수가 따로 있음.
+// (Unity에서는 enum State + switch 문, 또는 State 패턴으로 옮기면 됩니다)
+// =====================================================================
+
+// 몬스터 머리 위 체력바 만들기
+function createHealthBar() {
+  const group = new THREE.Group();
+  const bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.13), new THREE.MeshBasicMaterial({ color: 0x220000, transparent: true, opacity: 0.8, depthWrite: false, fog: false }));
+  const fgGeo = new THREE.PlaneGeometry(0.96, 0.08);
+  fgGeo.translate(0.48, 0, 0); // 왼쪽 끝을 기준으로 줄어들게
+  const fg = new THREE.Mesh(fgGeo, new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent: true, depthWrite: false, fog: false }));
+  fg.position.set(-0.48, 0, 0.002);
+  fg.renderOrder = 2; bg.renderOrder = 1;
+  group.add(bg, fg);
+  scene.add(group);
+  return { group, fg };
+}
+
+// 몬스터가 보라색 마법구를 쏨 (쏘는 순간 플레이어 위치를 향해 직선)
+function fireEnemyOrb(origin) {
+  const O = CONFIG.enemyOrb;
+  const target = player.getChest(new THREE.Vector3());
+  const dir = new THREE.Vector3().subVectors(target, origin);
+  projectiles.push(new Projectile({
+    owner: 'enemy', origin, dir, speed: O.speed, damage: O.damage,
+    diameter: O.diameter, hitRadius: O.diameter / 2, range: O.range,
+    coreColor: 0xe6b3ff, glowColor: 0xa040ff, trailColor: 0x8a2be2,
+  }));
+  FX.flash(origin, 0xa040ff, 1, 0.15);
+}
+
+class EnemyBase {
+  constructor(maxHealth) {
+    this.maxHealth = maxHealth;
+    this.health = maxHealth;
+    this.state = 'idle';
+    this.flashTimer = 0;
+    this.deadTimer = 0;
+    this.removed = false;
+    this.position = new THREE.Vector3();
+    this.healthBar = createHealthBar();
+  }
+
+  isAlive() { return this.health > 0; }
+
+  distanceToPlayer() {
+    return Math.hypot(player.position.x - this.position.x, player.position.z - this.position.z);
+  }
+
+  takeDamage(amount) {
+    if (!this.isAlive()) return;
+    this.health = Math.max(0, this.health - amount);
+    this.flashTimer = CONFIG.effects.hitFlashTime;
+    // 맞으면 발견: 발견 거리 밖에서 맞아도 대기 상태였다면 바로 추격 시작
+    if (this.health > 0 && this.state === 'idle') this.state = 'chase';
+    if (this.health <= 0) {
+      this.state = 'dead';
+      this.deadTimer = 0;
+      this.healthBar.group.visible = false;
+      this.onDeath();
+      Game.onEnemyKilled();
+    }
+  }
+
+  // 매 프레임 실행: 현재 상태에 맞는 함수 호출
+  update(dt) {
+    switch (this.state) {
+      case 'idle': this.updateIdle(dt); break;
+      case 'chase': this.updateChase(dt); break;
+      case 'attack': this.updateAttack(dt); break;
+      case 'dead': this.updateDead(dt); break;
+    }
+    // 하얗게 번쩍임
+    if (this.flashTimer > 0) this.flashTimer = Math.max(0, this.flashTimer - dt);
+    this.applyFlash(this.flashTimer > 0);
+    // 체력바 위치·방향 (항상 카메라를 바라봄)
+    if (this.isAlive()) {
+      this.healthBar.group.position.set(this.position.x, this.position.y + this.healthBarHeight, this.position.z);
+      this.healthBar.group.quaternion.copy(camera.quaternion);
+      this.healthBar.fg.scale.x = Math.max(0.001, this.health / this.maxHealth);
+    }
+  }
+
+  // 조절 패널에서 최대 체력을 바꿨을 때, 남은 체력 비율은 유지
+  setMaxHealth(v) {
+    if (!this.isAlive()) return;
+    this.health = Math.max(1, this.health / this.maxHealth * v);
+    this.maxHealth = v;
+  }
+
+  dispose() {
+    scene.remove(this.group);
+    scene.remove(this.healthBar.group);
+  }
+}
+
+// =====================================================================
+// GroundEnemy — 지상 몬스터 (빨간 캡슐)
+// ---------------------------------------------------------------------
+//  대기: 플레이어가 15m 안에 들어오거나, 공격에 맞으면 → 추격
+//  추격: 7~12m 거리가 될 때까지 다가가거나(멀면) 물러남(가까우면) → 공격
+//  공격: 옆으로 천천히 게걸음하며 2초마다 마법구 발사
+//        (플레이어가 기둥·벽 뒤에 숨어서 안 보이면 쏘지 않음)
+//        거리가 범위를 벗어나면 → 추격
+//  길찾기: 앞이 막히면 조금씩 옆으로 꺾어서 돌아감 (단순한 방식)
+// =====================================================================
+class GroundEnemy extends EnemyBase {
+  constructor(x, z) {
+    const C = CONFIG.groundEnemy;
+    super(C.maxHealth);
+    this.type = 'ground';
+    this.position.set(x, 0, z);
+    this.healthBarHeight = C.height + 0.35;
+
+    this.group = new THREE.Group();
+    this.bodyMat = new THREE.MeshStandardMaterial({ color: 0xc42020, emissive: 0x2a0000, roughness: 0.6 });
+    this.hitMesh = new THREE.Mesh(new THREE.CapsuleGeometry(C.radius, C.height - C.radius * 2, 6, 16), this.bodyMat);
+    this.hitMesh.position.y = C.height / 2;
+    this.group.add(this.hitMesh);
+    // 노랗게 빛나는 두 눈 (어디를 보는지 알 수 있게)
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffdd55 });
+    for (const ex of [-0.13, 0.13]) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.05), eyeMat);
+      eye.position.set(ex, 1.5, -C.radius + 0.03);
+      this.group.add(eye);
+    }
+    this.group.position.copy(this.position);
+    scene.add(this.group);
+
+    this.attackTimer = Math.random() * C.attackInterval * 0.5; // 두 마리가 동시에 쏘지 않게 살짝 엇갈림
+    this.strafeDir = Math.random() < 0.5 ? 1 : -1;
+    this.strafeTimer = 1 + Math.random() * 2;
+    this.avoidSide = Math.random() < 0.5 ? 1 : -1;
+  }
+
+  hitTestSphere(p, r) {
+    return sphereHitsCapsule(p, r, this.position, CONFIG.groundEnemy.radius, CONFIG.groundEnemy.height);
+  }
+
+  // 플레이어가 보이는지 (눈 → 플레이어 머리 또는 가슴 사이에 벽이 없는지)
+  canSeePlayer() {
+    const eye = new THREE.Vector3(this.position.x, this.position.y + 1.5, this.position.z);
+    const p = player.position;
+    return !isLineBlocked(eye, new THREE.Vector3(p.x, p.y + 1.6, p.z))
+        || !isLineBlocked(eye, new THREE.Vector3(p.x, p.y + 0.9, p.z));
+  }
+
+  facePlayer() {
+    const dx = player.position.x - this.position.x, dz = player.position.z - this.position.z;
+    this.group.rotation.y = Math.atan2(-dx, -dz);
+  }
+
+  // ---- 상태: 대기 ----
+  updateIdle(dt) {
+    if (this.distanceToPlayer() <= CONFIG.groundEnemy.detectRange) this.state = 'chase';
+    this.group.position.copy(this.position);
+  }
+
+  // ---- 상태: 추격 ----
+  updateChase(dt) {
+    const C = CONFIG.groundEnemy;
+    const dist = this.distanceToPlayer();
+    if (dist >= C.keepMin && dist <= C.keepMax) { this.state = 'attack'; return; }
+    const dir = new THREE.Vector3(player.position.x - this.position.x, 0, player.position.z - this.position.z).normalize();
+    if (dist < C.keepMin) dir.negate(); // 너무 가까우면 물러남
+    this.moveWithAvoidance(dir, C.moveSpeed, dt);
+    this.facePlayer();
+    this.group.position.copy(this.position);
+  }
+
+  // ---- 상태: 공격 ----
+  updateAttack(dt) {
+    const C = CONFIG.groundEnemy;
+    const dist = this.distanceToPlayer();
+    // 거리가 범위를 조금 넘어가면 다시 추격 (0.5m 여유를 둬서 상태가 계속 왔다갔다하지 않게)
+    if (dist < C.keepMin - 0.5 || dist > C.keepMax + 0.5) { this.state = 'chase'; return; }
+
+    // 옆으로 게걸음 (가끔 방향 바꿈)
+    this.strafeTimer -= dt;
+    if (this.strafeTimer <= 0) { this.strafeDir *= -1; this.strafeTimer = 1.5 + Math.random() * 1.5; }
+    const toP = new THREE.Vector3(player.position.x - this.position.x, 0, player.position.z - this.position.z).normalize();
+    const side = new THREE.Vector3(-toP.z, 0, toP.x).multiplyScalar(this.strafeDir);
+    if (!this.moveWithAvoidance(side, C.moveSpeed * C.strafeSpeedRatio, dt, true)) {
+      this.strafeDir *= -1; // 막히면 반대로
+      this.strafeTimer = 1.5 + Math.random() * 1.5;
+    }
+    this.facePlayer();
+    this.group.position.copy(this.position);
+
+    // 공격
+    this.attackTimer += dt;
+    if (!this.canSeePlayer()) {
+      // 안 보이면 쏘지 않음. 다시 보였을 때 바로 쏘지 않도록 약간 기다리게 함
+      this.attackTimer = Math.min(this.attackTimer, C.attackInterval - CONFIG.effects.losReactionTime);
+    } else if (this.attackTimer >= C.attackInterval) {
+      this.attackTimer = 0;
+      const fwd = new THREE.Vector3(-Math.sin(this.group.rotation.y), 0, -Math.cos(this.group.rotation.y));
+      const origin = new THREE.Vector3(this.position.x, 1.3, this.position.z).addScaledVector(fwd, 0.6);
+      fireEnemyOrb(origin);
+    }
+  }
+
+  // ---- 상태: 죽음 ---- (옆으로 쓰러지고 잠시 뒤 사라짐)
+  onDeath() {}
+  updateDead(dt) {
+    this.deadTimer += dt;
+    const k = Math.min(1, this.deadTimer / 0.3);
+    this.group.rotation.z = (Math.PI / 2) * k;
+    this.group.position.y = CONFIG.groundEnemy.radius * k;
+    if (this.deadTimer >= CONFIG.effects.deathRemoveTime) { this.removed = true; }
+  }
+
+  applyFlash(on) {
+    this.bodyMat.emissive.set(on ? 0xffffff : 0x2a0000);
+    this.bodyMat.color.set(on ? 0xffffff : 0xc42020);
+  }
+
+  // 이동하면서 장애물 피하기: 원하는 방향이 막혀 있으면 30°, 60°, 90°씩 꺾어 봄
+  // 반환값: 원래 방향이 안 막혔으면 true
+  moveWithAvoidance(dir, speed, dt, strict = false) {
+    const C = CONFIG.groundEnemy;
+    const look = 0.8;
+    const blocked = (d) => circleHitsBoxes(
+      new THREE.Vector3(this.position.x + d.x * look, 0, this.position.z + d.z * look), C.radius, 0, C.height);
+    let chosen = null;
+    const originalFree = !blocked(dir);
+    if (originalFree) chosen = dir;
+    else if (!strict) {
+      for (const deg of [30, 60, 90]) {
+        for (const s of [this.avoidSide, -this.avoidSide]) {
+          const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), deg * DEG * s);
+          if (!blocked(d)) { chosen = d; this.avoidSide = s; break; }
+        }
+        if (chosen) break;
+      }
+    }
+    if (chosen) this.position.addScaledVector(chosen, speed * dt);
+    // 다른 몬스터·플레이어와 겹치지 않게
+    for (const o of enemies) {
+      if (o === this || o.type !== 'ground' || !o.isAlive()) continue;
+      this.separateFrom(o.position, C.radius * 2);
+    }
+    this.separateFrom(player.position, C.radius + CONFIG.player.radius);
+    resolveCircleVsBoxes(this.position, C.radius, 0, C.height);
+    return originalFree;
+  }
+
+  separateFrom(p, minD) {
+    const dx = this.position.x - p.x, dz = this.position.z - p.z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < minD * minD && d2 > 1e-6) {
+      const d = Math.sqrt(d2);
+      this.position.x = p.x + (dx / d) * minD;
+      this.position.z = p.z + (dz / d) * minD;
+    }
+  }
+}
+
+// =====================================================================
+// FlyingEnemy — 비행 몬스터 (청록색 도깨비불)
+// ---------------------------------------------------------------------
+//  대기: 제자리에서 둥둥 떠 있음. 플레이어가 15m 안에 오거나, 공격에 맞으면 → 추격
+//  추격: 플레이어 주변 원(반지름 8) 위로 날아감 → 원에 도착하면 공격
+//  공격: 플레이어 주변을 원을 그리며 날면서 3초마다 마법구 발사
+//        (안 보이면 쏘지 않음). 플레이어가 멀리 가면 → 추격
+//  높이: 항상 3~5m 사이에서 위아래로 둥둥
+// =====================================================================
+let wispLight = null; // 도깨비불 조명 (화면 끊김 방지를 위해 하나만 만들어, 살아 있는 첫 번째 도깨비불을 따라다니게 함)
+
+class FlyingEnemy extends EnemyBase {
+  constructor(x, z) {
+    const C = CONFIG.flyingEnemy;
+    super(C.maxHealth);
+    this.type = 'flying';
+    this.spawn = new THREE.Vector3(x, 0, z);
+    this.bobTime = Math.random() * 10;
+    this.position.set(x, (C.minHeight + C.maxHeight) / 2, z);
+    this.healthBarHeight = 0.8;
+    this.orbitAngle = 0;
+    this.orbitDir = Math.random() < 0.5 ? 1 : -1;
+    this.attackTimer = 0;
+
+    this.group = new THREE.Group();
+    this.coreMat = new THREE.MeshBasicMaterial({ color: 0x7ffff0, fog: false });
+    this.hitMesh = new THREE.Mesh(new THREE.SphereGeometry(C.diameter / 2, 16, 12), this.coreMat);
+    this.group.add(this.hitMesh);
+    this.glow = makeGlowSprite(0x22ffdd, C.diameter * 4, 0.9);
+    this.group.add(this.glow);
+    this.group.position.copy(this.position);
+    scene.add(this.group);
+    this.summoned = false; // 보스가 부른 도깨비불이면 true (BossAttacks.summon에서 바꿈)
+  }
+
+  hitTestSphere(p, r) {
+    const rr = r + CONFIG.flyingEnemy.diameter / 2;
+    return p.distanceToSquared(this.position) < rr * rr;
+  }
+
+  canSeePlayer() {
+    const p = player.position;
+    return !isLineBlocked(this.position, new THREE.Vector3(p.x, p.y + 1.6, p.z))
+        || !isLineBlocked(this.position, new THREE.Vector3(p.x, p.y + 0.9, p.z));
+  }
+
+  // 공통: 둥둥 떠다니는 높이
+  updateBob(dt) {
+    const C = CONFIG.flyingEnemy;
+    this.bobTime += dt;
+    const mid = (C.minHeight + C.maxHeight) / 2, amp = (C.maxHeight - C.minHeight) / 2;
+    this.position.y = mid + amp * Math.sin(this.bobTime * C.bobSpeed);
+    // 천장(높이 5)에 몸이 파묻히지 않게, 구의 윗부분이 천장에 닿는 높이까지만
+    this.position.y = Math.min(this.position.y, CONFIG.room.wallHeight - C.diameter / 2 - 0.05);
+  }
+
+  // 공통: 목표 지점 쪽으로 날아가기 (벽·기둥은 통과 못 함)
+  flyToward(tx, tz, speed, dt) {
+    if (this.summoned) {
+      // 보스방(원형)에서 소환된 도깨비불: 목표가 원 밖이면 안쪽으로
+      const c = ROOM4_CENTER, maxR = CONFIG.room4.radius - 1.5;
+      const ox = tx - c.x, oz = tz - c.z, od = Math.hypot(ox, oz);
+      if (od > maxR) { tx = c.x + ox / od * maxR; tz = c.z + oz / od * maxR; }
+    } else {
+      // 방 1의 도깨비불: 목표가 방 밖이면 안쪽으로
+      const R = CONFIG.room;
+      tx = clamp(tx, -R.width / 2 + 1, R.width / 2 - 1);
+      tz = clamp(tz, -R.length / 2 + 1, R.length / 2 - 1);
+    }
+    const dx = tx - this.position.x, dz = tz - this.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 0.001) {
+      const step = Math.min(d, speed * dt);
+      this.position.x += (dx / d) * step;
+      this.position.z += (dz / d) * step;
+    }
+    const r = CONFIG.flyingEnemy.diameter / 2;
+    resolveCircleVsLevel(this.position, r, this.position.y - r, this.position.y + r, false); // 상자 + 둥근 벽
+  }
+
+  // 공통: 흩날리는 입자 꼬리 (조명은 Game 루프에서 첫 번째 도깨비불을 따라다님)
+  updateVisual(dt) {
+    this.group.position.copy(this.position);
+    if (Math.random() < 0.8) {
+      FX.spawn({
+        pos: this.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4)),
+        vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.3 + Math.random() * 0.5, (Math.random() - 0.5) * 0.6),
+        color: Math.random() < 0.5 ? 0x22ffdd : 0x88fff0, size: 0.22, life: 0.7,
+      });
+    }
+    const pulse = 1 + 0.1 * Math.sin(this.bobTime * 8);
+    const s = CONFIG.flyingEnemy.diameter * 4 * pulse;
+    this.glow.scale.set(s, s, 1);
+  }
+
+  // ---- 상태: 대기 ----
+  updateIdle(dt) {
+    this.updateBob(dt);
+    this.flyToward(this.spawn.x, this.spawn.z, CONFIG.flyingEnemy.flySpeed, dt);
+    if (this.distanceToPlayer() <= CONFIG.flyingEnemy.detectRange) this.state = 'chase';
+    this.updateVisual(dt);
+  }
+
+  // ---- 상태: 추격 ----
+  updateChase(dt) {
+    const C = CONFIG.flyingEnemy;
+    this.updateBob(dt);
+    const p = player.position;
+    const ang = Math.atan2(this.position.z - p.z, this.position.x - p.x);
+    this.flyToward(p.x + Math.cos(ang) * C.orbitRadius, p.z + Math.sin(ang) * C.orbitRadius, C.flySpeed, dt);
+    if (Math.abs(this.distanceToPlayer() - C.orbitRadius) < 1.5) {
+      this.state = 'attack';
+      this.orbitAngle = ang;
+    }
+    this.updateVisual(dt);
+  }
+
+  // ---- 상태: 공격 ----
+  updateAttack(dt) {
+    const C = CONFIG.flyingEnemy;
+    this.updateBob(dt);
+    if (this.distanceToPlayer() > C.orbitRadius + 4) { this.state = 'chase'; this.updateVisual(dt); return; }
+    // 원을 그리며 날기
+    this.orbitAngle += (C.flySpeed / C.orbitRadius) * this.orbitDir * dt;
+    const p = player.position;
+    this.flyToward(p.x + Math.cos(this.orbitAngle) * C.orbitRadius, p.z + Math.sin(this.orbitAngle) * C.orbitRadius, C.flySpeed * 1.5, dt);
+    // 공격
+    this.attackTimer += dt;
+    if (!this.canSeePlayer()) {
+      this.attackTimer = Math.min(this.attackTimer, C.attackInterval - CONFIG.effects.losReactionTime);
+    } else if (this.attackTimer >= C.attackInterval) {
+      this.attackTimer = 0;
+      fireEnemyOrb(this.position.clone());
+    }
+    this.updateVisual(dt);
+  }
+
+  // ---- 상태: 죽음 ---- (빛이 꺼지며 바닥으로 떨어지고 잠시 뒤 사라짐)
+  onDeath() { this.fallSpeed = 0; }
+  updateDead(dt) {
+    this.deadTimer += dt;
+    const r = CONFIG.flyingEnemy.diameter / 2;
+    this.fallSpeed += 15 * dt;
+    this.position.y = Math.max(r, this.position.y - this.fallSpeed * dt);
+    const k = Math.min(1, this.deadTimer / CONFIG.effects.deathRemoveTime);
+    this.group.position.copy(this.position);
+    this.group.rotation.z = (Math.PI / 2) * Math.min(1, this.deadTimer / 0.3);
+    this.glow.material.opacity = 0.9 * (1 - k);
+    this.coreMat.color.setRGB(0.5 * (1 - k) + 0.1, 1 * (1 - k) + 0.1, 0.94 * (1 - k) + 0.1);
+    if (this.deadTimer >= CONFIG.effects.deathRemoveTime) this.removed = true;
+  }
+
+  applyFlash(on) {
+    if (this.state === 'dead') return;
+    this.coreMat.color.set(on ? 0xffffff : 0x7ffff0);
+    this.glow.material.color.set(on ? 0xffffff : 0x22ffdd);
+  }
+}
+
+// =====================================================================
+// KeyAndDoor — 열쇠 등장, 획득, 문 열림
+// ---------------------------------------------------------------------
+// 1. 마지막 몬스터가 죽으면 문 앞에 열쇠 등장 (노란색, 회전, 빛남)
+// 2. 플레이어가 닿으면 획득
+// 3. 열쇠를 가진 채 문에 다가가면 문이 위로 올라감
+// 4. 문 뒤 복도로 들어가면 "방 클리어!"
+// =====================================================================
+class KeyAndDoor {
+  constructor() {
+    const R = CONFIG.room;
+    // 문 (나무색 상자 + 노란 자물쇠)
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: 0.8 });
+    this.doorZ = -R.length / 2 - R.wallThickness / 2;
+    this.doorBox = Level.addBox(R.doorWidth, R.doorHeight, 0.4, 0, R.doorHeight / 2, this.doorZ, doorMat);
+    this.door = this.doorBox.mesh;
+    // 문에 붙은 철띠
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5, metalness: 0.6 });
+    for (const y of [-0.9, 0.9]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(R.doorWidth, 0.15, 0.45), bandMat);
+      band.position.y = y;
+      this.door.add(band);
+    }
+    this.lockMat = new THREE.MeshStandardMaterial({ color: 0xd4a017, emissive: 0x3a2a00, metalness: 0.7, roughness: 0.3 });
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.35, 0.5), this.lockMat);
+    lock.position.y = -0.2;
+    this.door.add(lock);
+    this.lock = lock;
+
+    // 열쇠 (고리 + 막대 + 이빨 2개)
+    this.key = new THREE.Group();
+    const keyMat = new THREE.MeshStandardMaterial({ color: 0xffd21a, emissive: 0xffaa00, emissiveIntensity: 0.9, metalness: 0.6, roughness: 0.3 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 8, 20), keyMat);
+    ring.position.x = -0.3;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), keyMat);
+    shaft.rotation.z = Math.PI / 2;
+    shaft.position.x = 0.07;
+    const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.06), keyMat);
+    tooth1.position.set(0.24, -0.08, 0);
+    const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.06), keyMat);
+    tooth2.position.set(0.12, -0.06, 0);
+    this.key.add(ring, shaft, tooth1, tooth2);
+    this.keyGlow = makeGlowSprite(0xffdd33, 1.6, 0.7);
+    this.key.add(this.keyGlow);
+    scene.add(this.key);
+    this.keyLight = new THREE.PointLight(0xffd040, 0, 6, 2);
+    scene.add(this.keyLight);
+
+    this.reset();
+  }
+
+  reset() {
+    const R = CONFIG.room;
+    this.door.position.y = R.doorHeight / 2;
+    this.updateDoorBox();
+    this.keySpawned = false;
+    this.hasKey = false;
+    this.doorOpening = false;
+    this.key.visible = false;
+    this.keyLight.intensity = 0;
+    this.time = 0;
+  }
+
+  updateDoorBox() {
+    const h = CONFIG.room.doorHeight;
+    this.doorBox.min.y = this.door.position.y - h / 2;
+    this.doorBox.max.y = this.door.position.y + h / 2;
+  }
+
+  spawnKey() {
+    const [x, z] = CONFIG.keyDoor.keyPosition;
+    this.keySpawned = true;
+    this.key.visible = true;
+    this.key.position.set(x, 1, z);
+    this.keyLight.position.set(x, 1.5, z);
+    this.keyLight.intensity = 6;
+    FX.flash(this.key.position, 0xffdd33, 3, 0.5);
+    FX.burst(this.key.position, 0xffdd33, 24, 4, 0.6, 0.3);
+  }
+
+  update(dt) {
+    const K = CONFIG.keyDoor;
+    this.time += dt;
+
+    // 열쇠: 회전 + 둥둥 + 획득 검사
+    if (this.keySpawned && !this.hasKey) {
+      this.key.rotation.y += dt * 1.5;
+      this.key.position.y = 1 + Math.sin(this.time * 2) * 0.15;
+      const d = Math.hypot(player.position.x - this.key.position.x, player.position.z - this.key.position.z);
+      if (d < K.pickupDistance && player.position.y < 2) {
+        this.hasKey = true;
+        this.key.visible = false;
+        this.keyLight.intensity = 0;
+        FX.burst(this.key.position, 0xffdd33, 30, 5, 0.6, 0.3);
+      }
+    }
+
+    // 문: 열쇠를 가진 채 가까이 가면 열림
+    const doorDist = Math.hypot(player.position.x, player.position.z - this.doorZ);
+    if (this.hasKey && !this.doorOpening && doorDist < K.doorOpenDistance) {
+      this.doorOpening = true;
+      this.lock.visible = false;
+    }
+    if (this.doorOpening) {
+      const R = CONFIG.room;
+      const topY = R.doorHeight / 2 + R.doorHeight + 0.05; // 완전히 벽 속으로 올라간 위치
+      this.door.position.y = Math.min(topY, this.door.position.y + K.doorOpenSpeed * dt);
+      this.updateDoorBox();
+    }
+    // (2단계) 문을 통과하면 "방 클리어!" 대신 복도를 지나 방 4로 이어짐
+  }
+}
+
+// =====================================================================
+// FloorBlast — 보스의 바닥 장판 (빨간 경고 원 → 폭발)
+// ---------------------------------------------------------------------
+// - 바닥에 빨간 원이 뜨고, 안쪽이 경고 시간 동안 가운데부터 점점 차오름
+// - 꽉 차는 순간 폭발: 그때 플레이어가 원 안(수평 거리)에 있으면 맞음
+//   → 높이는 보지 않으므로 점프로는 못 피하고, 원 밖으로 이동해야 피함
+// - 같은 번에 깔린 원들은 hitGroup 하나를 함께 씀
+//   → 여러 원이 겹친 곳에 서 있어도 한 번만 맞음
+// =====================================================================
+class FloorBlast {
+  constructor(x, z, radius, warnTime, damage, hitGroup) {
+    this.x = x;
+    this.z = z;
+    this.radius = radius;
+    this.warnTime = warnTime;
+    this.damage = damage;
+    this.hitGroup = hitGroup; // { hit: false } — 같은 번에 깔린 원들이 함께 쓰는 "이미 맞았나" 표시
+    this.timer = 0;
+    this.exploded = false;
+
+    // 바닥에 눕힌 그룹 안에 원 3장 (옅은 바탕, 차오르는 안쪽, 테두리)
+    this.group = new THREE.Group();
+    this.group.position.set(x, 0.04, z);
+    this.group.rotation.x = -Math.PI / 2; // 세워진 원을 바닥에 눕힘
+    const matOpt = { transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false };
+    this.baseMat = new THREE.MeshBasicMaterial({ ...matOpt, color: 0xff2a1a, opacity: 0.12 });
+    this.fillMat = new THREE.MeshBasicMaterial({ ...matOpt, color: 0xff3a1a, opacity: 0.4 });
+    this.ringMat = new THREE.MeshBasicMaterial({ ...matOpt, color: 0xff2a1a, opacity: 0.9 });
+    this.base = new THREE.Mesh(new THREE.CircleGeometry(radius, 48), this.baseMat);
+    this.fill = new THREE.Mesh(new THREE.CircleGeometry(radius, 48), this.fillMat);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.93, radius, 48), this.ringMat);
+    this.base.renderOrder = 1; this.fill.renderOrder = 2; this.ring.renderOrder = 3; // 그리는 순서
+    this.fill.scale.set(0.01, 0.01, 1); // 처음엔 거의 안 보이게 작게
+    this.group.add(this.base, this.fill, this.ring);
+    scene.add(this.group);
+  }
+
+  // true = 계속, false = 사라짐
+  update(dt) {
+    this.timer += dt;
+    if (!this.exploded) {
+      // 경고 중: 안쪽 원이 0 → 1 크기로 차오름. 꽉 차면 폭발
+      const k = Math.min(1, this.timer / this.warnTime);
+      this.fill.scale.set(k, k, 1);
+      this.ringMat.opacity = 0.6 + 0.4 * Math.abs(Math.sin(this.timer * 10)); // 테두리가 반짝임
+      if (k >= 1) this.explode();
+      return true;
+    }
+    // 폭발 뒤 0.3초 동안 흐려지며 사라짐
+    const f = 1 - (this.timer - this.warnTime) / 0.3;
+    this.baseMat.opacity = 0.12 * Math.max(0, f);
+    this.fillMat.opacity = 0.4 * Math.max(0, f);
+    this.ringMat.opacity = 0.9 * Math.max(0, f);
+    return f > 0;
+  }
+
+  explode() {
+    this.exploded = true;
+    // 맞음 판정: 수평 거리만 봄 (높이 무시 → 점프로 못 피함)
+    const d = Math.hypot(player.position.x - this.x, player.position.z - this.z);
+    if (!this.hitGroup.hit && !player.dead && d <= this.radius) {
+      this.hitGroup.hit = true; // 같은 번의 다른 원에는 더 이상 안 맞음
+      player.takeDamage(this.damage);
+    }
+    // 폭발 효과: 빨간 번쩍임 + 퍼지는 고리 + 위로 솟는 불꽃 (빨강·보라 섞음)
+    const c = new THREE.Vector3(this.x, 0.5, this.z);
+    FX.flash(c, 0xff3a1a, this.radius * 2.2, 0.3);
+    FX.groundRing(c, 0xff4a2a, this.radius, 0.35);
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * this.radius;
+      FX.spawn({
+        pos: new THREE.Vector3(this.x + Math.cos(a) * r, 0.1, this.z + Math.sin(a) * r),
+        vel: new THREE.Vector3(0, 3 + Math.random() * 4, 0),
+        color: Math.random() < 0.6 ? 0xff3a1a : 0xb050ff, size: 0.45, life: 0.5, gravity: 4,
+      });
+    }
+    FX.lightPulse(new THREE.Vector3(this.x, 1, this.z), 0xff3a1a, 40, 8, 0.3);
+  }
+
+  dispose() {
+    scene.remove(this.group);
+    for (const m of [this.base, this.fill, this.ring]) m.geometry.dispose();
+    for (const m of [this.baseMat, this.fillMat, this.ringMat]) m.dispose();
+  }
+}
+
+// =====================================================================
+// BossShield — 보스 보호막 (하얀 푸른빛 반투명 구)
+// ---------------------------------------------------------------------
+// - 소환한 도깨비불이 살아 있는 동안 켜져 있음
+// - 켜져 있으면 파이어볼은 구 표면에서 터지고, 범위 폭발도 피해가 없음
+//   (피해를 막는 판단은 BossController.takeDamage가 함)
+// =====================================================================
+class BossShield {
+  constructor() {
+    this.color = CONFIG.boss.colors.glow1;
+    this.mat = new THREE.MeshBasicMaterial({
+      color: this.color, transparent: true, opacity: 0.22,
+      depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), this.mat);
+    this.mesh.visible = false;
+    scene.add(this.mesh);
+    this.center = new THREE.Vector3();
+    this.active = false;
+    this.time = 0;
+    this.hitGlow = 0; // 맞았을 때 잠깐 밝아지는 정도
+  }
+
+  radius() { return CONFIG.boss.summon.shieldRadius; }
+
+  show() { this.active = true; this.mesh.visible = true; this.time = 0; this.hitGlow = 0.4; }
+  hide() { this.active = false; this.mesh.visible = false; }
+
+  // 도깨비불을 다 잡았을 때: 깨지는 효과와 함께 사라짐
+  break() {
+    this.hide();
+    FX.flash(this.center, this.color, this.radius() * 2.5, 0.4);
+    FX.burst(this.center, this.color, 50, 8, 0.7, 0.4);
+    FX.lightPulse(this.center, this.color, 60, 12, 0.5);
+  }
+
+  // 보호막에 무언가 맞았을 때 (pos가 있으면 그 자리에 작은 불꽃)
+  onHit(pos) {
+    this.hitGlow = 0.3;
+    if (pos) FX.burst(pos, this.color, 10, 3, 0.3, 0.25);
+  }
+
+  hitTestSphere(p, r) {
+    const rr = this.radius() + r;
+    return p.distanceToSquared(this.center) < rr * rr;
+  }
+
+  update(dt, bossPos) {
+    this.center.set(bossPos.x, CONFIG.boss.height / 2, bossPos.z);
+    if (!this.active) return;
+    this.time += dt;
+    this.hitGlow = Math.max(0, this.hitGlow - dt * 2);
+    // 표면이 은은하게 일렁임: 크기와 투명도가 조금씩 변함
+    const r = this.radius(), w = 1 + 0.02 * Math.sin(this.time * 3);
+    this.mesh.position.copy(this.center);
+    this.mesh.scale.set(r * w, r * (2 - w), r * w);
+    this.mat.opacity = 0.18 + 0.06 * Math.sin(this.time * 5) + this.hitGlow;
+  }
+}
+
+// =====================================================================
+// BossAttacks — 보스 공격 패턴
+// ---------------------------------------------------------------------
+// 패턴 A: 바닥 장판 — 플레이어 발밑 1개 + 주변 6m 안 무작위 (1페이즈 3개, 2페이즈 5개)
+// 패턴 B: 탄막 — 부채꼴 보라 마법구 (2페이즈는 0.5초 뒤 틈을 엇갈려 한 번 더)
+// 소환   — 보스 주변 공중에 도깨비불 (1페이즈 2마리, 2페이즈 3마리)
+// =====================================================================
+const BossAttacks = {
+  // 바닥 장판 깔기. 경고 시간을 돌려줌 (보스는 그만큼 팔을 들고 기다림)
+  floorBlast(b) {
+    const S = CONFIG.boss.blast;
+    const count = Math.max(1, Math.round(b.phase === 2 ? S.count2 : S.count));
+    const warn = b.phase === 2 ? S.warnTime2 : S.warnTime;
+    const hitGroup = { hit: false }; // 이번에 깔리는 원들이 함께 씀 (겹쳐도 한 번만 맞게)
+    const spots = [{ x: player.position.x, z: player.position.z }]; // 1개는 플레이어 발밑
+    for (let i = 1; i < count; i++) spots.push(this.randomSpot(spots));
+    for (const s of spots) floorBlasts.push(new FloorBlast(s.x, s.z, S.radius, warn, S.damage, hitGroup));
+    return warn;
+  },
+
+  // 플레이어 주변 무작위 위치 하나 고르기
+  //  - 방 밖이면 다시 뽑음
+  //  - 이미 고른 원들과 중심이 minGap(2m) 이상 떨어진 곳을 찾음
+  //  - 30번 뽑아도 못 찾으면, 방 안이기만 한 마지막 위치를 그냥 씀
+  randomSpot(spots) {
+    const S = CONFIG.boss.blast, c = ROOM4_CENTER;
+    let found = null;
+    for (let tries = 0; tries < 30; tries++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * S.randomRange; // sqrt: 원 안에 고르게 퍼지도록
+      const x = player.position.x + Math.cos(a) * r, z = player.position.z + Math.sin(a) * r;
+      if (Math.hypot(x - c.x, z - c.z) > CONFIG.room4.radius - 1) continue; // 방 밖
+      found = { x, z };
+      if (spots.every(s => Math.hypot(s.x - x, s.z - z) >= S.minGap)) break; // 충분히 떨어짐
+    }
+    return found || { x: player.position.x, z: player.position.z };
+  },
+
+  // 탄막: 플레이어 쪽으로 부채꼴 발사. shiftHalf = true면 마법구 사이 틈 위치로 반 칸 옮겨서 쏨
+  fireFan(b, shiftHalf = false) {
+    const F = CONFIG.boss.fan;
+    const count = Math.max(1, Math.round(b.phase === 2 ? F.count2 : F.count));
+    const fwd = new THREE.Vector3(-Math.sin(b.group.rotation.y), 0, -Math.cos(b.group.rotation.y));
+    const origin = new THREE.Vector3(b.position.x, 2.8, b.position.z).addScaledVector(fwd, 1.0);
+    const target = player.getChest(new THREE.Vector3());
+    const baseDir = new THREE.Vector3().subVectors(target, origin).normalize();
+    const spread = F.spreadDeg * DEG;
+    const step = count === 1 ? 0 : spread / (count - 1); // 마법구 사이 각도
+    const up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < count; i++) {
+      const ang = (count === 1 ? 0 : -spread / 2 + step * i) + (shiftHalf ? step / 2 : 0);
+      const dir = baseDir.clone().applyAxisAngle(up, ang); // 좌우로 퍼뜨림 (위아래 각도는 유지)
+      projectiles.push(new Projectile({
+        owner: 'enemy', origin: origin.clone(), dir, speed: F.speed, damage: F.damage,
+        diameter: F.diameter, hitRadius: F.diameter / 2, range: F.range,
+        coreColor: 0xe6b3ff, glowColor: 0xa040ff, trailColor: 0x8a2be2, fromBoss: true,
+      }));
+    }
+    FX.flash(origin, 0xa040ff, 2.5, 0.2);
+  },
+
+  // 소환: 보스 주변 공중(높이 4)에 도깨비불. 처음부터 플레이어를 발견한 상태
+  summon(b) {
+    const S = CONFIG.boss.summon, c = ROOM4_CENTER;
+    const count = Math.max(1, Math.round(b.phase === 2 ? S.count2 : S.count));
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2; // 보스 주변에 고르게
+      let x = b.position.x + Math.cos(a) * S.spawnDistance;
+      let z = b.position.z + Math.sin(a) * S.spawnDistance;
+      // 방 밖이면 안쪽으로 당김
+      const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), maxR = CONFIG.room4.radius - 2;
+      if (d > maxR) { x = c.x + dx / d * maxR; z = c.z + dz / d * maxR; }
+      const w = new FlyingEnemy(x, z); // 1단계 비행 몬스터를 그대로 재사용
+      w.summoned = true;  // 보스가 부른 것 (보호막 판단, 열쇠 판단에서 구분)
+      w.state = 'chase';  // 처음부터 플레이어를 발견한 상태
+      w.bobTime = 0;      // 높이 4(떠다니는 범위의 가운데)에서 시작
+      w.position.y = S.spawnHeight;
+      enemies.push(w);
+      FX.flash(w.position, 0x22ffdd, 2.5, 0.4);
+      FX.burst(w.position, 0x22ffdd, 20, 4, 0.5, 0.3);
+    }
+  },
+};
+
+// 각도를 목표 쪽으로 최대 maxStep만큼 돌리기 (-π~π 사이로 정리해서 짧은 쪽으로)
+function turnToward(cur, target, maxStep) {
+  let d = target - cur;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  return cur + clamp(d, -maxStep, maxStep);
+}
+
+// =====================================================================
+// BossController — 보스 "감옥의 파수꾼" (거대한 해골)
+// ---------------------------------------------------------------------
+// 상태 (state)
+//  'sleep'     잠듦     — 방 가운데 웅크림. 피해 없음
+//  'wake'      깨어남   — 1.5초 동안 일어남. 피해 없음
+//  'chase'     추격     — 천천히 다가옴. 공격 간격이 지나면 패턴을 무작위로 고름
+//  'telegraph' 예고     — 탄막 전에만. 멈춰서 빛나며 팔을 앞으로 뻗음
+//  'attack'    공격     — 장판 또는 탄막
+//  'weak'      약점 노출 — 3초 멈춤. 눈·가슴 핵이 노랗게 빛나고, 맞히면 2배
+//  'summon'    소환+보호막 — 제자리. 도깨비불을 다 잡을 때까지. 장판만 2배 간격
+//  'roar'      포효     — 2페이즈로 바뀌는 연출 1초
+//  'dead'      죽음     — 무너져 내리고 2초 뒤 사라짐
+//
+// 체력 기준선 (높은 것부터 차례로, 한 번의 공격으로 건너뛰지 않음)
+//  75% → 소환+보호막,  50% → 포효 → 2페이즈,  35% → 소환+보호막
+// =====================================================================
+class BossController {
+  constructor() {
+    this.type = 'boss';
+    this.position = new THREE.Vector3();
+    this.group = new THREE.Group(); // 위치 + 바라보는 방향
+    this.body = new THREE.Group();  // 몸 전체 (웅크림·떨림·쓰러짐 연출용)
+    this.group.add(this.body);
+
+    const C = CONFIG.boss.colors;
+    this.boneMat = new THREE.MeshStandardMaterial({ color: C.bone, roughness: 0.8 });
+    const socketMat = new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 1 }); // 어두운 눈구멍
+    this.glowMat = new THREE.MeshBasicMaterial({ color: C.glow1 }); // 빛나는 눈·가슴 핵
+    this.hitMeshes = []; // 조준 광선이 맞을 수 있는 부분
+
+    // 부품 만들기 도우미: 상자 / 원통(뼈) / 공
+    const add = (parent, geo, x, y, z, mat = this.boneMat) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      parent.add(m);
+      this.hitMeshes.push(m);
+      return m;
+    };
+    const box = (parent, w, h, d, x, y, z, mat) => add(parent, new THREE.BoxGeometry(w, h, d), x, y, z, mat);
+    const bone = (parent, r, len, x, y, z) => add(parent, new THREE.CylinderGeometry(r, r * 0.85, len, 8), x, y, z);
+    const ball = (parent, r, x, y, z, mat) => add(parent, new THREE.SphereGeometry(r, 12, 10), x, y, z, mat);
+
+    // 다리 (허벅지뼈, 정강이뼈, 발)
+    for (const sx of [-1, 1]) {
+      bone(this.body, 0.11, 0.95, sx * 0.32, 1.5, 0);
+      bone(this.body, 0.09, 0.95, sx * 0.32, 0.55, 0);
+      box(this.body, 0.25, 0.12, 0.45, sx * 0.32, 0.06, -0.1);
+    }
+    // 골반, 척추
+    box(this.body, 0.9, 0.28, 0.45, 0, 2.05, 0);
+    bone(this.body, 0.09, 1.4, 0, 2.75, 0.25);
+    // 갈비뼈: 납작한 고리 5개 (가운데가 가장 넓음)
+    const ribSizes = [0.4, 0.48, 0.52, 0.5, 0.44];
+    ribSizes.forEach((rr, i) => {
+      const rib = add(this.body, new THREE.TorusGeometry(rr, 0.045, 6, 20), 0, 2.5 + i * 0.18, 0);
+      rib.scale.set(1, 0.7, 1);       // 앞뒤로 납작하게
+      rib.rotation.x = Math.PI / 2;   // 세워진 고리를 눕힘
+    });
+    box(this.body, 0.1, 0.65, 0.06, 0, 2.85, -0.36); // 가슴 가운데 뼈
+    // 가슴 핵 (약점)
+    ball(this.body, 0.2, 0, 2.85, -0.05, this.glowMat);
+    // 어깨뼈, 목, 해골 머리, 턱
+    box(this.body, 1.5, 0.1, 0.12, 0, 3.4, 0.05);
+    bone(this.body, 0.08, 0.3, 0, 3.55, 0.12);
+    box(this.body, 0.7, 0.62, 0.75, 0, 3.88, 0);
+    box(this.body, 0.55, 0.16, 0.55, 0, 3.5, -0.08);
+    // 눈구멍 2개 + 그 안의 빛나는 눈 (약점), 코 구멍 (앞쪽 = -Z)
+    for (const sx of [-1, 1]) {
+      box(this.body, 0.2, 0.17, 0.04, sx * 0.17, 3.93, -0.376, socketMat);
+      ball(this.body, 0.07, sx * 0.17, 3.93, -0.39, this.glowMat);
+    }
+    box(this.body, 0.08, 0.1, 0.04, 0, 3.78, -0.376, socketMat);
+
+    // 약점 위치 표시용 빈 물체 (눈 2개 + 가슴 핵)
+    this.eyeL = new THREE.Object3D(); this.eyeL.position.set(-0.17, 3.93, -0.39);
+    this.eyeR = new THREE.Object3D(); this.eyeR.position.set(0.17, 3.93, -0.39);
+    this.core = new THREE.Object3D(); this.core.position.set(0, 2.85, -0.05);
+    this.body.add(this.eyeL, this.eyeR, this.core);
+
+    // 팔: 어깨를 중심으로 회전하도록 "어깨" 그룹 안에 위팔·아래팔·손을 매달아 둠
+    this.arms = [];
+    for (const sx of [-1, 1]) {
+      const shoulder = new THREE.Group();
+      shoulder.position.set(sx * 0.8, 3.38, 0.05);
+      bone(shoulder, 0.08, 0.9, 0, -0.45, 0);
+      bone(shoulder, 0.07, 0.85, 0, -1.32, 0);
+      box(shoulder, 0.2, 0.25, 0.12, 0, -1.85, 0);
+      this.body.add(shoulder);
+      this.arms.push(shoulder);
+    }
+
+    // 빛 번짐 (가슴 핵에 큰 것, 눈에 작은 것)
+    this.coreGlow = makeGlowSprite(C.glow1, 1.6, 0.7);
+    this.core.add(this.coreGlow);
+    this.eyeGlows = [makeGlowSprite(C.glow1, 0.5, 0.8), makeGlowSprite(C.glow1, 0.5, 0.8)];
+    this.eyeL.add(this.eyeGlows[0]);
+    this.eyeR.add(this.eyeGlows[1]);
+    scene.add(this.group);
+
+    // 보스 조명 (하나를 만들어 계속 사용)
+    this.light = new THREE.PointLight(C.glow1, 0, 10, 2);
+    scene.add(this.light);
+    this.tmpColor = new THREE.Color();
+
+    this.shield = new BossShield();
+    this.reset();
+  }
+
+  reset() {
+    const B = CONFIG.boss;
+    this.position.copy(ROOM4_CENTER);
+    this.maxHealth = B.maxHealth;
+    this.health = B.maxHealth;
+    this.state = 'sleep';
+    this.phase = 1;
+    this.timer = 0;
+    this.cooldown = 0;
+    this.pattern = null;
+    this.history = [];        // 직전에 쓴 패턴 2개 (3번 연속 금지용)
+    this.summon1Done = false; // 75% 소환을 했는지
+    this.summon2Done = false; // 35% 소환을 했는지
+    this.flashTimer = 0;
+    this.removed = false;
+    this.avoidSide = 1;
+    this.group.visible = true;
+    this.group.position.copy(this.position);
+    this.group.rotation.y = Math.PI; // 입구(+Z)를 바라봄
+    this.resetPose();
+    this.body.position.y = -0.6;  // 웅크린 자세
+    this.body.rotation.x = -0.4;
+    this.setArms(0);
+    this.setGlow(0.15);   // 잠든 동안 눈빛은 아주 약하게
+    this.light.intensity = 0;
+    this.shield.hide();
+  }
+
+  isAlive() { return this.health > 0 && !this.removed; }
+  isSolid() { return this.isAlive(); }
+  isAwake() { return this.isAlive() && this.state !== 'sleep' && this.state !== 'wake'; }
+
+  distanceToPlayer() {
+    return Math.hypot(player.position.x - this.position.x, player.position.z - this.position.z);
+  }
+
+  // 플레이어를 밀어내는 반지름 (보호막이 있으면 보호막 크기)
+  bodyRadius() { return this.shield.active ? this.shield.radius() : CONFIG.boss.radius; }
+
+  // 내 마법구가 닿았는지: 보호막이 있으면 보호막 구, 없으면 몸통 캡슐
+  hitTestSphere(p, r) {
+    if (this.shield.active) return this.shield.hitTestSphere(p, r);
+    return sphereHitsCapsule(p, r, this.position, CONFIG.boss.hitRadius, CONFIG.boss.height);
+  }
+
+  // 약점 판정: 파이어볼이 날아오던 직선이 약점(눈 2개 + 가슴 핵) 구를 지나가는지 검사
+  //  - 파이어볼은 몸통 판정에 먼저 닿으므로, "그대로 날아갔으면 약점에 맞았을지"를 봄
+  //  - 보스 등 뒤에서 날아온 것은 인정하지 않음
+  //  - 맞은 약점의 위치를 돌려줌 (없으면 null)
+  findWeakHit(pos, vel) {
+    const W = CONFIG.boss.weak;
+    const dir = vel.clone().normalize();
+    const fwd = new THREE.Vector3(-Math.sin(this.group.rotation.y), 0, -Math.cos(this.group.rotation.y));
+    if (dir.dot(fwd) > 0) return null; // 보스가 보는 방향과 같은 쪽으로 날아감 = 등 뒤에서 쏨
+    const points = [[this.eyeL, W.eyeRadius], [this.eyeR, W.eyeRadius], [this.core, W.coreRadius]];
+    for (const [obj, r] of points) {
+      const wp = obj.getWorldPosition(new THREE.Vector3());
+      const to = wp.clone().sub(pos);
+      const t = to.dot(dir);                         // 직선을 따라 약점에 가장 가까워지는 곳까지의 거리
+      if (t < -0.5 || t > 3) continue;               // 너무 뒤거나 너무 멂
+      const closest = to.addScaledVector(dir, -t).length(); // 그곳에서 약점 중심까지 거리
+      if (closest <= r) return wp;
+    }
+    return null;
+  }
+
+  // 피해 받기. hit = { pos, dir } (파이어볼일 때만 있음. 범위 폭발은 없음 → 약점 2배 없음)
+  takeDamage(amount, hit) {
+    if (!this.isAlive()) return;
+    if (this.state === 'sleep' || this.state === 'wake') return; // 깨어나기 전에는 피해 없음
+    if (this.shield.active) { this.shield.onHit(hit && hit.pos); return; } // 보호막: 피해 없음
+
+    // 약점 노출 중 + 약점에 맞음 → 데미지 2배, 노란 불꽃이 크게 튐
+    if (this.state === 'weak' && hit) {
+      const wp = this.findWeakHit(hit.pos, hit.dir);
+      if (wp) {
+        amount *= CONFIG.boss.weak.damageMult;
+        FX.flash(wp, CONFIG.boss.colors.weak, 2.5, 0.25);
+        FX.burst(wp, CONFIG.boss.colors.weak, 30, 7, 0.45, 0.35);
+      }
+    }
+
+    // 기준선을 한 번에 건너뛰지 않음: 다음 기준선 아래로는 떨어지지 않게 멈춤
+    const ev = this.nextEvent();
+    let hp = this.health - amount;
+    if (ev) hp = Math.max(hp, this.maxHealth * ev.ratio);
+    this.health = Math.max(0, hp);
+    this.flashTimer = CONFIG.effects.hitFlashTime;
+
+    if (this.health <= 0) { this.die(); return; }
+    // 기준선에 닿았으면 바로 실행 (포효 중이면 포효가 끝난 뒤 goChase에서 실행)
+    if (ev && this.health <= this.maxHealth * ev.ratio && this.state !== 'roar') this.startEvent(ev);
+  }
+
+  // 아직 실행하지 않은 다음 기준선 (75% 소환 → 50% 2페이즈 → 35% 소환 순서)
+  nextEvent() {
+    const B = CONFIG.boss;
+    if (!this.summon1Done) return { ratio: B.summonRatio1, type: 'summon1' };
+    if (this.phase === 1) return { ratio: B.phase2Ratio, type: 'phase2' };
+    if (!this.summon2Done) return { ratio: B.summonRatio2, type: 'summon2' };
+    return null;
+  }
+
+  startEvent(ev) {
+    if (ev.type === 'phase2') { this.startRoar(); return; }
+    if (ev.type === 'summon1') this.summon1Done = true;
+    else this.summon2Done = true;
+    this.startSummon();
+  }
+
+  // 행동이 끝나면 부름: 이미 닿은 기준선이 남아 있으면 그것부터, 아니면 추격
+  goChase(cooldown) {
+    const ev = this.nextEvent();
+    if (ev && this.health <= this.maxHealth * ev.ratio) { this.startEvent(ev); return; }
+    this.resetPose();
+    this.state = 'chase';
+    this.timer = 0;
+    this.cooldown = cooldown;
+    this.pattern = null;
+    this.setArms(0);
+  }
+
+  // 조절 패널에서 최대 체력을 바꿨을 때 (남은 비율 유지)
+  setMaxHealth(v) {
+    if (!this.isAlive()) { this.maxHealth = v; return; }
+    this.health = Math.max(1, this.health / this.maxHealth * v);
+    this.maxHealth = v;
+  }
+
+  // 테스트 버튼들 (깨어 있고, 소환 중이 아닐 때만)
+  canDebug() { return this.isAwake() && this.state !== 'summon'; }
+  setHealthToPhase2() {           // "보스 체력 50%로": 75% 소환은 건너뛰고 바로 2페이즈
+    if (!this.canDebug()) return;
+    this.summon1Done = true;
+    this.health = Math.max(1, this.maxHealth * CONFIG.boss.phase2Ratio);
+    if (this.phase === 1) this.startRoar();
+  }
+  debugSummon() { if (this.canDebug()) this.startSummon(); } // "지금 소환 시작"
+  debugWeak() { if (this.canDebug()) this.startWeak(); }     // "지금 약점 노출"
+
+  wake() {
+    if (this.state !== 'sleep') return;
+    this.state = 'wake';
+    this.timer = 0;
+  }
+
+  startRoar() {
+    this.resetPose();
+    this.state = 'roar';
+    this.timer = 0;
+    this.pattern = null;
+    this.phase = 2; // 빛 색이 초록으로 바뀜
+    tpCamera.shake();
+    const col = CONFIG.boss.colors.glow2;
+    FX.flash(new THREE.Vector3(this.position.x, 3, this.position.z), col, 7, 0.5);
+    FX.lightPulse(new THREE.Vector3(this.position.x, 3, this.position.z), col, 80, 16, 0.8);
+  }
+
+  startTelegraph() {
+    this.resetPose();
+    this.state = 'telegraph';
+    this.pattern = 'fan';
+    this.timer = 0;
+  }
+
+  startBlast() {
+    this.resetPose();
+    this.state = 'attack';
+    this.pattern = 'blast';
+    this.timer = 0;
+    this.blastWarn = BossAttacks.floorBlast(this); // 장판이 터질 때까지 걸리는 시간
+  }
+
+  startWeak() {
+    this.resetPose();
+    this.state = 'weak';
+    this.timer = 0;
+    this.pattern = null;
+  }
+
+  startSummon() {
+    this.resetPose();
+    this.state = 'summon';
+    this.timer = 0;
+    this.pattern = null;
+    this.blastWarn = 0;
+    this.castTimer = 99; // 장판 팔 동작용 시간 (아직 안 씀)
+    this.cooldown = this.attackInterval() * CONFIG.boss.summon.blastIntervalMult; // 첫 장판까지
+    BossAttacks.summon(this);
+    this.shield.show();
+  }
+
+  die() {
+    this.resetPose();
+    this.state = 'dead';
+    this.timer = 0;
+    this.shield.hide();
+    Game.clearBossAttacks(); // 남아 있는 보스 마법구와 장판은 모두 사라짐
+    Game.killSummons();      // 남은 도깨비불도 함께 사라짐
+    FX.flash(new THREE.Vector3(this.position.x, 2, this.position.z), this.glowColor(), 6, 0.6);
+    RoomManager.onBossDefeated();
+  }
+
+  // ---- 공통 도우미 ----
+  resetPose() { this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); }
+
+  // 지금 빛 색: 약점 노출 중 노랑, 아니면 1페이즈 하얀 푸른빛 / 2페이즈 초록
+  glowColor() {
+    const C = CONFIG.boss.colors;
+    if (this.state === 'weak') return C.weak;
+    return this.phase === 2 ? C.glow2 : C.glow1;
+  }
+
+  // 눈·가슴 핵 밝기. level: 0 = 꺼짐, 1 = 평소, 2 이상 = 강하게
+  setGlow(level) {
+    const col = this.tmpColor.set(this.glowColor());
+    this.light.color.copy(col);
+    this.light.intensity = 10 * level;
+    for (const s of [this.coreGlow, ...this.eyeGlows]) s.material.color.copy(col);
+    this.coreGlow.material.opacity = 0.7 * Math.min(1, level);
+    const cs = 1.6 * (0.6 + 0.4 * level), es = 0.5 * (0.6 + 0.4 * level);
+    this.coreGlow.scale.set(cs, cs, 1);
+    for (const s of this.eyeGlows) { s.scale.set(es, es, 1); s.material.opacity = 0.8 * Math.min(1, level); }
+    // 눈·핵 자체 색: 어두울 때는 어둡게, 강할 때는 살짝 하얗게 (약점 노출의 진한 노랑은 그대로)
+    this.glowMat.color.copy(col).multiplyScalar(Math.max(0.12, Math.min(1, level)));
+    if (level > 1 && this.state !== 'weak') this.glowMat.color.lerp(new THREE.Color(0xffffff), Math.min(0.4, (level - 1) * 0.3));
+  }
+
+  setArms(angle) { for (const a of this.arms) a.rotation.x = angle; } // 0 = 내림, π/2 = 앞으로, π = 위로
+  facePlayer(dt, turnSpeed = 4) {
+    const dx = player.position.x - this.position.x, dz = player.position.z - this.position.z;
+    this.group.rotation.y = turnToward(this.group.rotation.y, Math.atan2(-dx, -dz), turnSpeed * dt);
+  }
+  telegraphTime() { return this.phase === 2 ? CONFIG.boss.telegraphTime2 : CONFIG.boss.telegraphTime; }
+  attackInterval() { return this.phase === 2 ? CONFIG.boss.attackInterval2 : CONFIG.boss.attackInterval; }
+
+  // 장판 쓸 때 팔 각도: 0.3초 만에 두 팔을 위로 들고, 터지는 순간 0.12초 만에 내리침
+  blastArms(t, warn) {
+    if (t < warn) return 2.8 * Math.min(1, t / 0.3);
+    return 2.8 * Math.max(0, 1 - (t - warn) / 0.12);
+  }
+
+  // 패턴 고르기: 장판과 탄막 중 무작위. 같은 패턴은 3번 연속 나오지 않음
+  pickPattern() {
+    let p = Math.random() < 0.5 ? 'blast' : 'fan';
+    const [last1, last2] = this.history; // 바로 전, 그 전
+    if (last1 === p && last2 === p) p = (p === 'blast') ? 'fan' : 'blast';
+    this.history = [p, last1];
+    return p;
+  }
+
+  // 매 프레임: 현재 상태에 맞는 함수 호출
+  update(dt) {
+    if (this.removed) return;
+    switch (this.state) {
+      case 'sleep': break;
+      case 'wake': this.updateWake(dt); break;
+      case 'chase': this.updateChase(dt); break;
+      case 'telegraph': this.updateTelegraph(dt); break;
+      case 'attack': this.updateAttack(dt); break;
+      case 'weak': this.updateWeak(dt); break;
+      case 'summon': this.updateSummon(dt); break;
+      case 'roar': this.updateRoar(dt); break;
+      case 'dead': this.updateDead(dt); break;
+    }
+    // 맞으면 뼈가 하얗게 번쩍임
+    if (this.flashTimer > 0) this.flashTimer = Math.max(0, this.flashTimer - dt);
+    this.boneMat.emissive.set(this.flashTimer > 0 ? 0x888888 : 0x000000);
+    this.group.position.copy(this.position);
+    this.light.position.set(this.position.x, 3, this.position.z);
+    this.shield.update(dt, this.position);
+  }
+
+  // ---- 상태: 깨어남 ---- (웅크린 몸을 일으키며 눈이 켜짐)
+  updateWake(dt) {
+    this.timer += dt;
+    const k = Math.min(1, this.timer / CONFIG.boss.wakeTime);
+    this.body.position.y = -0.6 * (1 - k);
+    this.body.rotation.x = -0.4 * (1 - k); // 앞으로 숙인 자세 → 똑바로
+    this.setGlow(0.15 + 0.85 * k);
+    this.facePlayer(dt, 1.5);
+    if (k >= 1) this.goChase(this.attackInterval() * 0.6);
+  }
+
+  // ---- 상태: 추격 ---- (천천히 다가오다가 공격 간격이 지나면 패턴 선택)
+  updateChase(dt) {
+    const B = CONFIG.boss;
+    this.timer += dt;
+    this.facePlayer(dt);
+    if (this.distanceToPlayer() > B.radius + CONFIG.player.radius + 0.4) {
+      const dir = new THREE.Vector3(player.position.x - this.position.x, 0, player.position.z - this.position.z).normalize();
+      this.moveWithAvoidance(dir, B.moveSpeed * dt);
+      this.body.position.y = Math.abs(Math.sin(this.timer * 4)) * 0.08; // 덜그럭 걷는 느낌
+    }
+    this.setArms(0.15 * Math.sin(this.timer * 4));
+    this.setGlow(1);
+    this.cooldown -= dt;
+    if (this.cooldown <= 0) {
+      if (this.pickPattern() === 'blast') this.startBlast(); // 장판: 예고 상태 없이 바로 (팔 들기 + 빨간 원이 예고)
+      else this.startTelegraph();                            // 탄막: 예고 먼저
+    }
+  }
+
+  // ---- 상태: 예고 ---- (탄막 전에만. 멈춰서 빛나며 팔을 앞으로 뻗고 부들부들 떨림)
+  updateTelegraph(dt) {
+    this.timer += dt;
+    const k = Math.min(1, this.timer / this.telegraphTime());
+    this.facePlayer(dt, 2.5);
+    this.setArms(1.4 * k);
+    this.setGlow(1 + 1.5 * k);
+    this.body.position.x = (Math.random() - 0.5) * 0.1 * k;
+    if (k >= 1) {
+      this.resetPose();
+      this.state = 'attack';
+      this.timer = 0;
+      BossAttacks.fireFan(this);
+    }
+  }
+
+  // ---- 상태: 공격 ----
+  updateAttack(dt) {
+    this.timer += dt;
+    this.setGlow(1.3);
+    if (this.pattern === 'blast') {
+      // 장판: 팔을 들고 기다리다가 터지는 순간 내리침 → 다 터지면 약점 노출
+      this.setArms(this.blastArms(this.timer, this.blastWarn));
+      if (this.timer >= this.blastWarn + 0.2) this.startWeak();
+      return;
+    }
+    // 탄막: 2페이즈는 0.5초 뒤 틈 위치를 엇갈려 한 번 더
+    const F = CONFIG.boss.fan;
+    const twice = this.phase === 2;
+    this.facePlayer(dt);
+    if (twice && this.timer - dt < F.repeatDelay2 && this.timer >= F.repeatDelay2) BossAttacks.fireFan(this, true);
+    const lastShot = twice ? F.repeatDelay2 : 0; // 마지막으로 쏘는 시각
+    this.setArms(1.4 * (1 - clamp((this.timer - lastShot) / 0.4, 0, 1))); // 마지막 발사 뒤 팔을 천천히 내림
+    if (this.timer >= lastShot + 0.4) this.goChase(this.attackInterval());
+  }
+
+  // ---- 상태: 약점 노출 ---- (멈춰서 숨을 고름. 눈·가슴 핵이 진한 노랑으로 깜빡임)
+  updateWeak(dt) {
+    this.timer += dt;
+    this.body.rotation.x = -0.2 * Math.min(1, this.timer / 0.3);       // 앞으로 살짝 숙임
+    this.body.position.y = -0.08 + 0.06 * Math.sin(this.timer * 6);    // 숨 쉬듯 들썩임
+    this.setArms(0.1);
+    this.setGlow(2 + 0.8 * Math.sin(this.timer * 25));                 // 강하게 깜빡임
+    if (this.timer >= CONFIG.boss.weak.time) this.goChase(this.attackInterval());
+  }
+
+  // ---- 상태: 소환 + 보호막 ---- (제자리. 도깨비불을 다 잡을 때까지. 장판만 2배 간격)
+  updateSummon(dt) {
+    this.timer += dt;
+    this.castTimer += dt;
+    this.facePlayer(dt, 1.5); // 자리는 그대로, 몸만 돌림
+    this.setGlow(1.2);
+    // 팔: 처음 1초는 두 팔을 들어 올리는 소환 동작, 그 뒤엔 장판 쓸 때만 움직임
+    if (this.timer < 1) this.setArms(2.6 * Math.sin(this.timer * Math.PI));
+    else this.setArms(this.castTimer < this.blastWarn + 0.12 ? this.blastArms(this.castTimer, this.blastWarn) : 0);
+    // 장판 (보호막 중에는 장판 뒤 약점 노출 없음)
+    this.cooldown -= dt;
+    if (this.cooldown <= 0) {
+      this.blastWarn = BossAttacks.floorBlast(this);
+      this.castTimer = 0;
+      this.cooldown = this.blastWarn + this.attackInterval() * CONFIG.boss.summon.blastIntervalMult;
+    }
+    // 소환한 도깨비불을 모두 잡으면 → 보호막이 깨지고 약점 노출
+    if (!Game.summonsAlive()) {
+      this.shield.break();
+      this.startWeak();
+    }
+  }
+
+  // ---- 상태: 포효 ---- (2페이즈로 바뀌는 연출. 이 동안 공격하지 않음)
+  updateRoar(dt) {
+    this.timer += dt;
+    const k = Math.min(1, this.timer / CONFIG.boss.roarTime);
+    this.setArms(2.5 * Math.sin(k * Math.PI));
+    this.setGlow(1 + 1.5 * Math.sin(k * Math.PI));
+    this.body.position.x = (Math.random() - 0.5) * 0.15 * (1 - k);
+    if (k >= 1) this.goChase(this.attackInterval() * 0.5);
+  }
+
+  // ---- 상태: 죽음 ---- (무너져 내리며 빛이 꺼지고 2초 뒤 사라짐)
+  updateDead(dt) {
+    this.timer += dt;
+    const k = Math.min(1, this.timer / 0.8);
+    this.body.rotation.x = (Math.PI / 2) * k * k; // 뒤로 쓰러짐
+    this.body.position.y = -0.5 * k;
+    this.setArms(0.6 * k);
+    this.setGlow(Math.max(0, 1 - this.timer / 1.0));
+    if (this.timer >= CONFIG.boss.deathRemoveTime) {
+      this.removed = true;
+      this.group.visible = false;
+      this.light.intensity = 0;
+      FX.burst(new THREE.Vector3(this.position.x, 1, this.position.z), CONFIG.boss.colors.bone, 40, 5, 0.8, 0.6, 6); // 뼛가루
+    }
+  }
+
+  // 장애물 피해서 이동 (원하는 방향이 막히면 30°, 60°, 90°씩 꺾어 봄)
+  moveWithAvoidance(dir, step) {
+    const B = CONFIG.boss;
+    const blocked = (d) => circleHitsLevel(
+      new THREE.Vector3(this.position.x + d.x * 1.5, 0, this.position.z + d.z * 1.5), B.radius, 0, B.height, false);
+    let chosen = blocked(dir) ? null : dir;
+    if (!chosen) {
+      const up = new THREE.Vector3(0, 1, 0);
+      for (const deg of [30, 60, 90]) {
+        for (const s of [this.avoidSide, -this.avoidSide]) {
+          const d = dir.clone().applyAxisAngle(up, deg * DEG * s);
+          if (!blocked(d)) { chosen = d; this.avoidSide = s; break; }
+        }
+        if (chosen) break;
+      }
+    }
+    if (chosen) this.position.addScaledVector(chosen, step);
+    resolveCircleVsLevel(this.position, B.radius, 0, B.height, false); // 보스는 입구·출구로 못 나감
+  }
+}
+
+// =====================================================================
+// RoomManager — 방 4 입구·출구 문, 보스전 시작, 탈출 판정
+// ---------------------------------------------------------------------
+// - 플레이어가 방 4에 3m 들어오면: 입구 문 닫힘 → 보스 깨어남 (체력은 채우지 않음. 방 1에서 남은 그대로)
+// - 보스를 처치하면 출구 문이 열림
+// - 출구 뒤 복도로 나가면 "탈출 성공!"
+// =====================================================================
+const RoomManager = {
+  init() {
+    const R4 = CONFIG.room4, c = ROOM4_CENTER;
+    this.doorMat = new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: 0.8 });
+    this.bandMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5, metalness: 0.6 });
+    this.entryDoor = this.makeDoor(c.z + R4.radius);
+    this.exitDoor = this.makeDoor(c.z - R4.radius);
+    this.reset();
+  },
+
+  makeDoor(z) {
+    const R4 = CONFIG.room4;
+    const box = Level.addBox(R4.doorWidth, R4.doorHeight, 0.4, ROOM4_CENTER.x, R4.doorHeight / 2, z, this.doorMat);
+    for (const y of [-0.9, 0.9]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(R4.doorWidth, 0.15, 0.45), this.bandMat);
+      band.position.y = y;
+      box.mesh.add(band);
+    }
+    return { box, mesh: box.mesh, targetY: R4.doorHeight / 2 };
+  },
+
+  doorY(open) { const h = CONFIG.room4.doorHeight; return open ? h / 2 + h + 0.05 : h / 2; },
+
+  setDoor(door, open, instant = false) {
+    door.targetY = this.doorY(open);
+    if (instant) { door.mesh.position.y = door.targetY; this.syncDoorBox(door); }
+  },
+
+  syncDoorBox(door) {
+    const h = CONFIG.room4.doorHeight;
+    door.box.min.y = door.mesh.position.y - h / 2;
+    door.box.max.y = door.mesh.position.y + h / 2;
+  },
+
+  reset() {
+    this.setDoor(this.entryDoor, true, true);  // 입구는 열린 채로 시작
+    this.setDoor(this.exitDoor, false, true);  // 출구는 닫힌 채로 시작
+  },
+
+  onBossDefeated() { this.setDoor(this.exitDoor, true); },
+
+  update(dt) {
+    // 문 움직이기 (닫힐 때는 쾅 빠르게, 열릴 때는 천천히)
+    for (const door of [this.entryDoor, this.exitDoor]) {
+      const y = door.mesh.position.y, t = door.targetY;
+      if (Math.abs(y - t) < 1e-4) continue;
+      const speed = t < y ? 6 : CONFIG.keyDoor.doorOpenSpeed;
+      door.mesh.position.y = y + clamp(t - y, -speed * dt, speed * dt);
+      this.syncDoorBox(door);
+    }
+
+    // 보스전 시작: 입구에서 일정 거리 이상 들어오면
+    const R4 = CONFIG.room4, c = ROOM4_CENTER;
+    if (boss.state === 'sleep' && isInRoom4(player.position)
+        && player.position.z < c.z + R4.radius - R4.entryTriggerDepth) {
+      Game.currentRoom = 4;
+      this.setDoor(this.entryDoor, false);
+      boss.wake();
+    }
+
+    // 탈출
+    if (player.position.z < Level.escapeZ) Game.escape();
+  },
+};
+
+// =====================================================================
+// HUD — 화면에 보이는 정보 (체력바, 쿨타임, 남은 몬스터, 열쇠, 안내 문구)
+// =====================================================================
+const HUD = {
+  el: {
+    healthFill: document.getElementById('healthFill'),
+    healthText: document.getElementById('healthText'),
+    enemyCount: document.getElementById('enemyCount'),
+    keyStatus: document.getElementById('keyStatus'),
+    info: document.getElementById('info'),
+    room1Info: document.getElementById('room1Info'),
+    room4Info: document.getElementById('room4Info'),
+    bossHud: document.getElementById('bossHud'),
+    bossName: document.getElementById('bossName'),
+    bossFill: document.getElementById('bossFill'),
+    vignette: document.getElementById('vignette'),
+    overlay: document.getElementById('overlay'),
+    skills: {
+      fireball: document.getElementById('skillFireball'),
+      aoe: document.getElementById('skillAoe'),
+      teleport: document.getElementById('skillTeleport'),
+    },
+  },
+  vignetteTimer: 0,
+
+  flashDamage() { this.vignetteTimer = CONFIG.effects.damageVignetteTime; },
+
+  setSkill(el, remain, total) {
+    const ready = remain <= 0;
+    el.classList.toggle('notReady', !ready);
+    el.querySelector('.cover').style.height = (ready || total <= 0 ? 0 : (remain / total) * 100) + '%';
+    el.querySelector('.time').textContent = ready ? '' : remain.toFixed(1);
+  },
+
+  update(dt) {
+    const C = CONFIG.player;
+    this.el.healthFill.style.width = (player.health / C.maxHealth * 100) + '%';
+    this.el.healthText.textContent = `${Math.ceil(player.health)} / ${C.maxHealth}`;
+
+    this.setSkill(this.el.skills.fireball, playerAttack.fireballTimer, CONFIG.fireball.cooldown);
+    this.setSkill(this.el.skills.aoe, playerAttack.aoeTimer, CONFIG.aoe.cooldown);
+    this.setSkill(this.el.skills.teleport, player.teleportTimer, CONFIG.player.teleportCooldown);
+
+    const alive = enemies.filter(e => e.isAlive() && !e.summoned).length; // 보스가 부른 도깨비불은 세지 않음
+    this.el.enemyCount.textContent = alive;
+    this.el.keyStatus.textContent = keyAndDoor.hasKey ? '보유!' : (keyAndDoor.keySpawned ? '문 앞에 나타남' : '없음');
+    this.el.keyStatus.classList.toggle('has', keyAndDoor.hasKey);
+
+    // 방 4에서는 오른쪽 위에 "방 4 — 보스"
+    const inRoom4 = Game.currentRoom === 4;
+    this.el.room1Info.style.display = inRoom4 ? 'none' : '';
+    this.el.room4Info.style.display = inRoom4 ? '' : 'none';
+
+    // BossHUD: 보스가 깨어난 뒤부터 쓰러질 때까지 화면 위 가운데에 이름 + 체력바
+    const showBoss = inRoom4 && boss.state !== 'sleep' && !boss.removed;
+    this.el.bossHud.classList.toggle('hidden', !showBoss);
+    if (showBoss) {
+      this.el.bossName.textContent = CONFIG.boss.name;
+      this.el.bossFill.style.width = (boss.health / boss.maxHealth * 100) + '%';
+      this.el.bossHud.classList.toggle('phase2', boss.phase === 2);
+      this.el.bossHud.classList.toggle('shielded', boss.shield.active);
+    }
+
+    // 조절 패널이 열려 있으면 오른쪽 위 정보를 패널 왼쪽으로 비켜줌
+    this.el.info.style.right = DebugPanel.visible ? (DebugPanel.gui.domElement.offsetWidth + 24) + 'px' : '16px';
+
+    if (this.vignetteTimer > 0) this.vignetteTimer = Math.max(0, this.vignetteTimer - dt);
+    this.el.vignette.style.opacity = this.vignetteTimer / CONFIG.effects.damageVignetteTime;
+  },
+
+  // 가운데 안내 문구 바꾸기
+  updateOverlay() {
+    const o = this.el.overlay;
+    const controls = `
+      <div class="controls">
+        <b>WASD</b> 이동 &nbsp; <b>마우스</b> 카메라 회전 &nbsp; <b>Space</b> 점프 &nbsp; <b>Shift</b> 순간이동<br>
+        <b>좌클릭</b> 파이어볼 &nbsp; <b>우클릭 누르기 → 떼기</b> 범위 폭발 (누른 채 좌클릭 = 취소)<br>
+        <b>ESC</b> 마우스 잠금 해제(일시정지) &nbsp; <b>H</b> 조절 패널 &nbsp; <b>1</b> 게임 처음부터<br>
+        <span class="test"><b>R</b> (테스트) 지금 방 처음부터 &nbsp; <b>4</b> (테스트) 보스방 바로 가기</span>
+      </div>`;
+    // 게임 오버·탈출 화면: 크게 "처음부터", 작게 테스트용 R
+    const again = `<p class="big"><b>1</b> 또는 <b>클릭</b>: 처음부터</p>
+      <p class="small"><b>R</b>: (테스트) 이 방 처음부터</p>`;
+    o.className = '';
+    if (Game.state === 'gameover') {
+      o.classList.add('gameover');
+      o.innerHTML = `<div><h1>게임 오버</h1>${again}</div>`;
+    } else if (Game.state === 'escaped') {
+      o.classList.add('clear');
+      o.innerHTML = `<div><h1>탈출 성공!</h1>${again}</div>`;
+    } else if (!Game.started) {
+      o.innerHTML = `<div><h1>3D 던전 탈출!</h1><p>화면을 클릭하면 시작합니다</p>${controls}</div>`;
+    } else if (!Input.isLocked()) {
+      o.innerHTML = `<div><h1>일시정지</h1><p>화면을 클릭하면 계속합니다</p>${controls}</div>`;
+    } else {
+      o.classList.add('hidden');
+    }
+  },
+};
+
+// =====================================================================
+// DebugPanel — 수치 조절 패널 (lil-gui), H키로 보이기/숨기기
+// ---------------------------------------------------------------------
+// 패널의 값은 CONFIG를 직접 바꾸므로 바로 게임에 반영됩니다.
+// 마우스가 잠겨 있으면 패널을 만질 수 없으니 ESC로 잠금을 풀고 조절하세요.
+// =====================================================================
+const DebugPanel = {
+  gui: null,
+  visible: false,
+
+  init() {
+    const gui = new GUI({ title: '수치 조절 패널 (H)' });
+    this.gui = gui;
+
+    const p = gui.addFolder('플레이어');
+    p.add(CONFIG.player, 'moveSpeed', 1, 15, 0.1).name('이동 속도');
+    p.add(CONFIG.player, 'jumpHeight', 0.3, 3.2, 0.1).name('점프 높이');
+    p.add(CONFIG.player, 'teleportDistance', 1, 15, 0.5).name('순간이동 거리');
+    p.add(CONFIG.player, 'teleportCooldown', 0, 10, 0.1).name('순간이동 쿨타임');
+    p.add(CONFIG.player, 'mouseSensitivity', 0.0005, 0.008, 0.0001).name('마우스 감도');
+
+    const c = gui.addFolder('카메라');
+    c.add(CONFIG.camera, 'right', -2, 2, 0.05).name('오른쪽 거리');
+    c.add(CONFIG.camera, 'up', 0.5, 3, 0.05).name('위 거리');
+    c.add(CONFIG.camera, 'back', 1, 10, 0.1).name('뒤 거리');
+
+    const f = gui.addFolder('파이어볼');
+    f.add(CONFIG.fireball, 'speed', 5, 60, 1).name('속도');
+    f.add(CONFIG.fireball, 'damage', 1, 100, 1).name('데미지');
+    f.add(CONFIG.fireball, 'cooldown', 0.05, 2, 0.05).name('쿨타임');
+    f.add(CONFIG.fireball, 'fireDelay', 0, 0.5, 0.01).name('발사 지연');
+
+    const a = gui.addFolder('범위 폭발');
+    a.add(CONFIG.aoe, 'radius', 1, 8, 0.1).name('반지름');
+    a.add(CONFIG.aoe, 'damage', 1, 150, 1).name('데미지');
+    a.add(CONFIG.aoe, 'cooldown', 0, 15, 0.5).name('쿨타임');
+
+    const g = gui.addFolder('몬스터 - 지상');
+    g.add(CONFIG.groundEnemy, 'maxHealth', 10, 300, 5).name('체력')
+      .onChange(v => enemies.forEach(e => e.type === 'ground' && e.setMaxHealth(v)));
+    g.add(CONFIG.groundEnemy, 'moveSpeed', 0.5, 10, 0.1).name('이동 속도');
+    g.add(CONFIG.groundEnemy, 'attackInterval', 0.3, 6, 0.1).name('공격 간격');
+    g.add(CONFIG.groundEnemy, 'detectRange', 3, 40, 1).name('발견 거리');
+
+    const fl = gui.addFolder('몬스터 - 비행');
+    fl.add(CONFIG.flyingEnemy, 'maxHealth', 10, 300, 5).name('체력')
+      .onChange(v => enemies.forEach(e => e.type === 'flying' && e.setMaxHealth(v)));
+    fl.add(CONFIG.flyingEnemy, 'flySpeed', 0.5, 12, 0.1).name('이동 속도');
+    fl.add(CONFIG.flyingEnemy, 'attackInterval', 0.3, 6, 0.1).name('공격 간격');
+    fl.add(CONFIG.flyingEnemy, 'detectRange', 3, 40, 1).name('발견 거리');
+    fl.add(CONFIG.flyingEnemy, 'orbitRadius', 3, 12, 0.5).name('원 반지름');
+
+    const o = gui.addFolder('몬스터 - 마법구');
+    o.add(CONFIG.enemyOrb, 'speed', 2, 30, 0.5).name('속도');
+    o.add(CONFIG.enemyOrb, 'damage', 1, 50, 1).name('데미지');
+
+    const l = gui.addFolder('조명 (추가)');
+    l.add(CONFIG.light, 'ambient', 0, 4, 0.05).name('전체 밝기');
+    l.addColor(CONFIG.light, 'ambientColor').name('전체 조명 색');
+    l.add(CONFIG.light, 'ceilingLight', 0, 4, 0.05).name('위쪽 조명');
+    l.add(CONFIG.light, 'torchIntensity', 0, 200, 1).name('횃불 밝기');
+    l.add(CONFIG.light, 'torchRange', 5, 40, 1).name('횃불 거리');
+    l.add(CONFIG.light, 'fogFar', 20, 150, 1).name('안개 거리');
+    l.close();
+
+    const B = CONFIG.boss;
+    const b = gui.addFolder('보스');
+    b.add(B, 'maxHealth', 50, 3000, 10).name('체력').onChange(v => boss.setMaxHealth(v));
+    b.add(B, 'moveSpeed', 0.5, 8, 0.1).name('이동 속도');
+    b.add(B, 'telegraphTime', 0.2, 3, 0.05).name('예고 시간 (1페이즈)');
+    b.add(B, 'telegraphTime2', 0.2, 3, 0.05).name('예고 시간 (2페이즈)');
+    b.add(B, 'attackInterval', 0.3, 6, 0.1).name('공격 간격 (1페이즈)');
+    b.add(B, 'attackInterval2', 0.3, 6, 0.1).name('공격 간격 (2페이즈)');
+    b.add(B, 'phase2Ratio', 0.1, 0.9, 0.05).name('2페이즈 체력 비율');
+
+    b.close();
+
+    const bb = gui.addFolder('보스 - 장판');
+    bb.add(B.blast, 'count', 1, 10, 1).name('개수 (1페이즈)');
+    bb.add(B.blast, 'count2', 1, 10, 1).name('개수 (2페이즈)');
+    bb.add(B.blast, 'radius', 0.5, 6, 0.1).name('반지름');
+    bb.add(B.blast, 'warnTime', 0.2, 3, 0.05).name('경고 시간 (1페이즈)');
+    bb.add(B.blast, 'warnTime2', 0.2, 3, 0.05).name('경고 시간 (2페이즈)');
+    bb.add(B.blast, 'damage', 1, 60, 1).name('데미지');
+    bb.add(B.blast, 'randomRange', 1, 14, 0.5).name('무작위 범위');
+    bb.close();
+
+    const bf = gui.addFolder('보스 - 탄막');
+    bf.add(B.fan, 'count', 1, 15, 1).name('개수 (1페이즈)');
+    bf.add(B.fan, 'count2', 1, 15, 1).name('개수 (2페이즈)');
+    bf.add(B.fan, 'spreadDeg', 10, 180, 1).name('각도');
+    bf.add(B.fan, 'speed', 3, 30, 0.5).name('속도');
+    bf.add(B.fan, 'damage', 1, 50, 1).name('데미지');
+    bf.close();
+
+    const bs = gui.addFolder('보스 - 소환·보호막');
+    bs.add(B.summon, 'count', 1, 6, 1).name('소환 수 (1페이즈)');
+    bs.add(B.summon, 'count2', 1, 6, 1).name('소환 수 (2페이즈)');
+    bs.add(B.summon, 'blastIntervalMult', 1, 5, 0.5).name('보호막 중 장판 간격 배수');
+    bs.close();
+
+    const bw = gui.addFolder('보스 - 약점');
+    bw.add(B.weak, 'time', 0.5, 8, 0.1).name('노출 시간');
+    bw.add(B.weak, 'damageMult', 1, 5, 0.1).name('데미지 배수');
+    bw.close();
+
+    const actions = {
+      respawn: () => Game.respawnEnemies(),
+      heal: () => { if (!player.dead) player.health = CONFIG.player.maxHealth; },
+      respawnBoss: () => Game.respawnBoss(),
+      bossHalf: () => boss.setHealthToPhase2(),
+      bossSummon: () => boss.debugSummon(),
+      bossWeak: () => boss.debugWeak(),
+    };
+    gui.add(actions, 'respawn').name('몬스터 다시 소환');
+    gui.add(actions, 'heal').name('플레이어 체력 회복');
+    gui.add(actions, 'respawnBoss').name('보스 다시 소환');
+    gui.add(actions, 'bossHalf').name('보스 체력 50%로');
+    gui.add(actions, 'bossSummon').name('지금 소환 시작');
+    gui.add(actions, 'bossWeak').name('지금 약점 노출');
+
+    gui.hide(); // 처음엔 숨김
+  },
+
+  toggle() {
+    this.visible = !this.visible;
+    if (this.visible) this.gui.show(); else this.gui.hide();
+  },
+};
+
+// =====================================================================
+// Game — 게임 전체 흐름 (시작, 게임 오버, 클리어, 다시 시작)
+// =====================================================================
+const Game = {
+  state: 'playing',   // 'playing' | 'gameover' | 'escaped'
+  started: false,     // 한 번이라도 클릭해서 시작했는지
+  time: 0,
+  currentRoom: 1,     // 지금 있는 방 (1 또는 4). R키가 어디서 다시 시작할지 정함
+  endTime: 0,         // 게임 오버·탈출 화면이 뜬 시각 (클릭으로 바로 넘어가지 않게)
+
+  // 내 공격에 맞을 수 있는 대상: 살아 있는 몬스터 + 보스
+  damageables() {
+    const list = enemies.filter(e => e.isAlive());
+    if (boss && boss.isAlive()) list.push(boss);
+    return list;
+  },
+
+  // 보스가 쏜 마법구와 바닥 장판 지우기
+  clearBossAttacks() {
+    for (const p of projectiles) if (p.fromBoss) p.dispose();
+    projectiles = projectiles.filter(p => !p.fromBoss);
+    for (const s of floorBlasts) s.dispose();
+    floorBlasts = [];
+  },
+
+  // 보스가 부른 도깨비불
+  summonsAlive() { return enemies.some(e => e.summoned && e.isAlive()); },
+  killSummons() { for (const e of enemies) if (e.summoned && e.isAlive()) e.takeDamage(e.health); }, // 쓰러지는 연출과 함께
+  removeSummons() { // 연출 없이 바로 지움 (다시 시작할 때)
+    for (const e of enemies) if (e.summoned) e.dispose();
+    enemies = enemies.filter(e => !e.summoned);
+  },
+
+  // 4번 키 / 방 4에서 R키: 보스방 입구(복도)에서 체력 가득으로 시작
+  gotoRoom4() {
+    for (const p of projectiles) p.dispose();
+    projectiles = [];
+    this.clearBossAttacks();
+    this.removeSummons();
+    FX.clear();
+    player.reset(); // 4번 키·R키(테스트)는 체력 가득
+    const c = ROOM4_CENTER, R4 = CONFIG.room4;
+    player.position.set(c.x, 0, c.z + R4.radius + R4.entrySpawnBack);
+    player.group.position.copy(player.position);
+    tpCamera.reset();
+    playerAttack.reset();
+    boss.reset();
+    RoomManager.reset();
+    this.currentRoom = 4;
+    this.state = 'playing';
+    HUD.vignetteTimer = 0;
+    HUD.updateOverlay();
+  },
+
+  // R키 (테스트): 지금 있는 방의 처음부터
+  restartCurrentRoom() {
+    if (this.currentRoom === 4) this.gotoRoom4();
+    else this.reset();
+  },
+
+  // 조절 패널 "보스 다시 소환": 보스를 잠든 상태로 되돌림.
+  // 플레이어가 이미 방 안에 있으면 바로 다시 깨어남.
+  respawnBoss() {
+    this.clearBossAttacks();
+    this.removeSummons();
+    boss.reset();
+    RoomManager.setDoor(RoomManager.exitDoor, false, true);
+  },
+
+  escape() {
+    if (this.state !== 'playing') return;
+    this.state = 'escaped';
+    this.endTime = performance.now();
+    playerAttack.cancelAoe();
+    HUD.updateOverlay();
+  },
+
+  // 실제로 게임이 움직이는 중인지 (마우스가 잠겨 있고, 게임 오버/클리어가 아님)
+  isRunning() { return Input.isLocked() && this.state === 'playing'; },
+
+  respawnEnemies() {
+    for (const e of enemies) e.dispose();
+    enemies = [];
+    for (const [x, z] of CONFIG.groundEnemy.spawns) enemies.push(new GroundEnemy(x, z));
+    const [fx, fz] = CONFIG.flyingEnemy.spawn;
+    enemies.push(new FlyingEnemy(fx, fz));
+    keyAndDoor.reset(); // 루프를 다시 시험할 수 있게 열쇠·문도 처음 상태로
+  },
+
+  // 방 1 몬스터를 다 잡으면 열쇠 등장 (보스가 부른 도깨비불은 상관없음)
+  onEnemyKilled() {
+    const room1 = enemies.filter(e => !e.summoned);
+    if (room1.every(e => !e.isAlive()) && !keyAndDoor.keySpawned) keyAndDoor.spawnKey();
+  },
+
+  gameOver() {
+    this.state = 'gameover';
+    this.endTime = performance.now();
+    playerAttack.cancelAoe();
+    HUD.updateOverlay();
+  },
+
+  // 1번 키 / 게임 오버 화면 클릭 / 방 1에서 R키: 게임 전체를 처음부터
+  reset() {
+    for (const p of projectiles) p.dispose();
+    projectiles = [];
+    this.clearBossAttacks();
+    FX.clear();
+    player.reset();
+    tpCamera.reset();
+    playerAttack.reset();
+    this.respawnEnemies();
+    boss.reset();
+    RoomManager.reset();
+    this.currentRoom = 1;
+    this.state = 'playing';
+    HUD.vignetteTimer = 0;
+    HUD.updateOverlay();
+  },
+};
+
+// =====================================================================
+// 시작 준비 — 모든 것을 만들고 게임 루프 시작
+// =====================================================================
+Level.build();
+FX.init();
+wispLight = new THREE.PointLight(0x33ffe0, 0, 9, 2);
+scene.add(wispLight);
+player = new PlayerController();
+tpCamera = new ThirdPersonCamera(camera);
+playerAttack = new PlayerAttack();
+keyAndDoor = new KeyAndDoor();
+boss = new BossController();
+RoomManager.init();
+DebugPanel.init();
+Game.reset();
+
+// 게임 루프: 1초에 약 60번 반복되며 모든 것을 갱신하고 화면을 그림
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05); // 너무 긴 프레임은 잘라서 순간이동 같은 버그 방지
+  const running = Game.isRunning();
+  const gdt = running ? dt : 0;               // 일시정지 중이면 게임 시간이 흐르지 않음
+
+  if (running) {
+    Game.time += gdt;
+    player.update(gdt, tpCamera.yaw);
+  }
+  tpCamera.update(dt);                        // 일시정지 중에도 카메라 값 변경이 바로 보이도록
+  if (running) {
+    playerAttack.update(gdt);
+    for (const e of enemies) e.update(gdt);
+    for (const e of enemies) if (e.removed) e.dispose();
+    enemies = enemies.filter(e => !e.removed || e.isAlive());
+    // 도깨비불 조명: 하나만 두고 살아 있는 첫 번째 도깨비불을 따라다님 (조명 개수가 바뀌면 화면이 끊김)
+    const wisp = enemies.find(e => e.type === 'flying' && e.isAlive());
+    wispLight.intensity = wisp ? 8 : 0;
+    if (wisp) wispLight.position.copy(wisp.position);
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      if (!projectiles[i].update(gdt)) { projectiles[i].dispose(); projectiles.splice(i, 1); }
+    }
+    keyAndDoor.update(gdt);
+    boss.update(gdt);
+    for (let i = floorBlasts.length - 1; i >= 0; i--) {
+      if (!floorBlasts[i].update(gdt)) { floorBlasts[i].dispose(); floorBlasts.splice(i, 1); }
+    }
+    RoomManager.update(gdt);
+  }
+  Level.update(Game.time);
+  FX.update(gdt);
+  HUD.update(dt);
+  Input.endFrame();
+  renderer.render(scene, camera);
+}
+HUD.updateOverlay();
+animate();
+</script>
+</body>
+</html>

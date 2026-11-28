@@ -1,0 +1,63 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// 마우스로 둘러보기 + 마우스 잠금 (6단계 버전)
+[DefaultExecutionOrder(-100)]
+public class PlayerLook : MonoBehaviour
+{
+    [Header("데이터")]
+    public CameraData cameraData;
+
+    [Header("연결")]
+    public Transform cameraTarget;
+
+    InputSystem_Actions actions;
+    int lockedFrame = -1;                // ★ 마우스를 잠근 프레임 번호
+
+    public float Yaw { get; private set; }
+    public float Pitch { get; private set; }
+
+    // ★ 공격 등 행동을 해도 되는지: 마우스가 잠겨 있고, 방금 잠근 클릭이 아닐 때만
+    public bool CanAct => Cursor.lockState == CursorLockMode.Locked && Time.frameCount != lockedFrame;
+
+    void Awake()
+    {
+        actions = new InputSystem_Actions();
+        Yaw = transform.eulerAngles.y;
+
+        if (cameraData == null)
+            Debug.LogError("PlayerLook: Camera Data 칸에 CameraData를 넣어 주세요.");
+    }
+
+    void OnEnable()  { actions.Player.Enable(); }
+    void OnDisable() { actions.Player.Disable(); }
+
+    void Start() { SetLocked(true); }
+
+    void Update()
+    {
+        if (Keyboard.current.escapeKey.wasPressedThisFrame)
+            SetLocked(false);
+        if (Cursor.lockState != CursorLockMode.Locked && Mouse.current.leftButton.wasPressedThisFrame)
+            SetLocked(true);
+
+        if (Cursor.lockState != CursorLockMode.Locked) return;
+
+        Vector2 look = actions.Player.Look.ReadValue<Vector2>();
+        Yaw += look.x * cameraData.sensitivity;
+        Pitch -= look.y * cameraData.sensitivity;
+        Pitch = Mathf.Clamp(Pitch, -cameraData.maxUpAngle, cameraData.maxDownAngle);
+    }
+
+    void LateUpdate()
+    {
+        cameraTarget.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
+    }
+
+    void SetLocked(bool locked)
+    {
+        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !locked;
+        if (locked) lockedFrame = Time.frameCount;     // ★ 이 프레임의 클릭은 공격으로 안 침
+    }
+}

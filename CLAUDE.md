@@ -1,0 +1,297 @@
+# CLAUDE.md — 3D 던전 탈출! 프로젝트 인수인계
+
+이 파일은 다른 PC에서 Claude Code로 이어서 작업하기 위한 정리다.
+(마지막 정리: 2026-11-26, 3단계 보스 구현 후. 이전 PC의 Claude 메모리는 옮겨지지 않으므로, 필요한 내용은 모두 여기에 적었다.)
+
+---
+
+## 1. 프로젝트 개요
+- 대학 수업 **"게임엔진기초" 기말 프로젝트**. 혼자 만드는 3인칭 숄더뷰 던전 탈출 게임이다.
+- 진행 방식
+  1. 브라우저 HTML 프로토타입(`index.html`, three.js)으로 조작감·전투·루프를 먼저 확인한다.
+  2. 그다음 **Unity로 본 게임**을 다시 만든다.
+- **평가 방식** (Unity 설계에 직접 영향)
+  - 50개 스킬 목록에서 **직접 구현한 스킬 10개**를 증명한다. 스킬당 10점: 기능 4 / 기술 구현 2 / 게임 통합 2 / 설명·시연 2.
+  - 기성 시스템을 켜기만 한 것은 내 구현으로 인정되지 않는다 (예: Cinemachine 벽 충돌·Impulse).
+  - 에셋(모델·애니·사운드)은 써도 된다. **연결·제어하는 코드**가 점수다.
+  - 교수님이 코드 설명이나 즉석 수정을 요청할 수 있다 → **코드는 단순하게**.
+  - **꼭 넣을 스킬 8개**: 17 투사체, 27 NavMesh 추격, 31 Animator 상태머신, 32 Blend Tree, 33 Animation Event, 34 래그돌, 36 동적 조명, 38 파티클
+  - 나머지 2개 **확정 (2026-11-26): 28 상태머신 AI + 04 풀링**. 예비: 12, 13, 18, 30, 37, 41, 50
+    - 21·23(카메라)은 **Cinemachine을 쓰기로 해서 제외**했다.
+
+## 2. 사용자와 일하는 방식 (반드시 지킬 것)
+- 사용자는 **코딩 초보**다. 설명은 **쉬운 한국어**로 한다. 코드 주석도 한국어로, 초보가 이해할 수 있게 쓴다.
+- **애매하거나 명세에 없는 내용은 혼자 정하지 말고 먼저 묻는다.** 특히 플레이 느낌이 달라지는 것(수치, 동작, 배치).
+  - 질문할 때: **선택지 2~4개 + 각 장단점 + 추천**. AskUserQuestion 도구를 쓴다.
+  - 관련 있는 것끼리 **3~4개씩** 나눠 묻는다.
+  - 작업 시작 전에 애매한 점을 모아서 먼저 묻는다.
+- 코드를 어떻게 짤지 같은 기술적인 것은 Claude가 정해도 된다. 다만 정한 것은 끝에 보고한다.
+- 질문에서 안 다룬 세부를 명세서에 채울 때는 **(제안)** 표시를 하고 확인을 받는다.
+- 작업이 끝나면 **바꾼 것 / 직접 정한 것 / 알려진 문제**를 정리해서 알려준다.
+- 사용자가 "한국어로 다시"라고 자주 요청한다. **처음부터 한국어로 답한다.**
+
+## 3. 파일
+| 파일 | 내용 |
+|---|---|
+| `index.html` | 프로토타입 (three.js 0.160.0 + lil-gui 0.19.2, CDN importmap). 더블클릭으로 크롬에서 실행, 인터넷 필요. **현재 3단계 상태** (4장 참고) |
+| `spec_room4.md` | **3단계 보스 명세서 (해골 보스, 원래 기획판)**. (제안) 11개 모두 확정됨 |
+| `unity_guide.md` | Unity 이전 안내서. **3단계 기준으로 고쳐 씀 (2026-11-26)**. 12장 스킬 증빙표, 11장 작업 순서 21단계 |
+| `현재_결과_요약.md` | 클로드 앱에서 원래 기획과 대조할 때 쓴 2단계 결과 요약. 참고용 |
+| `CLAUDE.md` | 이 파일 |
+
+- 1단계 명세서는 파일이 없다 (채팅에 붙여넣었던 것). 그 규칙은 `unity_guide.md` 3·4장에 모두 반영되어 있다.
+
+## 4. 지금까지 한 일 (index.html 현재 상태 = 2단계)
+- **1단계 (방 1)**
+  - 20×30 감옥, 기둥 4, 횃불 4
+  - 플레이어: 이동, 점프, 순간이동
+  - 숄더뷰 카메라 (벽 충돌, 반투명)
+  - 3D 조준 파이어볼, 범위 폭발
+  - 지상 몬스터 2 + 비행 몬스터(도깨비불) 1
+  - 열쇠 → 문, HUD, lil-gui 조절 패널 (H)
+- **조명 밝게 조정**: ambient 1.2 따뜻한 회색, hemisphere 1.0, 횃불 80 / 거리 24, 안개 20~70. 사용자 승인됨.
+- **2단계 (방 4)**
+  - 복도 10m, 원형 보스방 (지름 30, 천장 8, 기둥 4, 횃불 6, 입구·출구 문)
+  - 돌 골렘 보스: 부채꼴 + 충격파, 2페이즈
+  - 탈출 성공
+  - R(지금 방 처음부터) / 1(처음부터) / 4(보스방 바로)
+  - 파이어볼 누르면 연사
+  - 사용자가 플레이해 보고 "괜찮다"고 했다.
+- 코드 구조 (Unity 스크립트처럼 구역 나눔)
+  - `CONFIG`
+  - 충돌 도우미: 상자 AABB + 방 4 원형 벽 `room4WallHit`
+  - `FX`, `Level`(+`buildRoom4`), `Input`
+  - `PlayerController`, `ThirdPersonCamera`, `Projectile`, `PlayerAttack`
+  - `EnemyBase` / `GroundEnemy` / `FlyingEnemy`, `KeyAndDoor`
+  - `FloorBlast`, `BossShield`, `BossAttacks`, `BossController`, `RoomManager` (3단계 기준)
+  - `HUD`, `DebugPanel`, `Game`
+
+- **3단계 (2026-11-26, 해골 보스로 교체)** — `spec_room4.md` 그대로 구현. 자동 테스트 61개 통과, **사용자 플레이 확인 대기**
+  - `Shockwave` 삭제 → `FloorBlast`, `BossShield` 추가. `BossAttacks`: floorBlast / fireFan / summon
+  - `BossController` 상태: sleep, wake, chase, telegraph(탄막만), attack, weak, summon, roar, dead
+  - 기준선 75%(소환) → 50%(포효) → 35%(소환)을 차례로, 한 번의 공격으로 건너뛰지 않음 (`nextEvent`, `goChase`)
+  - 약점 판정: 파이어볼이 날아온 **직선**이 약점 구(눈 0.35, 핵 0.6)를 지나가는지 + 보스 앞쪽에서 온 것만
+  - 파이어볼: 휘두르기(길이 = 쿨타임 0.4) → 0.12초 뒤 발사, 끝나기 0.15초 전 클릭은 예약, 연사 없음
+  - 소환된 도깨비불은 `enemies`에 `summoned = true`로 들어감 (열쇠·HUD 개수에서 제외). 도깨비불 조명 1개는 게임 루프에서 첫 번째 살아 있는 도깨비불을 따라감
+  - Claude가 정한 세부: 파이어볼 몸통 판정 반지름 0.8 (`CONFIG.boss.hitRadius`), 보호막 중 플레이어가 보호막 크기로 밀려남, 체력바 2페이즈 초록·보호막 중 하늘색, 공격 간격은 약점 노출이 끝난 뒤부터 셈, 게임 오버·탈출 화면 클릭은 0.5초 뒤부터 받음(탈출 화면도 클릭 = 처음부터), "보스 체력 50%로" 버튼은 75% 소환을 건너뜀, 장판 폭발 효과는 빨강 + 보라 불꽃
+
+## 5. 원래 기획과 대조한 뒤 정한 변경 (진행 중)
+사용자가 클로드 앱에서 원래 기획과 대조하고, 세 가지를 바꾸기로 했다.
+1. **보스는 원래 기획대로** 해골 보스로 다시 만든다.
+2. **Unity 본 게임에서는 죽으면 방 1부터** 다시 시작한다.
+3. **`unity_guide.md` 보완**: 애니메이션, 래그돌, 풀링, 보스 패턴, 에셋, 작업 순서, 스킬 증빙표.
+
+### 5-1. 이번 라운드 질문과 답 (사용자 확정)
+| 질문 | 답 |
+|---|---|
+| 작업 순서 | **명세서 → 프로토타입 → 안내서** |
+| Unity의 R·4 개발용 키 | **에디터·개발 빌드에서만** (`#if UNITY_EDITOR \|\| DEVELOPMENT_BUILD`) |
+| 보스방 입장 체력 | **그대로 이어짐** (채우지 않음). 4번 테스트 키는 가득 |
+| 보스 이름 | "감옥의 파수꾼" 유지 |
+| 평소 패턴 고르기 | **무작위, 같은 패턴 3번 연속 금지** (장판 / 탄막) |
+| 장판 개수·위치 | **3개: 발밑 1 + 주변 6m 무작위 2**. 2페이즈 5개 |
+| 장판 수치 | **반지름 2.5, 경고 1.2초 (2페이즈 0.9), 데미지 20** |
+| 탄막 | **기존 그대로** (5개 / 60° / 속도 12 / 데미지 10). **2페이즈는 7개 × 2번** |
+| 소환 시점 | **체력 75%·35%에서 한 번씩** (항상 보호막과 함께) |
+| 소환 수 | **2마리 (2페이즈 3마리)** |
+| 보호막 중 보스 | **제자리, 장판만 평소 2배 간격** |
+| 보호막이 막는 것 | **파이어볼·범위 폭발 모두** |
+| 약점 노출 시점 | **장판 직후 + 보호막 깨진 직후** |
+| 약점 노출 중 | **3초, 보스 멈춤**. 눈 판정 0.35, 가슴 0.6, 데미지 2배 |
+| 2페이즈 변화 | **공격 간격 2.5→1.6초, 예고 1→0.7초** (+ 위의 장판·탄막·소환 변화) |
+| 보스 빛 색 | **평소 하얀 푸른빛 → 2페이즈 초록, 약점 노출 진한 노랑** |
+| 카메라 (Unity) | **Cinemachine 그대로**. 21·23 스킬은 제외. 직접 구현 방식은 비교용으로 안내서에 남김 |
+| 발사 타이밍 (Unity) | **Animation Event에서 발사, 연사 없음** |
+| 휘두르는 중 재클릭 | **끝나기 0.15초 전부터의 클릭은 예약** |
+| 프로토타입 발사 | **Unity처럼 바꿈**: 클릭 → 휘두르기 → 0.12초 뒤 발사, 연사 없음 |
+| 빠진 애니 (옆·뒷걸음·공격) | **KayKit Character Animations 팩 먼저 확인 → 없으면 Mixamo** |
+| 프로토타입 사망 | **기본은 처음부터** (1 또는 클릭). R은 "(테스트) 이 방 처음부터"로 작게 표시 |
+
+**색 규칙**
+
+| 색 | 쓰는 곳 |
+|---|---|
+| 주황 | 내 공격 |
+| 보라 | 적 공격 |
+| 청록 | 도깨비불 |
+| 빨강 | 장판 경고 |
+| 하얀 푸른빛 / 초록 / 노랑 | 보스 빛 (평소 / 2페이즈 / 약점) |
+
+### 5-2. (제안) 11개 — 2026-11-26 모두 추천안대로 확정
+1. 뼈 색 `#CFC8B4`
+2. 무작위 장판 원끼리 2m 이상 떨어짐. 여러 원이 겹쳐도 한 번만 맞음
+3. 경고 원 안쪽이 점점 차오름
+4. 장판은 따로 예고 상태가 없음 (팔 들기 + 빨간 원이 예고)
+5. 한 번의 공격으로 소환 기준선(75%·35%)을 건너뛰지 못함
+6. 소환된 도깨비불은 보스 주변 높이 4에서 등장, 처음부터 플레이어 발견. 보스가 죽으면 함께 사라짐
+7. 보호막: 하얀 푸른빛 반투명 구, 반지름 2.6
+8. 보호막 중 장판 뒤에는 약점 노출 없음
+9. 범위 폭발은 약점과 상관없이 평소 데미지
+10. 약점에 맞으면 노란 불꽃이 크게 튐
+11. 조절 패널 버튼 "지금 소환 시작", "지금 약점 노출" 추가
+
+## 6. 다음 할 일 (순서대로)
+1. **(완료)** 5-2의 (제안) 11개 확인받기
+2. **(완료)** `index.html` 보스를 3단계 명세대로 다시 만들기
+   - 돌 골렘 → 해골 (기본 도형, 눈구멍 2 + 가슴 핵이 빛남)
+   - `Shockwave` 삭제 → `FloorBlast`(빨간 경고 원 → 폭발)
+   - `BossShield`, 소환 (기존 `FlyingEnemy` 재사용)
+   - 약점 판정 (2배), 약점 노출 상태
+   - 패턴 무작위 + 3연속 금지
+   - 2페이즈 표
+   - 파이어볼: 휘두르기 + 0.12초 지연 + 예약, **연사 제거**
+   - 게임 오버 표시 변경
+   - 보스방 입장 시 체력 채우기 **제거** (4번 키만 채움)
+   - 조절 패널 항목 갱신
+3. **테스트**: 자동 테스트 완료 (61개 통과). **사용자 플레이 확인 대기 중** → 의견 반영 후 4번으로
+4. **(완료)** `unity_guide.md` 보완 — 3단계 기준으로 고쳐 씀. 모델: 보스 Skeleton_Warrior 확대, 지상 몬스터 Skeleton_Mage, Rig는 Humanoid. 안내서의 (제안) 표시 항목(래그돌 질량·힘·사라지는 시간, 풀 개수, 보스 테스트 키 F1~F4 등)은 확인 대기
+   - 프로토타입 플레이 확인은 사용자가 나중에 한다 (3번)
+5. **최종 보고**: 고친 파일 목록과 내용, 질문·답 정리 (5-1 + 5-2 결과), 아직 정하지 않은 것
+
+### 6-1. unity_guide.md에 넣어야 할 것 (사용자 요청 원문 요약)
+기존 안내서처럼 **어디를 누르는지, 코드 예시, 완료 기준**까지 자세히 쓴다.
+
+- **게임 흐름 (4장, 5-12절)**
+  - 죽으면 게임 오버 → **방 1부터**
+  - R·4는 에디터·개발 빌드에서만
+  - 보스방 입장 시 체력 그대로
+- **카메라**
+  - Cinemachine을 본 방식으로 쓴다.
+  - 직접 구현 방법(SphereCast 벽 당기기, 반투명, 흔들림)도 비교용으로 남긴다. 장단점 비교 포함.
+  - 증빙표에서 21·23은 "사용 안 함".
+- **4-1. 모델·애니메이션 (스킬 31·32·33)**
+  - KayKit 모델 가져오기, Rig 설정 (Humanoid vs Generic, 이유 설명)
+    - KayKit 애니만 쓰면 Generic도 되지만, Mixamo를 섞으면 Humanoid 필요
+  - Animator 상태 (대기, 이동, 점프, 공격, 피격, 사망), 전환 조건, 파라미터, 코드에서 넣는 법
+  - **2D Blend Tree** (MoveX, MoveY): 앞·뒤·옆걸음
+  - **Animation Event**로 휘두르는 순간 발사, 예약 처리
+  - 걸으면서 쏘기 위한 **상체 레이어(Avatar Mask)**
+  - 지팡이를 손 뼈에 붙이기, `staffTip`을 발사 지점으로
+  - 해골 몬스터·보스 Animator (걷기, 공격, 예고, 피격)
+  - 빠진 애니 대안: KayKit Character Animations 팩 → Mixamo (리타게팅·Rig 호환 설명)
+- **4-2. 래그돌 (34)**
+  - 해골 몬스터·보스에 Ragdoll Wizard
+  - 죽는 순간: Animator·NavMeshAgent 끄기 → 뼈 Rigidbody 켜기 → 맞은 방향으로 힘
+  - 도깨비불은 래그돌 없이 빛이 꺼지며 떨어짐
+- **4-4. 오브젝트 풀링 (04)**
+  - 파이어볼, 적 마법구, 보스 탄막, 폭발 효과를 풀로
+  - 보스 소환(도깨비불 런타임 생성)도 같은 구조로
+- **4-5. 보스 (28·37)**
+  - 상태머신에 소환·보호막·약점 노출 추가
+  - 약점: 몸통 콜라이더와 **별도로 눈·가슴 약점 콜라이더**, 노출 중에만 2배
+  - 약점 빛: **Emission을 코드로 켜고 끄기**
+  - 보호막: 반투명 구, 피해 무시
+  - 장판 경고: **Decal Projector** 등
+- **4-6. 에셋 교체 계획**
+  - 던전: KayKit Dungeon (아직 안 받음)
+  - Claude Code로 따로 만들 모델: 도깨비불, 열쇠, 파이어볼·적 투사체, 보스 보호막
+    - .obj + .mtl, 1unit = 1m, Y 위, 앞 +Z
+    - KayKit 색상표 텍스처(예: `mage_texture.png`)로 UV 매핑해서 그림체 맞추기
+  - 에셋 출처 정리법 (보고서용)
+- **4-7. 작업 순서(6장) 다시 짜기**
+  - 기본 도형으로 먼저 돌아가게 → 모델·애니 교체 순서는 유지
+  - 래그돌·Animation Event처럼 모델이 필요한 스킬이 **언제 들어가는지** 분명히
+  - 각 단계에 완료 기준
+- **4-8. 새 장: 스킬 증빙 준비표**
+  - 칸: 번호 / 스킬 / 이 게임에서 / 스크립트·오브젝트 / 시연 방법
+  - 각 스킬에 **"가져온 기능이 아니라 내가 짠 코드로 보이려면 무엇을 직접 만들어야 하는지"** 한 줄
+  - 대상: 04, 12, 13, 17, 18, 21, 23, 27, 28, 30, 31, 32, 33, 34, 36, 37, 38, 41, 50 (21·23은 Cinemachine 선택으로 "사용 안 함" 표시)
+
+## 7. Unity 환경과 에셋
+- **Unity 6000.6.0f1**, Universal 3D 템플릿
+- Active Input Handling = **Both** (새 Input System만 사용)
+- 확정된 도구
+  - 새 Input System
+  - **Cinemachine** (카메라)
+  - **CharacterController** (플레이어 이동)
+  - 종류별 **ScriptableObject** (수치)
+  - **UGUI** (HUD)
+- 씬은 하나 (방 1 + 복도 + 방 4)
+- **에셋** (이전 PC의 Downloads에 있었다 → **새 PC에서 다시 받아야 함**)
+  - **KayKit Adventurers 2.0 FREE**
+    - 플레이어 `Characters/fbx/Mage.fbx`
+    - 지팡이 `Assets/fbx(unity)/staff.fbx`
+    - 텍스처 `mage_texture.png`
+  - **KayKit Skeletons 1.1 FREE**: Skeleton_Mage / Minion / Rogue / Warrior.fbx, `skeleton_texture.png`
+  - 두 팩 모두 애니메이션은 `Animations/fbx/Rig_Medium/`에 있고 내용이 같다.
+    - `Rig_Medium_General`: Death_A/B, Hit_A/B, Idle_A/B, Interact, PickUp, Spawn_Air/Ground, **Throw**, Use_Item
+    - `Rig_Medium_MovementBasic`: Jump_Full_Long/Short, Jump_Idle/Land/Start, Running_A/B, Walking_A/B/C
+    - → **옆걸음·뒷걸음·지팡이 공격 애니가 없다.** 추가 애니 팩: https://kaylousberg.itch.io/kaykit-character-animations
+  - KayKit Dungeon: **Dungeon Pack 1.0**을 받음 (Remastered 아님. 텍스처 없이 색 머티리얼 `Stone`/`StoneDark`)
+- **2026-11-26 에셋 확인 결과와 결정 (사용자 확정)** — 자세한 표는 `unity_guide.md` 맨 앞 "에셋을 받아 확인한 뒤 정한 것"
+  - 받은 zip 4개 (노트북): `C:\Users\Administrator\.claude\uploads\823dceff-a435-4d2a-a75f-551ec8e277b1\` 아래 Skeletons 1.1 FREE / Dungeon Pack 1.0 / Adventurers 2.0 FREE / Character Animations 1.1. **데스크톱으로 옮겨야 함**
+  - 라이선스: 네 팩 모두 CC0
+  - **던전 에셋을 1단계부터** 쓴다. 충돌은 보이지 않는 큐브(Mesh Renderer 끔)
+  - 크기: 던전 FBX Scale Factor **1.25** (타일 5m, 벽 5m), 캐릭터·애니 FBX Scale Factor **0.8**
+  - **보스방을 원형 → 네모 30×30**으로 바꿈 (프로토타입 `index.html`은 아직 원형 그대로)
+  - Rig는 **Generic** (Character Animations 팩에 옆걸음·뒷걸음·마법 공격·해골 깨어남·포효 등이 있음). 약점 노출 "숨 고르기"만 딱 맞는 클립 없음
+  - 1.25배 실측: 문 구멍 폭 2.5 × 높이 3.2, 기둥 2.0, 벽 두께 1.875, 벽 횃불 불꽃은 원점에서 위 1.0·앞 0.76
+- **작업 방식**: 지금은 노트북에서 remote-control로 진행, **실제 Unity 작업은 데스크톱**. 사용자에게 Unity 단계를 하나씩 안내하고 "완료" 보고를 받으며 진행 중. Unity 프로젝트 위치: `C:/DungeonProto/DungeonEscape` (권장). 에셋 zip은 데스크톱 바탕화면에 받아 둠
+
+### 7-1. Unity 진행 상황 (2026-11-29 기준: 0~19단계 + 20-A + 21-A 완료)
+- 교수님께 중간 진행 상태 제출 완료 (2026-11-28). 10-B 완료.
+- 10-B에서 정한 것: `EnemyOrbData`(speed 10, damage 10, range 40; 지름은 프리팹 0.5 + Hit Radius 0.25), 프리팹 EnemyOrb(Hit Mask Environment+Player)·EnemyOrbHit(보라 `A050FF`), 풀 `enemyOrb`(15)·`enemyOrbHit`(10), GroundEnemy에 orbData·firePoint(0,1.3,0.6)·environmentMask, 시작 타이머 0~interval×0.5 무작위, `EnemyHealthBar`(World Space Canvas, 항상 보임, 빨강 `E03030`, localScale 방식, 2.2m 위, 1m×0.12m). Test 과녁은 12단계에서 지움
+- 12단계 완료: Room1Manager(Enemies 아래 EnemyBase 셈, Key 켜기), KeyPickup(Trigger 1.2), Door(Update+MoveTowards, KayKit door 모델 -1.25,0.26), GameManager(Playing/GameOver/Escaped, 떨어지면 Y<-10 게임오버, timeScale 0, 일시정지=커서 잠금 풀림, 1/클릭 0.5초/R 개발용, 씬 다시 불러오기 → Build Profiles 등록), RoomStatusUI·GameOverlay(Legacy Text). Test 과녁 삭제. 기존 스크립트는 안 고침(상태를 읽어 감)
+- 겪은 문제: 체력바 Back Scale 100(World Space Canvas 자식 자동 보정) → 1로. Room1Manager 컴포넌트 빠뜨림
+- 13단계 사용자 결정 (2026-11-29): **LevelBuilder 자동 배치 스크립트**(ContextMenu), 복도 폭 **5m**·천장 **5m**, 보스방 벽 **두 줄 쌓기**(천장 8). 좌표: 복도 z -16~-26, 보스방 z -27~-57 가운데 (0,0,-42) x ±15, 출구 복도 z -58~-63. 입구문 z -26.06(GateDoor startOpen, 닫힘 속도 3 제안), 출구문 z -57.94, BossRoomTrigger 상자 (0,4,-43.5) 크기 (30,8,27), Room4Spawn (0,0,-23) 회전 180. GameManager에 CurrentRoom·static startRoom·4 키·room1Enemies 끄기 추가. 횃불 TorchFlicker(±25%, 사인 3개). 보스방 NavMesh는 14단계에서 보스 에이전트로 Bake
+- 14단계 완료: 기본 도형 해골 보스(Boss 루트 (0,0,-42) Enemy, Model 자식에 부품 11개 + BossLight, Capsule 0.8/4), BossData·BossGlow(Set(color, strength))·BossController(Sleep/Wake/Chase/Dead, 웅크림 0.6m·23°, 멈춤 2m, 직접 밀어내기 1.2+0.4, 즉시 회전, 죽으면 뒤로 쓰러짐), NavMesh Agent Type "Boss"(1.2/4) + Level_Room4 NavMeshSurface, 문 2개 NavMeshObstacle Carve, HUD BossBar(BossBarUI, 위 가운데), BossRoomTrigger가 boss.Wake()
+- 15단계 안내에서 정한 것 (Claude): 장판 경고는 Decal 대신 AoeIndicator와 같은 방식(LineRenderer 테두리 + 납작한 원기둥, M_AoeFill 재사용), 팔 축 Shoulder_L/R(팔 앞으로 80°, 장판 때 위로 150°), 약점 콜라이더 = 눈·핵 구에 Trigger SphereCollider(WeakPoint 레이어, 반지름 2.5/1.5 로컬), F2 = 지금 약점 노출(개발용), 풀 bossOrb(20)·floorBlast(6)·floorBlastBoom(6)·weakSpark(5), BossData에 2페이즈 수치까지 미리 넣음(phase는 16단계에서 바뀜)
+- 15단계 완료 (겪은 문제: FloorBlast 프리팹 안 Ring/Fill 연결 누락 → 장판 오류로 탄막만 나옴)
+- 16단계 안내에서 정한 것 (Claude, 제안): 도깨비불 소환은 풀 `wisp`(FlyingEnemy 프리팹, 3) + `FlyingEnemy.ResetForSummon(center, halfSize(14,14), maxY 7)`, 죽은 소환체는 Destroy 대신 Release. 보스 죽으면 남은 소환체에 9999 피해. BossShield(자식 Sphere (0,2,0) Scale 5.2, Enemy 레이어 SphereCollider, URP Unlit Additive), 깨짐 효과 풀 shieldBreak(2). 포효 때 Boss의 CinemachineImpulseSource(1초). 탈출 = 출구 복도 EscapeTrigger (0,2,-60.5) 크기 (5,4,2). 보스 시체는 쓰러진 채 남음(19단계 래그돌). 체력바 색: 빨강 E03030 / 2페이즈 초록 / 보호막 하늘색. 테스트 키 F1 소환, F2 약점, F3 체력 50%(75% 소환 건너뜀). F4(보스 다시)는 R로 대신
+- 16단계 완료 (기본 도형 게임 처음~끝 완성)
+- 17단계 사용자 결정 (2026-11-29): 플레이어 **죽으면 1초 쓰러짐(Death_A) 뒤 게임 오버**(GameManager deathDelay), **맞으면 상체만 움찔**(Hit_A, 상체 레이어, 공격 중이면 생략), **앞 이동은 Running_A**
+- 17단계 Claude가 정한 것: 클립 = Idle_A / Running_A / Walking_Backwards / Running_Strafe_Left·Right / Jump_Idle·Jump_Land(Jump_Start 생략, 0.1초 이상 공중이면 공중 애니) / Ranged_Magic_Shoot(0.933초, Speed 2.33, 이벤트 FireStaff 30% = 손이 가장 앞으로 나온 순간, 실제 0.12초) / Hit_A Speed 2 / Death_A. 애니 FBX는 Character Animations 1.1의 Rig_Medium General·MovementBasic·MovementAdvanced·CombatRanged. PlayerAttack에 SwingStarted 이벤트 추가·타이머 발사 제거(끝 안전장치는 유지), PlayerAnimator(루트), AnimationEventRelay(Model). Avatar Mask = spine 아래 전부. 지팡이 staff.fbx를 handslot.r에, StaffTip은 지팡이 위 끝(원본 y 1.25)
+- 17단계 완료 (겪은 문제: GameManager Update 블록만 바꾸다 아래 함수까지 지움 → 앞으로 여러 곳 수정은 파일 전체로 안내)
+- 18단계 사용자 결정 (2026-11-29): 래그돌 힘 **8**, 시체 **3초 뒤 뼛가루와 함께 사라짐**, 해골 이동 **Skeletons_Walking(재생 1.5배)**
+- 18단계 Claude가 정한 것: 래그돌 Total Mass 20, Middle Spine = chest, 뼈 레이어 `Ragdoll`(Player·Enemy·WeakPoint와 충돌 끔). EnemyBase 번쩍임을 색 + Emission 흰색으로(텍스처 모델은 색만 흰색이면 안 보여서), `OnHit` 가상 함수 추가. 해골 공격: 타이머 → Attack 트리거 → 같은 클립 Ranged_Magic_Shoot의 **FireStaff 이벤트 재사용**(EnemyAnimEventRelay) → 발사, 0.6초 안전장치. 이동 애니 값은 위치 변화로 계산(agent.Move는 velocity를 안 바꿈). 옆걸음 클립은 Blend Tree에서 (±0.5, 0)에 둠. Skeleton_Staff를 handslot.r, FirePoint = 지팡이 끝. 체력바 높이 2.2 → 2.5. 풀 boneDust(3). SkeletonMageAnimator = PlayerAnimator 복제 후 점프·죽음 상태 삭제
+- 18단계 완료 (프리팹 편집·루트 개념을 자세히 설명해 줌)
+- 19단계 사용자 결정 (2026-11-29): 보스 시체 **4초 뒤 뼛가루로 사라짐**, 래그돌 힘 **30**(무게 80), 보스 **움찔 애니 없음**(번쩍임만)
+- 19단계 Claude가 정한 것: Skeleton_Warrior Scale **1.9**(키 약 4m), 보스 Animator는 전환 화살표 없이 코드가 `CrossFadeInFixedTime(상태 이름)`으로 바꿈(Summon → Locomotion 하나만 Exit Time). 상태·클립: Sleep=Skeletons_Inactive_Floor_Pose, Wake=Skeletons_Awaken_Floor(속도 1.53), Locomotion=1D(Speed: Skeletons_Idle/Skeletons_Walking), Telegraph=Ranged_Magic_Spellcasting(루프), Shoot=Ranged_Magic_Shoot, Blast=Ranged_Magic_Raise(1.5), Weak=Skeletons_Inactive_Standing_Pose, Summon=Ranged_Magic_Summon(1.5), Roar=Skeletons_Taunt. 탄막 발사는 여전히 코드 시간(Shoot 클립의 FireStaff는 빈 함수 BossAnimEvents로 받음). 기존 Eye_L/R·Core를 head·chest 뼈로 옮기고 WeakPointSphere가 부모 크기와 상관없이 실제 크기(눈 지름 0.14/판정 0.35, 핵 0.4/0.6)로 맞춤. 번쩍임은 색+Emission, 빛 구는 제외. 팔 축·자세 코드 삭제. 시체 사라질 때 boneDust 3개(높이 0/1/2)
+- 19단계 완료. 참고: 애니 FBX에 Root node가 없어 Bake Into Pose 칸이 안 보임 → 루트 모션 추출이 없어서 괜찮음(설정 불필요). 레이어 이름 Ragdoll은 Unity 6 경고("already registered")가 뜨지만 동작 문제 없음
+- **Unity 프로젝트는 이 PC에 있다: `C:\DungeonProto\DungeonEscape\DungeonEscape`** (Assets 아래 스크립트를 직접 읽을 수 있음). 파일 이름 오타: `Player/PlayerAnimaotr.cs`(클래스 PlayerAnimator), `World/BossRommTrigger.cs`(클래스 BossRoomTrigger) — 지금 동작함, 고칠 때는 Unity Project 창에서 이름 바꾸기
+- 20단계: 사용자 답 — **방 모양은 임시이고 훨씬 크게 늘릴 예정(미정)**, 장식은 막힘(충돌) + 자동 배치 스크립트. → 장식(20-B)은 방 확장 뒤로 미룸. 20-A(커스텀 모델)만 진행: `Assets/Models/Custom/`에 Wisp, Fireball, EnemyOrb, BossShieldMesh, Key (.obj/.mtl) + kaykit_palette.png(=mage_texture). 생성기 `C:\DungeonProto\genmodels.py`(색상표 8×4칸 UV, 세로 그라데이션). 크기: 투사체·보호막 지름 1(프리팹 Scale 그대로 메시만 교체), 도깨비불 폭 1·높이 1.3, 열쇠 높이 약 0.7
+- 20-A 완료. OBJ 메시 이름이 default로 나와서 genmodels.py에 `g 이름` 줄 추가. 투사체 Trail은 Width 1·흰색 불투명이 원인이라 Width 0.3/0.35/0.4, 주황·보라 그라데이션(끝 알파 0), M_Trail(Particles/Unlit Additive) 안내. **20-B(장식)는 방 확장 뒤**, 사용자가 21단계를 먼저 하기로 함
+- 21단계 사용자 결정 (2026-11-29): Bloom **은은하게**(Threshold 1, Intensity 0.8), **Vignette 0.3 + Tonemapping ACES**, **폭발 순간 조명 넣기**(모든 효과)
+- 21-A Claude가 정한 것: Global Volume(Bloom scatter 0.7, Vignette smoothness 0.4), FlashLight.cs(효과 자식 Point Light, 켜질 때 최대 → (1-k)² 로 꺼짐) 값: FireballHit 주황 4/2/0.15, EnemyOrbHit 보라 3/1.5/0.15, AoeBlast 9/6/0.35, FloorBlastBoom 빨강 6/4/0.3, TeleportFlash 하늘 5/3/0.3, WeakSpark 노랑 4/3/0.2, ShieldBreak 10/5/0.4(색은 코드). 스킬 38 증빙: PooledEffect.SetColor(main.startColor + 조명색), BossShield.Break가 보스 조명 색(1페이즈 하얀 푸른빛, 2페이즈 초록)으로 깨짐 효과 색을 바꿈. 21-B = 스킬 증빙 문서(파일:줄)와 시연 영상 목록
+- 21-A 완료. 겪은 문제: Shield의 Boss Light 칸 비움 → Break에서 오류 → 매 프레임 깨짐 효과(파티클 폭풍). 보스 머리가 너무 밝음 → BossLight (0,1.5,2.5), BossGlow Light 2·Emission 2로 해결
+- 남은 일 목록(2026-11-29 사용자에게 안내): 백업(git), 21-B 증빙 문서, 빌드 테스트, 정리(파일명 오타), 방 확장 설계 → LevelBuilder·NavMesh·조명 → 20-B 장식, unity_guide.md 갱신, 보고서(에셋 출처)
+- 11단계 안내에서 정한 것 (제안): 도깨비불마다 Point Light 하나(33FFE0, 세기 3, 거리 9), 위치 (0,4,-9), 날 수 있는 범위는 컴포넌트 칸(roomCenter, roomHalfSize (9,14), maxY 4.55), 벽은 SphereCast 후 X·Z 따로 미끄러짐, 체력바 0.8 위 폭 60
+- 안내 방식: 단계마다 클릭 위치·코드 전체·확인 체크리스트·"잘 안 될 때" 표. 스크립트는 **파일 전체를 바꿔 넣게** 안내 (사용자가 저장을 잊은 적 있음 → "저장" 강조)
+- 지금 씬 구성: `Room1`(Collision 큐브 + Visual KayKit, NavMeshSurface: Current Object Hierarchy / Environment / Physics Colliders), `Player`(Tag Player, CharacterController, Body/Nose/CameraTarget/Staff/StaffTip, PlayerController·PlayerLook·PlayerFader·PlayerAttack·PlayerHealth·ImpulseSource), `PlayerCam`(Cinemachine 3 Third Person Follow + Impulse Listener), `HUD`(Canvas), `Pools`, `AoeIndicator`, `Enemies`(GroundEnemy ×2 at (±5,0,-10)), `Test`(과녁 3개, 나중에 삭제)
+- 스크립트: Player/ PlayerController, PlayerLook, PlayerFader, PlayerAttack, PlayerHealth, PlayerData, CameraData · Combat/ DamageInfo(+IDamageable), FireballData, AoeData, Projectile, TargetDummy, AoeIndicator · Pool/ SimplePool, PooledObject, PoolManager, PooledEffect · UI/ HUD, SkillSlotUI · Enemies/ EnemyBase, GroundEnemy, GroundEnemyData
+- 안내서(unity_guide.md)와 달라진 점 (Claude가 정함, 안내서는 아직 안 고침)
+  - 몸 방향은 Camera.main 대신 `PlayerLook.Yaw`를 읽음 (PlayerLook은 `[DefaultExecutionOrder(-100)]`, CameraTarget 회전은 LateUpdate). `PlayerLook.CanAct` = 마우스 잠근 그 클릭은 공격으로 안 침
+  - 반투명: 머티리얼 두 개 바꿔 끼우기 (`M_Player_Faded`, A 80)
+  - 풀 이름: fireball, fireballHit, teleportFlash, aoeBlast (안내서의 smallExplosion 등과 다름). `Projectile.Launch(dir, speed, damage, range, hitEffectPool)` — 효과 풀을 쏘는 쪽이 넘김. SimplePool이 PooledObject 자동 부착, 확인용 Total/Active Count 표시
+  - 효과 파티클: Stop Action = Callback + PooledEffect
+  - 범위 폭발: 원 테두리 LineRenderer(코드로 cos/sin), 안쪽 납작한 Cylinder(Unlit 투명). 방 밖 방지는 "아래로 레이 → 바닥 없으면 플레이어 쪽으로 1m씩 당김". 4m 높이는 OverlapCapsule 후 bounds.min.y로 거름
+  - HUD: Legacy Text (TMP 기본 글꼴은 한글 없음), 막대·덮개는 localScale(Pivot 0), 가장자리 빨강 그림은 코드로 생성(MakeVignetteSprite). 테스트 키 K(10 피해)·L(회복), 에디터 전용
+  - 카메라 흔들림(Impulse)을 10단계가 아니라 9단계에 넣음: Rumble, 0.25초, Default Velocity (0.15, 0.15, 0) (제안)
+  - 몬스터 번쩍임은 머티리얼 색 직접 변경 (MaterialPropertyBlock 아님). 죽음은 지금 옆으로 쓰러짐 + 2초 뒤 Destroy (18단계에서 래그돌)
+  - 임시 지팡이 Cylinder (0.55, 0.85, 0.25) 회전 X 20, StaffTip (0.55, 1.46, 0.47). 휘두르는 동작 없음
+  - 순간이동 효과의 번쩍 빛, 범위 폭발 바닥 고리·빛, 파이어볼 꼬리는 21단계로 미룸
+- 사용자가 겪은 문제: 투명 충돌 큐브 숫자 오타(Mesh Renderer 잠깐 켜서 찾음), 스크립트 저장 안 함, 인스펙터 칸 비움(UnassignedReference), 프리팹 이름이 `OriginalPrefab`으로 저장됨, Projectile Hit Mask를 Nothing으로 둠, HDR 색 창에는 Hex 칸이 없음(RGB로 입력)
+
+## 8. 테스트 방법 (프로토타입)
+- node는 PATH에 없다. Bash에서 `export PATH="/c/Program Files/nodejs:$PATH"` 후 사용. 크롬은 `C:\Program Files\Google\Chrome\Application\chrome.exe`
+- 문법 검사: `<script type="module">` 내용을 뽑아서 `node --check`
+- 로직 테스트는 렌더링 없이 `animate` 대신 고정 dt로 게임 갱신만 돌리는 `sim(초)` 함수를 쓰면 빠르고 결과가 일정하다 (헤드리스는 그리기가 느려서 게임 시간이 실제보다 덜 흐름)
+- 자동 동작 테스트: 크롬 헤드리스
+  - 테스트용 **복사본**을 scratchpad에 만든다. `animate();` 줄 뒤에 테스트 스크립트를 끼우고, 아래처럼 바꾼다.
+    - `Input.isLocked = () => true`
+    - `setTimeout`으로 상황을 만들고 상태를 기록
+    - `requestAnimationFrame(animate)` → `setTimeout(animate, 16)` (헤드리스에서는 rAF가 안 돎)
+  - 실행
+    ```
+    chrome --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --virtual-time-budget=<ms> --dump-dom
+    ```
+    결과는 `<pre>`로 출력해서 확인한다.
+  - 스크린샷은 rAF를 그대로 두고, 상황 설정 코드를 `animate();` **앞에** 넣어서 `--screenshot`으로 찍는다.
+  - 조명이 많아서 헤드리스는 느리다 (실제 시간 1~3분). 타임아웃을 넉넉히, 또는 백그라운드로 실행한다.
+- **조작감은 자동 테스트로 확인할 수 없다.** 사용자에게 직접 플레이를 요청한다.
+
+## 9. 알려진 주의점
+- Windows에서 Shift 5번 연속 → 고정 키 창이 뜬다 (윈도우 설정에서 끄기).
+- ESC 직후 바로 클릭하면 크롬이 마우스 잠금을 거절할 수 있다 (1초 뒤 다시 클릭).
+- 프로토타입 조명이 16개라 느린 PC에서는 끊길 수 있다.
+  - Unity에서는 URP Rendering Path를 **Forward+**로.

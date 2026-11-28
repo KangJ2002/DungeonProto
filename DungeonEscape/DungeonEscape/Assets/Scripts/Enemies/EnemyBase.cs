@@ -1,0 +1,131 @@
+using UnityEngine;
+
+// 몬스터 상태 4가지
+public enum EnemyState { Idle, Chase, Attack, Dead }
+
+// 모든 몬스터의 공통 부분 (상태머신 뼈대, 체력, 맞으면 번쩍)
+public abstract class EnemyBase : MonoBehaviour, IDamageable
+{
+    [Header("확인용 (보기만 하세요)")]
+    [SerializeField] protected EnemyState state = EnemyState.Idle;
+    [SerializeField] int health;
+
+    public int Health => health;
+    public int MaxHealth { get; private set; }
+    public bool IsAlive => health > 0;
+    public EnemyState State => state;
+
+    protected Transform player;
+
+    // 맞으면 하얗게 번쩍
+    Renderer[] renderers;
+    Color[] originalColors;
+    Color[] originalEmissions;               // ★ 18: 원래 스스로 빛나는 색
+    float flashTimer;
+    const float FlashTime = 0.1f;
+    static readonly Color FlashEmission = new Color(0.6f, 0.6f, 0.6f);   // ★ 18: 번쩍일 때 빛 세기
+
+    protected virtual void Awake()
+    {
+        player = GameObject.FindWithTag("Player").transform;
+
+        renderers = GetComponentsInChildren<Renderer>();
+        originalColors = new Color[renderers.Length];
+        originalEmissions = new Color[renderers.Length];
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Material m = renderers[i].material;
+            originalColors[i] = m.color;
+            originalEmissions[i] = m.HasProperty("_EmissionColor") ? m.GetColor("_EmissionColor") : Color.black;
+        }
+    }
+
+    protected void SetupHealth(int max)
+    {
+        MaxHealth = max;
+        health = max;
+    }
+
+    protected virtual void Update()
+    {
+        switch (state)
+        {
+            case EnemyState.Idle:   UpdateIdle();   break;
+            case EnemyState.Chase:  UpdateChase();  break;
+            case EnemyState.Attack: UpdateAttack(); break;
+            case EnemyState.Dead:   UpdateDead();   break;
+        }
+        UpdateFlash();
+    }
+
+    protected abstract void UpdateIdle();
+    protected abstract void UpdateChase();
+    protected abstract void UpdateAttack();
+    protected abstract void UpdateDead();
+    protected abstract void OnDeath(DamageInfo info);
+
+    // ★ 18: 맞았지만 살아 있을 때 (물려받는 스크립트가 필요하면 내용을 채움. 예: 움찔 애니)
+    protected virtual void OnHit(DamageInfo info) { }
+
+    public void TakeDamage(DamageInfo info)
+    {
+        if (!IsAlive) return;
+
+        health = Mathf.Max(0, health - info.amount);
+        StartFlash();
+
+        if (health <= 0)
+        {
+            state = EnemyState.Dead;
+            OnDeath(info);
+            return;
+        }
+
+        OnHit(info);                                  // ★ 18
+
+        if (state == EnemyState.Idle)
+            state = EnemyState.Chase;
+    }
+
+    protected float DistanceToPlayer()
+    {
+        Vector3 d = player.position - transform.position;
+        d.y = 0f;
+        return d.magnitude;
+    }
+
+    protected Vector3 DirectionToPlayer()
+    {
+        Vector3 d = player.position - transform.position;
+        d.y = 0f;
+        return d.sqrMagnitude > 0.0001f ? d.normalized : transform.forward;
+    }
+
+    void StartFlash()
+    {
+        flashTimer = FlashTime;
+        foreach (Renderer r in renderers)
+        {
+            r.material.color = Color.white;
+            if (r.material.HasProperty("_EmissionColor"))           // ★ 18
+            {
+                r.material.EnableKeyword("_EMISSION");
+                r.material.SetColor("_EmissionColor", FlashEmission);
+            }
+        }
+    }
+
+    void UpdateFlash()
+    {
+        if (flashTimer <= 0f) return;
+        flashTimer -= Time.deltaTime;
+        if (flashTimer > 0f) return;
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            renderers[i].material.color = originalColors[i];
+            if (renderers[i].material.HasProperty("_EmissionColor"))   // ★ 18
+                renderers[i].material.SetColor("_EmissionColor", originalEmissions[i]);
+        }
+    }
+}
