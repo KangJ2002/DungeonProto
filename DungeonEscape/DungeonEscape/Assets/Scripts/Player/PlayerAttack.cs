@@ -122,7 +122,13 @@ public class PlayerAttack : MonoBehaviour
         if (Physics.CheckSphere(origin, 0.05f, environmentMask))
             origin = transform.position + Vector3.up * 1.2f;
 
-        Vector3 dir = (ComputeAimPoint() - origin).normalized;
+        Vector3 dir = ComputeAimPoint() - origin;
+        // 몬스터와 딱 붙었을 때: 조준점이 지팡이 끝보다 가깝거나 옆·뒤에 생겨서 엉뚱한 방향이 됨
+        // → 그럴 땐 화면 정면 방향으로 쏜다
+        Vector3 camForward = mainCam.transform.forward;
+        if (dir.magnitude < 1.5f || Vector3.Dot(dir.normalized, camForward) < 0.5f)
+            dir = camForward;
+        dir.Normalize();
 
         PoolManager pools = PoolManager.Instance;
         GameObject ball = pools.fireball.Get(origin, Quaternion.LookRotation(dir));

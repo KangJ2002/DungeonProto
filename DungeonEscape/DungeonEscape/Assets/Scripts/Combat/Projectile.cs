@@ -14,6 +14,7 @@ public class Projectile : MonoBehaviour
     int damage;
     float range;
     float traveled;
+    bool firstFrame;              // 막 발사된 첫 프레임인지 (겹침 검사용)
     SimplePool hitEffectPool;     // 맞았을 때 꺼낼 효과 풀 (쏘는 쪽이 알려 줌)
 
     PooledObject pooled;          // 돌아갈 풀 꼬리표
@@ -41,36 +42,56 @@ public class Projectile : MonoBehaviour
         this.range = range;
         this.hitEffectPool = hitEffectPool;
         traveled = 0f;
+        firstFrame = true;
     }
 
     void Update()
     {
         float step = speed * Time.deltaTime;
 
+        // 처음 한 번: 나오자마자 이미 무언가의 몸 안이면(딱 붙어서 쐈을 때) 바로 맞음
+        // (SphereCast는 시작할 때 겹쳐 있던 콜라이더는 못 찾기 때문)
+        if (firstFrame)
+        {
+            firstFrame = false;
+            Collider[] inside = Physics.OverlapSphere(transform.position, hitRadius, hitMask, QueryTriggerInteraction.Ignore);
+            if (inside.Length > 0)
+            {
+                HitTarget(inside[0], inside[0].ClosestPoint(transform.position));
+                return;
+            }
+        }
+
         if (Physics.SphereCast(transform.position, hitRadius, direction, out RaycastHit hit,
                                step, hitMask, QueryTriggerInteraction.Ignore))
         {
-            IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
-            if (target != null)
-            {
-                target.TakeDamage(new DamageInfo
-                {
-                    amount = damage,
-                    point = hit.point,
-                    direction = direction,
-                    isFireball = isPlayerFireball
-                });
-            }
-
-            if (hitEffectPool != null)
-                hitEffectPool.Get(hit.point, Quaternion.identity);
-            ReturnToPool();
+            HitTarget(hit.collider, hit.point);
             return;
         }
 
         transform.position += direction * step;
         traveled += step;
         if (traveled >= range) ReturnToPool();
+    }
+
+    // 맞았을 때: 피해 주기 + 맞은 효과 + 풀로 돌아가기
+    void HitTarget(Collider col, Vector3 point)
+    {
+        IDamageable target = col.GetComponentInParent<IDamageable>();
+        if (target != null)
+        {
+            target.TakeDamage(new DamageInfo
+            {
+                amount = damage,
+                point = point,
+                direction = direction,
+                isFireball = isPlayerFireball
+            });
+        }
+
+        if (hitEffectPool != null)
+            hitEffectPool.Get(point, Quaternion.identity);
+        ReturnToPool();
     }
 
     void ReturnToPool()

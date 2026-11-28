@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53f215b39064de54693edf1e04949c8d, type: 3}
+  m_Name: ShieldSkeletonData
+  m_EditorClassIdentifier: Assembly-CSharp::MeleeEnemyData
+  maxHealth: 140
+  moveSpeed: 2.5
+  turnSpeed: 90
+  detectRange: 15
+  attackRange: 2.2
+  attackArc: 90
+  windup: 0.8
+  afterStrike: 0.5
+  restTime: 1.5
+  damage: 20
+  clipImpactTime: 0.62
+  ragdollForce: 8
+  corpseTime: 3
