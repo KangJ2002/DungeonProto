@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 955b3684fbc551f4da61545a5c1b2414, type: 3}
   m_Name: SpikeTrapData
   m_EditorClassIdentifier: Assembly-CSharp::SpikeTrapData
-  downTime: 2
-  warnTime: 1.2
-  upTime: 1
+  downTime: 3.5
+  warnTime: 2.5
+  warnBlinkPerSecond: 1.5
+  upTime: 2
   damage: 15
   size: 5

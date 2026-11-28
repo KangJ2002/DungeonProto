@@ -50,12 +50,13 @@ public class SpikeTrap : MonoBehaviour
         lp.y = Mathf.MoveTowards(lp.y, targetY, (RaisedY - LoweredY) / MoveTime * Time.deltaTime);
         spikes.localPosition = lp;
 
-        // 2) 경고: 빨간 바닥이 점점 빨리 깜빡이며 진해짐
+        // 2) 경고: 빨간 바닥이 천천히 숨 쉬듯 깜빡이며 점점 진해짐 (눈이 피로하지 않게 1초에 1~2번)
         float alpha = 0f;
         if (t >= warnStart && !up)
         {
             float k = (t - warnStart) / data.warnTime;                  // 0 → 1
-            alpha = (0.25f + 0.35f * k) * (0.6f + 0.4f * Mathf.Sin(t * (20f + 30f * k)));
+            float pulse = 0.5f + 0.5f * Mathf.Sin((t - warnStart) * Mathf.PI * 2f * data.warnBlinkPerSecond);
+            alpha = (0.2f + 0.4f * k) * (0.6f + 0.4f * pulse);
         }
         else if (up)
         {
