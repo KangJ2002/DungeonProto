@@ -15,7 +15,7 @@ public class SpikeTrap : MonoBehaviour
     public Transform spikes;          // 가시 묶음 (위아래로 움직임)
     public Renderer warnRenderer;     // 경고 바닥 (반투명 빨강)
 
-    const float LoweredY = -1f;       // 숨었을 때 (바닥 아래)
+    const float LoweredY = -1.1f;     // 숨었을 때 (가시 끝까지 바닥 아래)
     const float RaisedY = 0f;         // 솟았을 때
     const float MoveTime = 0.08f;     // 솟는·숨는 데 걸리는 시간 (확 솟음)
 

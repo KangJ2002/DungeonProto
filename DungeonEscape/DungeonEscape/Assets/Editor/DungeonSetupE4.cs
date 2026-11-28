@@ -61,7 +61,7 @@ public static class DungeonSetupE4
         // 가시 묶음 (직접 만든 Spikes 모델, 열쇠와 같은 색상표 금속 재질)
         var spikes = new GameObject("Spikes");
         spikes.transform.SetParent(root.transform, false);
-        spikes.transform.localPosition = new Vector3(0f, -1f, 0f);
+        spikes.transform.localPosition = new Vector3(0f, -1.1f, 0f);
         Mesh mesh = AssetDatabase.LoadAllAssetsAtPath("Assets/Models/Custom/Spikes.obj").OfType<Mesh>().First();
         spikes.AddComponent<MeshFilter>().sharedMesh = mesh;
         var mr = spikes.AddComponent<MeshRenderer>();
