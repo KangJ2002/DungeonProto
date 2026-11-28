@@ -24,13 +24,12 @@ public static class DungeonSetupE4
 
         // 방 2 가운데 4칸 (바닥 타일 가운데 좌표), 대각선끼리 같은 무리
         var r = LevelBuilder.Room2;
-        float half = data.Period / 2f;
         var spots = new (Vector3 pos, float offset)[]
         {
             (new Vector3(-2.5f, 0f, r.CenterZ + 2.5f), 0f),
             (new Vector3( 2.5f, 0f, r.CenterZ - 2.5f), 0f),
-            (new Vector3( 2.5f, 0f, r.CenterZ + 2.5f), half),
-            (new Vector3(-2.5f, 0f, r.CenterZ - 2.5f), half),
+            (new Vector3( 2.5f, 0f, r.CenterZ + 2.5f), 0.5f),
+            (new Vector3(-2.5f, 0f, r.CenterZ - 2.5f), 0.5f),
         };
 
         var scene = EditorSceneManager.GetActiveScene();
@@ -43,7 +42,7 @@ public static class DungeonSetupE4
             var t = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent.transform);
             t.name = "SpikeTrap_" + (++i);
             t.transform.position = s.pos;
-            t.GetComponent<SpikeTrap>().timeOffset = s.offset;
+            t.GetComponent<SpikeTrap>().phase = s.offset;
         }
 
         EditorSceneManager.MarkSceneDirty(scene);

@@ -5,11 +5,11 @@ using UnityEngine;
 // - 솟아 있는 동안 플레이어가 칸 안에 있으면 피해 (한 번 솟을 때 한 번만)
 // - 높이는 보지 않음: 점프로는 못 피함 (보스 장판과 같은 규칙)
 // - 몬스터는 영향 없음
-// - timeOffset: 칸마다 시작 시점을 엇갈려서 번갈아 솟게
+// - phase: 칸마다 시작 시점을 한 바퀴의 몇 %로 엇갈림 (0과 0.5 → 정확히 번갈아 솟음, 시간을 바꿔도 유지)
 public class SpikeTrap : MonoBehaviour
 {
     public SpikeTrapData data;
-    public float timeOffset;          // 이 칸의 시작 시점 (초)
+    [Range(0f, 1f)] public float phase;   // 이 칸의 시작 시점 (한 바퀴 중 비율)
 
     [Header("연결")]
     public Transform spikes;          // 가시 묶음 (위아래로 움직임)
@@ -33,7 +33,7 @@ public class SpikeTrap : MonoBehaviour
         player = p.transform;
         playerHealth = p.GetComponent<PlayerHealth>();
         warnMat = warnRenderer.material;
-        timer = timeOffset;
+        timer = phase * data.Period;
     }
 
     void Update()
