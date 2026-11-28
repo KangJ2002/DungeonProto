@@ -26,7 +26,8 @@ public static class DungeonSetupE1
         }
 
         // ── 1) 레벨 오브젝트 준비 (옛 Level_Room4를 이름만 바꿔 재사용: 조각 연결이 그대로 남아 있음)
-        GameObject level = FindRoot("Level") ?? FindRoot("Level_Room4");
+        GameObject level = FindRoot("Level");
+        if (level == null) level = FindRoot("Level_Room4");
         if (level == null) { Debug.LogError("E1: Level_Room4(LevelBuilder)를 찾을 수 없습니다."); return; }
         level.name = "Level";
         level.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -110,7 +111,9 @@ public static class DungeonSetupE1
 
     static void AddDoorObstacle(GameObject door)
     {
-        var obs = door.GetComponent<NavMeshObstacle>() ?? door.AddComponent<NavMeshObstacle>();
+        // 주의: Unity 컴포넌트는 "?? " 로 없는지 검사하면 안 된다 (Unity의 가짜 null) → if 로 검사
+        var obs = door.GetComponent<NavMeshObstacle>();
+        if (obs == null) obs = door.AddComponent<NavMeshObstacle>();
         obs.shape = NavMeshObstacleShape.Box;
         obs.center = new Vector3(0f, 1.6f, 0f);
         obs.size = new Vector3(2.5f, 3.2f, 1f);
@@ -130,8 +133,8 @@ public static class DungeonSetupE1
     // 레벨 오브젝트의 NavMeshSurface(에이전트 종류별 하나)를 설정하고 굽고 파일로 저장
     static void BakeSurface(GameObject level, int agentTypeID, string label)
     {
-        NavMeshSurface s = level.GetComponents<NavMeshSurface>().FirstOrDefault(x => x.agentTypeID == agentTypeID)
-                           ?? level.AddComponent<NavMeshSurface>();
+        NavMeshSurface s = level.GetComponents<NavMeshSurface>().FirstOrDefault(x => x.agentTypeID == agentTypeID);
+        if (s == null) s = level.AddComponent<NavMeshSurface>();
         s.agentTypeID = agentTypeID;
         s.collectObjects = CollectObjects.Children;
         s.layerMask = 1 << LayerMask.NameToLayer("Environment");
