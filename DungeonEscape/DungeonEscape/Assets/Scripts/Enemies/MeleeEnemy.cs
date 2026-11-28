@@ -86,7 +86,12 @@ public class MeleeEnemy : EnemyBase
         agent.isStopped = true;
         agent.velocity = Vector3.zero;
         animator.SetTrigger("Attack");
+        OnAttackStarted();
     }
+
+    // 물려받는 스크립트용: 공격 시작·끝 (방패병은 공격하는 동안 방패 자세를 내림)
+    protected virtual void OnAttackStarted() { }
+    protected virtual void OnAttackEnded() { }
 
     protected override void UpdateAttack()
     {
@@ -100,6 +105,7 @@ public class MeleeEnemy : EnemyBase
         {
             restTimer = data.restTime;
             state = EnemyState.Chase;
+            OnAttackEnded();
         }
     }
 

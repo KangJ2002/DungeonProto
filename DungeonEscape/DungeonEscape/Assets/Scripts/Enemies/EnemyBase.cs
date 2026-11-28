@@ -67,9 +67,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     // 맞았지만 살아 있을 때 (물려받는 스크립트가 필요하면 내용을 채움. 예: 움찔 애니)
     protected virtual void OnHit(DamageInfo info) { }
 
+    // 막았는지 (방패병이 앞에서 온 파이어볼을 막을 때 true). 막으면 피해도 번쩍임도 없음
+    protected virtual bool TryBlock(DamageInfo info) { return false; }
+
     public void TakeDamage(DamageInfo info)
     {
         if (!IsAlive) return;
+        if (TryBlock(info)) return;
 
         health = Mathf.Max(0, health - info.amount);
         StartFlash();
