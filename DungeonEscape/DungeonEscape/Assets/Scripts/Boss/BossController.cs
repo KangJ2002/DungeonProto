@@ -30,7 +30,7 @@ public class BossController : MonoBehaviour, IDamageable
     public LayerMask weakPointMask;
 
     [Header("방")]
-    public Vector3 roomCenter = new Vector3(0f, 0f, -42f);
+    public Vector3 roomCenter = new Vector3(0f, 0f, -136f);
     public float roomHalfSize = 15f;
 
     [Header("확인용 (보기만 하세요)")]

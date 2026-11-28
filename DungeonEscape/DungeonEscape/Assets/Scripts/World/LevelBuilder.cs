@@ -3,19 +3,19 @@ using UnityEngine;
 using UnityEditor;
 #endif
 
-// 복도 + 보스방(30×30) + 출구 복도를 KayKit 조각으로 자동 배치하는 "도구" 스크립트
+// 던전 전체(방 1 → 방 2 → 방 3 → 보스방 → 출구)를 KayKit 조각으로 자동 배치하는 "도구" 스크립트
 // - 게임 중에는 아무 일도 하지 않는다. 에디터에서 한 번 실행해 조각을 놓는 용도.
-// - 컴포넌트 이름 오른쪽 ⋮ 메뉴 → "1. 복도·보스방 만들기"
-// - 다시 누르면 지우고 새로 만든다. Ctrl+Z로 되돌릴 수 있다.
+// - 메뉴 Dungeon → E1 또는 컴포넌트 ⋮ 메뉴 → "1. 던전 만들기"
+// - 다시 누르면 지우고 새로 만든다.
 // - 이 오브젝트는 반드시 Position (0,0,0), Rotation (0,0,0), Scale (1,1,1)에 둔다.
 //
-// 좌표 (Z가 작을수록 더 깊이 들어감)
-//   복도:      z = -16 ~ -26 (폭 5, 천장 5)
-//   보스방:    z = -27 ~ -57 (30 × 30, 가운데 z = -42, 천장 8)
-//   출구 복도: z = -58 ~ -63 (폭 5, 막다른 길)
+// 좌표 규칙 (앞 = -Z, Z가 작을수록 더 깊이 들어감)
+//   - 방은 "안쪽 면" 기준: 가로 -halfW ~ +halfW, 세로 zTop ~ zTop - length
+//   - 방과 방 사이는 12m (벽 두께 2 + 복도 10). 복도 폭 5, 천장 5
+//   - KayKit 타일·벽 한 칸 = 5m (Scale Factor 1.25)
 public class LevelBuilder : MonoBehaviour
 {
-    [Header("KayKit 조각 (Project 창에서 끌어다 넣기)")]
+    [Header("KayKit 조각")]
     public GameObject tile;       // tileBrickB_medium
     public GameObject wall;       // wall
     public GameObject wallDoor;   // wall_door
@@ -25,26 +25,62 @@ public class LevelBuilder : MonoBehaviour
     [Header("보이는 천장 색")]
     public Material ceilingMaterial;   // M_Ceiling
 
+    // ── 방 배치표 (spec_expansion.md) ──
+    // 이름, 반폭, 위쪽 안쪽 면 Z, 길이, 천장 높이 → 가운데 Z = zTop - length/2
+    public static readonly RoomInfo Room1 = new RoomInfo("Room1", 10f, 15f, 30f, 5f);
+    public static readonly RoomInfo Room2 = new RoomInfo("Room2", 15f, -27f, 30f, 5f);
+    public static readonly RoomInfo Room3 = new RoomInfo("Room3", 15f, -69f, 40f, 8f);
+    public static readonly RoomInfo Boss  = new RoomInfo("BossRoom", 15f, -121f, 30f, 8f);
+    public const float ExitLength = 6f;   // 보스방 뒤 막다른 출구 복도 길이
+
+    public class RoomInfo
+    {
+        public string name;
+        public float halfW, zTop, length, ceiling;
+        public float ZBottom => zTop - length;
+        public float CenterZ => zTop - length / 2f;
+        public RoomInfo(string n, float hw, float zt, float len, float ceil)
+        { name = n; halfW = hw; zTop = zt; length = len; ceiling = ceil; }
+    }
+
     const float T = 0.9375f;     // 벽 조각 두께(1.875)의 절반: 벽 안쪽 면 → 벽 가운데까지
-    const float CZ = -42f;       // 보스방 가운데 Z
-    const float TorchY = 2.2f;   // 횃불 높이 (방 1과 같음 → 불꽃 3.2m)
-    static readonly float[] Grid6 = { -12.5f, -7.5f, -2.5f, 2.5f, 7.5f, 12.5f };  // 5m 칸 6개의 가운데
+    const float TorchY = 2.2f;   // 횃불 높이 (불꽃 3.2m)
+    const float DoorW = 2.5f;    // 문 구멍 폭
+    const float DoorH = 3.2f;    // 문 구멍 높이
 
     Transform visual;      // 지금 만드는 구역의 "보이는 조각" 묶음
-    Transform collision;   // 지금 만드는 구역의 "충돌 큐브" 묶음
+    Transform collision;   // 지금 만드는 구역의 "충돌 상자" 묶음
 
-    [ContextMenu("1. 복도·보스방 만들기")]
-    void Build()
+    [ContextMenu("1. 던전 만들기")]
+    public void Build()
     {
         Clear();
-        BuildCorridor();
-        BuildRoom4();
-        BuildExitCorridor();
-        Debug.Log("복도·보스방을 만들었습니다. Ctrl+S로 씬을 저장하세요.");
+
+        // 방 1: 연습 방 (위쪽 벽은 막힘, 아래쪽에 문)
+        BuildRoom(Room1, false, true,
+            new[] { new Vector2(-4f, -6f), new Vector2(4f, -6f), new Vector2(-4f, 6f), new Vector2(4f, 6f) },
+            new[] { new Vector3(-10f, -10f, 90f), new Vector3(10f, -10f, -90f), new Vector3(-10f, 4f, 90f), new Vector3(10f, 4f, -90f) });
+        BuildCorridor("CorridorA", Room1.ZBottom, Room2.zTop);
+
+        // 방 2: 근접 해골 + 가시 (가시는 E4에서)
+        BuildRoom(Room2, true, true, DiagonalPillars(), SideAndDoorTorches(Room2, 0f));
+        BuildCorridor("CorridorB", Room2.ZBottom, Room3.zTop);
+
+        // 방 3: 단상 + 전부 섞임 (단상·계단은 E6에서). 가운데 기둥 2개
+        BuildRoom(Room3, true, true,
+            new[] { new Vector2(0f, -10f), new Vector2(0f, 10f) },
+            SideAndDoorTorches(Room3, 16f, -16f));
+        BuildCorridor("CorridorC", Room3.ZBottom, Boss.zTop);
+
+        // 보스방
+        BuildRoom(Boss, true, true, DiagonalPillars(), SideAndDoorTorches(Boss, 0f));
+        BuildExitCorridor(Boss.ZBottom);
+
+        Debug.Log("던전을 만들었습니다.");
     }
 
     [ContextMenu("2. 만든 것 모두 지우기")]
-    void Clear()
+    public void Clear()
     {
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
@@ -56,136 +92,166 @@ public class LevelBuilder : MonoBehaviour
         }
     }
 
-    // ── 복도 (방 1 → 보스방) ──
-    void BuildCorridor()
+    // 가운데에서 대각선 9m 기둥 4개 (보스방과 같은 배치)
+    static Vector2[] DiagonalPillars()
     {
-        BeginGroup("Corridor");
-
-        // 바닥 2장 (z -16 ~ -26)
-        Piece(tile, 0f, -1.25f, -18.5f, 0f);
-        Piece(tile, 0f, -1.25f, -23.5f, 0f);
-
-        // 옆벽: 안쪽 면이 x = ±2.5
-        foreach (float z in new[] { -18.5f, -23.5f })
-        {
-            Piece(wall, -2.5f - T, 0f, z, 90f);
-            Piece(wall,  2.5f + T, 0f, z, 90f);
-        }
-
-        // 횃불 2개 (왼쪽 앞, 오른쪽 뒤)
-        Piece(torch, -2.5f, TorchY, -18.5f,  90f);
-        Piece(torch,  2.5f, TorchY, -23.5f, -90f);
-
-        // 충돌
-        Box("Col_Floor",  new Vector3( 0f, -0.1f, -21f), new Vector3(7f, 0.2f, 10f));
-        Box("Col_Wall_L", new Vector3(-3f,  2.5f, -21f), new Vector3(1f, 5f, 10f));
-        Box("Col_Wall_R", new Vector3( 3f,  2.5f, -21f), new Vector3(1f, 5f, 10f));
-        // 방 1 앞벽의 "보이는 조각"이 충돌 큐브보다 복도 쪽으로 두꺼워서 그만큼 더 막음 (문 구멍만 비움)
-        Box("Col_Room1Back_L",   new Vector3(-1.875f, 2.5f, -16.5f), new Vector3(1.25f, 5f, 1f));
-        Box("Col_Room1Back_R",   new Vector3( 1.875f, 2.5f, -16.5f), new Vector3(1.25f, 5f, 1f));
-        Box("Col_Room1Back_Top", new Vector3( 0f,     4.1f, -16.5f), new Vector3(2.5f, 1.8f, 1f));
-        // 보이는 천장 (높이 5)
-        Box("Ceiling", new Vector3(0f, 5.1f, -21f), new Vector3(7f, 0.2f, 10f), true);
+        return new[] { new Vector2(-6.4f, -6.4f), new Vector2(6.4f, -6.4f), new Vector2(-6.4f, 6.4f), new Vector2(6.4f, 6.4f) };
     }
 
-    // ── 보스방 (30 × 30, 천장 8) ──
-    void BuildRoom4()
+    // 횃불: 옆벽(주어진 Z 위치들) + 위·아래 문 벽 양쪽(x ±9)
+    static Vector3[] SideAndDoorTorches(RoomInfo r, params float[] sideZ)
     {
-        BeginGroup("Room4");
-
-        // 바닥 6 × 6 = 36장
-        foreach (float x in Grid6)
-            foreach (float z in Grid6)
-                Piece(tile, x, -1.25f, CZ + z, 0f);
-
-        // 두 줄(높이 0, 5)로 쌓는 것들
-        foreach (float y in new[] { 0f, 5f })
+        var list = new System.Collections.Generic.List<Vector3>();
+        foreach (float z in sideZ)
         {
-            // 왼쪽·오른쪽 벽 (안쪽 면 x = ±15)
-            foreach (float z in Grid6)
+            list.Add(new Vector3(-r.halfW, z, 90f));
+            list.Add(new Vector3(r.halfW, z, -90f));
+        }
+        float top = r.length / 2f, bottom = -r.length / 2f;
+        list.Add(new Vector3(-9f, top, 180f));
+        list.Add(new Vector3(9f, top, 180f));
+        list.Add(new Vector3(-9f, bottom, 0f));
+        list.Add(new Vector3(9f, bottom, 0f));
+        return list.ToArray();
+    }
+
+    // ── 방 하나 ──
+    // pillars: 방 가운데 기준 (x, z), torches: 방 가운데 기준 (x, z, 회전Y)
+    void BuildRoom(RoomInfo r, bool doorTop, bool doorBottom, Vector2[] pillars, Vector3[] torches)
+    {
+        BeginGroup(r.name);
+        float cz = r.CenterZ, zt = r.zTop, zb = r.ZBottom, hw = r.halfW;
+        int rows = r.ceiling > 5f ? 2 : 1;          // 천장이 5보다 높으면 벽을 두 줄로 쌓음
+
+        // 바닥 타일 (5m 칸)
+        for (float x = -hw + 2.5f; x < hw; x += 5f)
+            for (float z = zt - 2.5f; z > zb; z -= 5f)
+                Piece(tile, x, -1.25f, z, 0f);
+
+        for (int row = 0; row < rows; row++)
+        {
+            float y = row * 5f;
+            // 옆벽
+            for (float z = zt - 2.5f; z > zb; z -= 5f)
             {
-                Piece(wall, -15f - T, y, CZ + z, 90f);
-                Piece(wall,  15f + T, y, CZ + z, 90f);
+                Piece(wall, -hw - T, y, z, 90f);
+                Piece(wall,  hw + T, y, z, 90f);
             }
             // 네 모서리 기둥 (벽 이음새 가리기)
             foreach (float sx in new[] { -1f, 1f })
             {
-                Piece(pillar, sx * (15f + T), y, -27f + T, 0f);
-                Piece(pillar, sx * (15f + T), y, -57f - T, 0f);
+                Piece(pillar, sx * (hw + T), y, zt + T, 0f);
+                Piece(pillar, sx * (hw + T), y, zb - T, 0f);
             }
-            // 방 안 기둥 4개 (가운데에서 대각선 9m ≈ (±6.4, ±6.4))
-            foreach (float sx in new[] { -1f, 1f })
-                foreach (float sz in new[] { -1f, 1f })
-                    Piece(pillar, sx * 6.4f, y, CZ + sz * 6.4f, 0f);
+            // 방 안 기둥
+            foreach (Vector2 p in pillars)
+                Piece(pillar, p.x, y, cz + p.y, 0f);
+            // 위·아래 벽 (문이 있으면 첫 줄만 문 조각)
+            EndWall(zt + T, hw, row == 0 && doorTop, y);
+            EndWall(zb - T, hw, row == 0 && doorBottom, y);
         }
 
-        // 입구 벽 (안쪽 면 z = -27), 출구 벽 (안쪽 면 z = -57)
-        DoorWall(-27f + T);
-        DoorWall(-57f - T);
+        // 횃불
+        foreach (Vector3 t in torches)
+            Piece(torch, t.x, TorchY, cz + t.y, t.z);
 
-        // 횃불 6개: 왼쪽·오른쪽 벽 가운데 + 입구 벽 양쪽 + 출구 벽 양쪽
-        Piece(torch, -15f, TorchY, CZ,   90f);
-        Piece(torch,  15f, TorchY, CZ,  -90f);
-        Piece(torch,  -9f, TorchY, -27f, 180f);
-        Piece(torch,   9f, TorchY, -27f, 180f);
-        Piece(torch,  -9f, TorchY, -57f,   0f);
-        Piece(torch,   9f, TorchY, -57f,   0f);
-
-        // 충돌 (벽 두께 2: 안쪽 면은 정확히 ±15, -27, -57)
-        Box("Col_Floor",  new Vector3(  0f, -0.1f, CZ), new Vector3(32f, 0.2f, 32f));
-        Box("Col_Wall_L", new Vector3(-16f,  4f,   CZ), new Vector3(2f, 8f, 34f));
-        Box("Col_Wall_R", new Vector3( 16f,  4f,   CZ), new Vector3(2f, 8f, 34f));
-        DoorWallCollision("Entrance", -26f);
-        DoorWallCollision("Exit", -58f);
-        foreach (float sx in new[] { -1f, 1f })
-            foreach (float sz in new[] { -1f, 1f })
-                Box("Col_Pillar", new Vector3(sx * 6.4f, 4f, CZ + sz * 6.4f), new Vector3(2f, 8f, 2f));
-        // 보이는 천장 (높이 8)
-        Box("Ceiling", new Vector3(0f, 8.1f, CZ), new Vector3(34f, 0.2f, 34f), true);
+        // 충돌 (벽 두께 2: 안쪽 면이 정확히 방 경계)
+        float h = r.ceiling;
+        Box("Col_Floor",  new Vector3(0f, -0.1f, cz), new Vector3(hw * 2f + 2f, 0.2f, r.length + 2f));
+        Box("Col_Wall_L", new Vector3(-hw - 1f, h / 2f, cz), new Vector3(2f, h, r.length + 4f));
+        Box("Col_Wall_R", new Vector3( hw + 1f, h / 2f, cz), new Vector3(2f, h, r.length + 4f));
+        EndWallCollision("Top", zt + 1f, hw, h, doorTop);
+        EndWallCollision("Bottom", zb - 1f, hw, h, doorBottom);
+        foreach (Vector2 p in pillars)
+            Box("Col_Pillar", new Vector3(p.x, h / 2f, cz + p.y), new Vector3(2f, h, 2f));
+        Box("Ceiling", new Vector3(0f, h + 0.1f, cz), new Vector3(hw * 2f + 4f, 0.2f, r.length + 4f), true);
     }
 
-    // 문이 있는 벽 한 면: 아랫줄 = 문 조각 + 양쪽에 조금 늘린 벽 2개씩, 윗줄 = 보통 벽 6개
-    void DoorWall(float z)
+    // 위·아래 벽 한 줄. door = 가운데 문 조각(폭 7.5) + 남은 폭을 늘린 벽으로 채움
+    void EndWall(float z, float hw, bool door, float y)
     {
-        Piece(wallDoor, 0f, 0f, z, 0f);                     // 폭 7.5 (가운데 구멍 2.5 × 3.2)
-        foreach (float sx in new[] { -1f, 1f })
+        if (!door)
         {
-            Piece(wall, sx * 6.5625f,  0f, z, 0f, 1.125f);  // 남은 11.25m를 5.625m 두 개로
-            Piece(wall, sx * 12.1875f, 0f, z, 0f, 1.125f);
+            for (float x = -hw + 2.5f; x < hw; x += 5f)
+                Piece(wall, x, y, z, 0f);
+            return;
         }
-        foreach (float x in Grid6)
-            Piece(wall, x, 5f, z, 0f);
+        Piece(wallDoor, 0f, y, z, 0f);                // 폭 7.5 (가운데 구멍 2.5 × 3.2)
+        float side = hw - 3.75f;                        // 문 조각 양옆에 남은 폭
+        int n = Mathf.CeilToInt(side / 5f - 0.01f);     // 벽 몇 개로 채울지
+        float w = side / n;                             // 벽 하나의 실제 폭
+        for (int i = 0; i < n; i++)
+        {
+            float x = 3.75f + w * (i + 0.5f);
+            Piece(wall, -x, y, z, 0f, w / 5f);
+            Piece(wall,  x, y, z, 0f, w / 5f);
+        }
     }
 
-    // 문이 있는 벽의 충돌: 문 구멍(폭 2.5, 높이 3.2)만 비우고 막음
-    void DoorWallCollision(string name, float z)
+    // 위·아래 벽 충돌. door = 문 구멍(폭 2.5, 높이 3.2)만 비움
+    void EndWallCollision(string name, float z, float hw, float h, bool door)
     {
-        Box("Col_" + name + "_L",   new Vector3(-8.625f, 4f,   z), new Vector3(14.75f, 8f,   2f));
-        Box("Col_" + name + "_R",   new Vector3( 8.625f, 4f,   z), new Vector3(14.75f, 8f,   2f));
-        Box("Col_" + name + "_Top", new Vector3( 0f,     5.6f, z), new Vector3(2.5f,   4.8f, 2f));
+        if (!door)
+        {
+            Box("Col_" + name, new Vector3(0f, h / 2f, z), new Vector3(hw * 2f + 4f, h, 2f));
+            return;
+        }
+        float sideW = hw - 0.25f;                       // 옆벽 충돌과 살짝 겹치게
+        float sideX = DoorW / 2f + sideW / 2f;
+        Box("Col_" + name + "_L",   new Vector3(-sideX, h / 2f, z), new Vector3(sideW, h, 2f));
+        Box("Col_" + name + "_R",   new Vector3( sideX, h / 2f, z), new Vector3(sideW, h, 2f));
+        Box("Col_" + name + "_Top", new Vector3(0f, (DoorH + h) / 2f, z), new Vector3(DoorW, h - DoorH, 2f));
     }
 
-    // ── 출구 뒤 막다른 복도 (여기 들어오면 EscapeTrigger가 "탈출 성공!") ──
-    void BuildExitCorridor()
+    // ── 복도 (zFrom = 앞 방의 아래 안쪽 면, zTo = 다음 방의 위 안쪽 면) ──
+    void BuildCorridor(string name, float zFrom, float zTo)
+    {
+        BeginGroup(name);
+        float len = zFrom - zTo;                 // 12
+        float mid = (zFrom + zTo) / 2f;
+
+        // 바닥: 문 아래 틈을 메우는 타일(살짝 낮게) + 복도 타일
+        Piece(tile, 0f, -1.26f, zFrom - 0.5f, 0f);
+        Piece(tile, 0f, -1.26f, zTo + 0.5f, 0f);
+        for (float z = zFrom - 3.5f; z > zTo + 1f; z -= 5f)
+        {
+            Piece(tile, 0f, -1.25f, z, 0f);
+            Piece(wall, -2.5f - T, 0f, z, 90f);
+            Piece(wall,  2.5f + T, 0f, z, 90f);
+        }
+        // 횃불 2개 (왼쪽 앞, 오른쪽 뒤)
+        Piece(torch, -2.5f, TorchY, zFrom - 3.5f,  90f);
+        Piece(torch,  2.5f, TorchY, zTo + 3.5f, -90f);
+
+        Box("Col_Floor",  new Vector3( 0f, -0.1f, mid), new Vector3(7f, 0.2f, len));
+        Box("Col_Wall_L", new Vector3(-3f,  2.5f, mid), new Vector3(1f, 5f, len));
+        Box("Col_Wall_R", new Vector3( 3f,  2.5f, mid), new Vector3(1f, 5f, len));
+        Box("Ceiling",    new Vector3( 0f,  5.1f, mid), new Vector3(7f, 0.2f, len), true);
+    }
+
+    // ── 보스방 뒤 막다른 출구 복도 (여기 들어오면 EscapeTrigger가 "탈출 성공!") ──
+    void BuildExitCorridor(float zFrom)
     {
         BeginGroup("ExitCorridor");
+        float zEnd = zFrom - ExitLength;
+        float mid = (zFrom + zEnd) / 2f;
 
-        Piece(tile, 0f, -1.25f, -60.5f, 0f);
-        Piece(wall, -2.5f - T, 0f, -60.5f, 90f);
-        Piece(wall,  2.5f + T, 0f, -60.5f, 90f);
-        Piece(wall, 0f, 0f, -63f - T, 0f);          // 막다른 벽
-        Piece(torch, 0f, TorchY, -63f, 0f);         // 끝 벽 횃불
+        Piece(tile, 0f, -1.26f, zFrom - 0.5f, 0f);
+        Piece(tile, 0f, -1.25f, zFrom - 3.5f, 0f);
+        Piece(wall, -2.5f - T, 0f, zFrom - 3.5f, 90f);
+        Piece(wall,  2.5f + T, 0f, zFrom - 3.5f, 90f);
+        Piece(wall, 0f, 0f, zEnd - T, 0f);              // 막다른 벽
+        Piece(torch, 0f, TorchY, zEnd, 0f);             // 끝 벽 횃불
 
-        Box("Col_Floor",  new Vector3( 0f, -0.1f, -60.5f), new Vector3(7f, 0.2f, 5f));
-        Box("Col_Wall_L", new Vector3(-3f,  2.5f, -60.5f), new Vector3(1f, 5f, 5f));
-        Box("Col_Wall_R", new Vector3( 3f,  2.5f, -60.5f), new Vector3(1f, 5f, 5f));
-        Box("Col_End",    new Vector3( 0f,  2.5f, -63.5f), new Vector3(7f, 5f, 1f));
-        Box("Ceiling",    new Vector3( 0f,  5.1f, -60.5f), new Vector3(7f, 0.2f, 5f), true);
+        Box("Col_Floor",  new Vector3( 0f, -0.1f, mid), new Vector3(7f, 0.2f, ExitLength));
+        Box("Col_Wall_L", new Vector3(-3f,  2.5f, mid), new Vector3(1f, 5f, ExitLength));
+        Box("Col_Wall_R", new Vector3( 3f,  2.5f, mid), new Vector3(1f, 5f, ExitLength));
+        Box("Col_End",    new Vector3( 0f,  2.5f, zEnd - 0.5f), new Vector3(7f, 5f, 1f));
+        Box("Ceiling",    new Vector3( 0f,  5.1f, mid), new Vector3(7f, 0.2f, ExitLength), true);
     }
 
     // ───── 도우미 함수 ─────
 
-    // 구역 하나 시작: 구역 이름 아래에 Visual, Collision 묶음을 만든다
     void BeginGroup(string name)
     {
         Transform group = NewEmpty(name, transform);
@@ -211,7 +277,7 @@ public class LevelBuilder : MonoBehaviour
         }
         GameObject go;
 #if UNITY_EDITOR
-        go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, visual);   // 원본과 연결된 채로 놓기
+        go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, visual);
 #else
         go = Instantiate(prefab, visual);
 #endif
@@ -221,7 +287,7 @@ public class LevelBuilder : MonoBehaviour
         Register(go);
     }
 
-    // 충돌 큐브 하나 놓기 (Collision 아래, Environment 레이어). visible = 천장처럼 보이게 둘지
+    // 충돌 상자 하나 놓기 (Collision 아래, Environment 레이어). visible = 천장처럼 보이게 둘지
     void Box(string name, Vector3 center, Vector3 size, bool visible = false)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -233,11 +299,10 @@ public class LevelBuilder : MonoBehaviour
 
         MeshRenderer r = go.GetComponent<MeshRenderer>();
         if (visible && ceilingMaterial != null) r.sharedMaterial = ceilingMaterial;
-        else r.enabled = false;                 // 보이지 않는 벽
+        else r.enabled = false;
         Register(go);
     }
 
-    // 에디터에서 Ctrl+Z로 되돌릴 수 있게 기록 (씬이 "바뀜"으로 표시되어 저장도 됨)
     void Register(GameObject go)
     {
 #if UNITY_EDITOR
