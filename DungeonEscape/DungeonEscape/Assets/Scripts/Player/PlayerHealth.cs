@@ -20,6 +20,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     // "맞았다" 소식. HUD처럼 관심 있는 스크립트가 여기에 자기 함수를 등록해 둔다.
     public event System.Action Damaged;
+    // "회복했다" 소식 → HUD가 화면 가장자리를 초록으로
+    public event System.Action Healed;
 
     void Awake()
     {
@@ -40,6 +42,14 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             Debug.Log("플레이어 사망!");
     }
 
+    // 회복 (물약). 최대 체력을 넘지 않음
+    public void Heal(int amount)
+    {
+        if (IsDead) return;
+        Current = Mathf.Min(Max, Current + amount);
+        Healed?.Invoke();
+    }
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     // 테스트용 키 (에디터·개발 빌드에서만): K = 10 피해, L = 체력 가득
     void Update()
@@ -47,7 +57,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (Keyboard.current.kKey.wasPressedThisFrame)
             TakeDamage(new DamageInfo { amount = 10, point = transform.position });
         if (Keyboard.current.lKey.wasPressedThisFrame)
-            Current = Max;
+            Heal(Max);
     }
 #endif
 }

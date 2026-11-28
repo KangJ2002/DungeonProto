@@ -4,7 +4,7 @@ using UnityEngine.UI;
 // 화면 위 정보(HUD)
 // - 체력바·체력 숫자
 // - 쿨타임 칸 3개
-// - 맞으면 화면 가장자리 빨갛게 (0.35초 동안 점점 사라짐)
+// - 맞으면 화면 가장자리 빨갛게, 회복하면 초록으로 (0.35초 동안 점점 사라짐)
 public class HUD : MonoBehaviour
 {
     [Header("플레이어")]
@@ -24,8 +24,11 @@ public class HUD : MonoBehaviour
     [Header("피격 표시")]
     public Image vignette;             // 화면 전체를 덮는 이미지 (가장자리만 빨감)
     public float vignetteTime = 0.35f;
+    public Color damageColor = new Color(1f, 0f, 0f, 0.85f);   // 맞았을 때
+    public Color healColor = new Color(0.2f, 1f, 0.35f, 0.7f); // 회복했을 때
 
     float vignetteTimer;
+    Color vignetteColor;
 
     void Awake()
     {
@@ -35,11 +38,15 @@ public class HUD : MonoBehaviour
     }
 
     // PlayerHealth의 "맞았다" 소식에 등록 / 해제
-    void OnEnable()  { health.Damaged += OnDamaged; }
-    void OnDisable() { health.Damaged -= OnDamaged; }
+    void OnEnable()  { health.Damaged += OnDamaged; health.Healed += OnHealed; }
+    void OnDisable() { health.Damaged -= OnDamaged; health.Healed -= OnHealed; }
 
-    void OnDamaged()
+    void OnDamaged() { Flash(damageColor); }
+    void OnHealed()  { Flash(healColor); }
+
+    void Flash(Color c)
     {
+        vignetteColor = c;
         vignetteTimer = vignetteTime;
     }
 
@@ -65,12 +72,12 @@ public class HUD : MonoBehaviour
 
     void SetVignetteAlpha(float a)
     {
-        Color c = vignette.color;
-        c.a = a;
+        Color c = vignetteColor;
+        c.a = vignetteColor.a * a;
         vignette.color = c;
     }
 
-    // 가운데는 투명, 가장자리로 갈수록 진한 빨강인 그림 만들기
+    // 가운데는 투명, 가장자리로 갈수록 진한 흰색 그림 (색은 Image 색으로 입힘: 빨강/초록)
     Sprite MakeVignetteSprite()
     {
         int size = 128;
@@ -88,7 +95,7 @@ public class HUD : MonoBehaviour
 
                 // 거리 0.5까지는 투명, 1.2로 갈수록 진하게
                 float alpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1.2f, dist));
-                tex.SetPixel(x, y, new Color(1f, 0f, 0f, alpha * 0.85f));
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
             }
         }
         tex.Apply();

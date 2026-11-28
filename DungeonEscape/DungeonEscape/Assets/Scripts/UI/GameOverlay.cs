@@ -14,9 +14,9 @@ public class GameOverlay : MonoBehaviour
         GameManager gm = GameManager.Instance;
 
         if (gm.State == GameManager.GameState.GameOver)
-            Show("게임 오버", "1 또는 클릭: 처음부터", true);
+            Show("게임 오버", "클릭: 이 방 처음부터", true);
         else if (gm.State == GameManager.GameState.Escaped)
-            Show("탈출 성공!", "1 또는 클릭: 처음부터", true);
+            Show("탈출 성공!", "클릭: 처음부터", false);
         else if (gm.IsPaused)
             Show("일시정지", "화면을 클릭하면 계속", false);
         else

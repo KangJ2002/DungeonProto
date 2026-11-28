@@ -2,7 +2,11 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-// 게임 흐름: 진행 중 / 게임 오버 / 탈출 성공, 일시정지, 다시 시작
+// 게임 흐름: 진행 중 / 게임 오버 / 탈출 성공, 일시정지, 체크포인트(방 단위 다시 시작)
+// - 방에 들어가면 그 방 번호를 기억 (CurrentRoom)
+// - 죽으면 게임 오버 → 클릭: 씬을 다시 불러오고 "그 방 입구"에서 체력 가득으로 시작
+//   (앞 방들은 이미 깬 것으로 처리, 그 방 몬스터는 처음 상태로 되살아남)
+// - 탈출 성공 → 클릭: 처음(방 1)부터
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
@@ -10,7 +14,7 @@ public class GameManager : MonoBehaviour
     public enum GameState { Playing, GameOver, Escaped }
     public GameState State { get; private set; } = GameState.Playing;
     public bool IsPaused { get; private set; }
-    public int CurrentRoom { get; private set; } = 1;
+    public int CurrentRoom { get; private set; } = 1;     // 지금 방 (1~3, 보스방 = 4)
 
     [Header("연결")]
     public PlayerHealth playerHealth;
@@ -18,9 +22,8 @@ public class GameManager : MonoBehaviour
     public PlayerAttack playerAttack;
     public GateDoor exitDoor;          // 보스를 잡으면 열릴 출구 문
 
-    [Header("보스방 바로 가기 (개발용 4 키, 보스방에서 R)")]
+    [Header("보스방 시작 위치 (보스방부터 다시 할 때)")]
     public Transform room4Spawn;
-    public GameObject room1Enemies;
 
     [Header("설정")]
     public float deathDelay = 1f;     // 죽고 나서 게임 오버 화면까지 (쓰러지는 애니 시간)
@@ -39,15 +42,28 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 1f;
     }
 
+    // 모든 RoomManager의 Awake가 끝난 뒤 실행됨
     void Start()
     {
-        if (startRoom == 4)
+        int start = startRoom;
+        startRoom = 1;                       // 다음 기본값은 언제나 방 1
+
+        // 시작 방보다 앞의 방은 "이미 깸"
+        foreach (RoomManager r in RoomManager.All)
+            if (r.roomNumber < start) r.SkipAsCleared();
+
+        if (start <= 1)
         {
-            room1Enemies.SetActive(false);
-            MovePlayer(room4Spawn);
-            CurrentRoom = 4;
+            CurrentRoom = 1;
+            RoomManager room1 = RoomManager.Get(1);
+            if (room1 != null) room1.Enter();          // 방 1은 시작하자마자 "들어온 상태"
+            return;
         }
-        startRoom = 1;
+
+        // 그 방 입구 앞(복도)에서 시작
+        Transform spawn = start >= 4 ? room4Spawn : RoomManager.Get(start)?.spawnPoint;
+        if (spawn != null) MovePlayer(spawn);
+        CurrentRoom = start;
     }
 
     void Update()
@@ -67,7 +83,7 @@ public class GameManager : MonoBehaviour
             }
             else if (playerController.transform.position.y < fallLimitY)
             {
-                GameOver();                    // 떨어지면 바로
+                GameOver();
             }
             else
             {
@@ -78,28 +94,25 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        // 1 키: 언제든 처음부터
-        if (Keyboard.current.digit1Key.wasPressedThisFrame || Keyboard.current.numpad1Key.wasPressedThisFrame)
-            GotoStart();
-
-        // 게임 오버·탈출 화면에서 클릭: 처음부터
+        // 끝 화면에서 클릭: 게임 오버 = 이 방 처음부터, 탈출 = 처음부터
         if (State != GameState.Playing && Mouse.current.leftButton.wasPressedThisFrame &&
             Time.unscaledTime - endTime > clickDelay)
-            GotoStart();
+            GotoRoom(State == GameState.GameOver ? CurrentRoom : 1);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        // 개발용 키 (정식 빌드에서는 이 코드가 아예 빠짐)
-        if (Keyboard.current.rKey.wasPressedThisFrame)                 // R: 지금 방 처음부터
-        {
-            startRoom = CurrentRoom;
-            Reload();
-        }
-        if (Keyboard.current.digit4Key.wasPressedThisFrame || Keyboard.current.numpad4Key.wasPressedThisFrame)
-        {
-            startRoom = 4;                                             // 4: 보스방 입구로
-            Reload();
-        }
+        // 개발용 키 (정식 빌드에서는 이 코드가 아예 빠짐): R = 이 방 처음부터, 2·3·4 = 그 방 입구로
+        Keyboard k = Keyboard.current;
+        if (k.rKey.wasPressedThisFrame) GotoRoom(CurrentRoom);
+        if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) GotoRoom(2);
+        if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) GotoRoom(3);
+        if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) GotoRoom(4);
 #endif
+    }
+
+    // RoomManager.Enter가 부름 (방 1~3)
+    public void EnterRoom(int number)
+    {
+        CurrentRoom = number;
     }
 
     // BossRoomTrigger가 부름
@@ -143,16 +156,10 @@ public class GameManager : MonoBehaviour
         playerAttack.enabled = on;
     }
 
-    // 처음부터 = 방 1부터
-    public void GotoStart()
+    // 그 방 입구부터 다시 (씬을 다시 불러오면 체력·몬스터·문이 모두 처음 상태)
+    public void GotoRoom(int number)
     {
-        startRoom = 1;
-        Reload();
-    }
-
-    // 씬을 다시 불러오면 체력·몬스터·문이 모두 처음 상태
-    void Reload()
-    {
+        startRoom = Mathf.Clamp(number, 1, 4);
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }

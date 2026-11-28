@@ -8,6 +8,8 @@ public class KeyPickup : MonoBehaviour
     public float bobHeight = 0.15f;   // 위아래 폭
     public float bobSpeed = 2f;       // 위아래 빠르기
 
+    public RoomManager room;          // 이 열쇠가 속한 방
+
     Vector3 startPos;
 
     // 켜지는 순간의 위치를 기준으로 둥둥
@@ -27,7 +29,7 @@ public class KeyPickup : MonoBehaviour
     {
         if (!other.CompareTag("Player")) return;   // 플레이어만
 
-        Room1Manager.Instance.PickUpKey();
+        room.PickUpKey();
         gameObject.SetActive(false);               // 열쇠 사라짐
     }
 }
