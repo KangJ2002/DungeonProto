@@ -22,6 +22,7 @@ public class LevelBuilder : MonoBehaviour
     public GameObject wallDoor;   // wall_door
     public GameObject pillar;     // pillar
     public GameObject torch;      // Prefabs/Torch (횃불 프리팹)
+    public GameObject stairs;     // stairs_wide (방 3 단상 계단)
 
     [Header("보이는 천장 색")]
     public Material ceilingMaterial;   // M_Ceiling
@@ -71,6 +72,7 @@ public class LevelBuilder : MonoBehaviour
         BuildRoom(Room3, true, true,
             new[] { new Vector2(0f, -10f), new Vector2(0f, 10f) },
             SideAndDoorTorches(Room3, 16f, -16f));
+        BuildRoom3Platforms();
         BuildCorridor("CorridorC", Room3.ZBottom, Boss.zTop);
 
         // 보스방
@@ -166,6 +168,47 @@ public class LevelBuilder : MonoBehaviour
         foreach (Vector2 p in pillars)
             Box("Col_Pillar", new Vector3(p.x, h / 2f, cz + p.y), new Vector3(2f, h, 2f));
         Box("Ceiling", new Vector3(0f, h + 0.1f, cz), new Vector3(hw * 2f + 4f, 0.2f, r.length + 4f), true);
+    }
+
+    // ── 방 3 단상: 양쪽 벽에 붙은 높이 2.5 단상 2개 + 양 끝 계단 (E6) ──
+    // 단상: 폭 5 (x = ±10 ~ ±15), 길이 20 (방 가운데 ±10), 바닥 타일 두 겹으로 쌓음
+    // 계단: 단상 양 끝에 길이 5. 보이는 건 KayKit 계단(납작하게 줄임), 걷는 판정은 매끈한 경사로
+    public const float PlatformH = 2.5f, PlatformLen = 20f, StairLen = 5f;
+    void BuildRoom3Platforms()
+    {
+        float cz = Room3.CenterZ;
+        float zN = cz + PlatformLen / 2f, zS = cz - PlatformLen / 2f;     // 단상 앞(북)·뒤(남) 끝
+        float slope = Mathf.Atan2(PlatformH, StairLen) * Mathf.Rad2Deg; // 약 26.6°
+        float rampLen = Mathf.Sqrt(PlatformH * PlatformH + StairLen * StairLen);
+        const float Thick = 3f;                                          // 경사로 상자 두께 (아래를 꽉 채움)
+        Vector3 nN = new Vector3(0f, StairLen, PlatformH).normalized;    // 북쪽 경사로 윗면의 수직 방향
+
+        foreach (float sx in new[] { -1f, 1f })
+        {
+            float x = sx * (Room3.halfW - 2.5f);                         // ±12.5
+
+            // 보이는 단상: 타일 두 겹 (윗면 1.25, 2.5)
+            for (float z = zS + 2.5f; z < zN; z += 5f)
+            {
+                Piece(tile, x, 0f, z, 0f);
+                Piece(tile, x, 1.25f, z, 0f);
+            }
+            // 보이는 계단: 높은 쪽이 모델의 -Z. 북쪽은 그대로, 남쪽은 180° 돌림
+            Vector3 stairScale = new Vector3(5f / 5.75f, PlatformH / 5.875f, StairLen / 7.5f);
+            PieceScaled(stairs, new Vector3(x, 0f, zN + StairLen / 2f), 0f, stairScale);
+            PieceScaled(stairs, new Vector3(x, 0f, zS - StairLen / 2f), 180f, stairScale);
+
+            // 단상 위 벽 횃불 (단상 높이만큼 위)
+            Piece(torch, sx * Room3.halfW, PlatformH + TorchY, cz, sx < 0 ? 90f : -90f);
+
+            // 충돌: 단상 상자 + 경사로 2개 (윗면이 바닥 끝 ↔ 단상 끝을 잇도록, 아래는 두께로 채움)
+            Box("Col_Platform", new Vector3(x, PlatformH / 2f, cz), new Vector3(5f, PlatformH, PlatformLen));
+            Vector3 midN = new Vector3(x, PlatformH / 2f, zN + StairLen / 2f);
+            Vector3 midS = new Vector3(x, PlatformH / 2f, zS - StairLen / 2f);
+            Vector3 nS = new Vector3(0f, nN.y, -nN.z);
+            Box("Col_Ramp", midN - nN * (Thick / 2f), new Vector3(5f, Thick, rampLen), Quaternion.Euler(slope, 0f, 0f));
+            Box("Col_Ramp", midS - nS * (Thick / 2f), new Vector3(5f, Thick, rampLen), Quaternion.Euler(-slope, 0f, 0f));
+        }
     }
 
     // 위·아래 벽 한 줄. door = 가운데 문 조각(폭 7.5) + 남은 폭을 늘린 벽으로 채움
@@ -300,6 +343,20 @@ public class LevelBuilder : MonoBehaviour
         go.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
         go.transform.localScale = new Vector3(scaleX, 1f, 1f);
         Register(go);
+    }
+
+    // 크기를 세 방향으로 따로 줄여서 놓기 (계단)
+    void PieceScaled(GameObject prefab, Vector3 pos, float rotY, Vector3 scale)
+    {
+        Piece(prefab, pos.x, pos.y, pos.z, rotY);
+        if (prefab != null) visual.GetChild(visual.childCount - 1).localScale = scale;
+    }
+
+    // 기울어진 충돌 상자 (경사로)
+    void Box(string name, Vector3 center, Vector3 size, Quaternion rot)
+    {
+        Box(name, center, size);
+        collision.GetChild(collision.childCount - 1).localRotation = rot;
     }
 
     // 충돌 상자 하나 놓기 (Collision 아래, Environment 레이어). visible = 천장처럼 보이게 둘지

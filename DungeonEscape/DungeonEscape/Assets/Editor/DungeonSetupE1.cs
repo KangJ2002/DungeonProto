@@ -16,7 +16,7 @@ public static class DungeonSetupE1
     const string NavDir = "Assets/Scenes/Dungeon";
 
     [MenuItem("Dungeon/E1 던전 다시 만들기")]
-    static void Run()
+    public static void Run()
     {
         var scene = EditorSceneManager.GetActiveScene();
         if (scene.path != ScenePath)
@@ -39,6 +39,7 @@ public static class DungeonSetupE1
         FillIfEmpty(ref builder.wallDoor, "Assets/Models/fbx/wall_door.fbx");
         FillIfEmpty(ref builder.pillar, "Assets/Models/fbx/pillar.fbx");
         FillIfEmpty(ref builder.torch, "Assets/Prefabs/Torch.prefab");
+        FillIfEmpty(ref builder.stairs, "Assets/Models/fbx/stairs_wide.fbx");
         if (builder.ceilingMaterial == null)
             builder.ceilingMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Ceiling.mat");
         builder.Build();
