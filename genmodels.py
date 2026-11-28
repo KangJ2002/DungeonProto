@@ -143,4 +143,18 @@ box(m,(0.06,-0.20,0),(0.06,0.05,0.06),2,3)      # 이빨 2
 box(m,(0,0.02,0),(0.12,0.04,0.09),2,3)          # 고리와 막대 사이 마디
 report.append(("Key", m.write(OUT,"KeyMat")))
 
+
+# 6) 바닥 가시: 4×4 = 16개의 뾰족한 사각뿔 (바닥 5m 칸에 맞춤, 밑면 y=0, 끝 y=0.9)
+m=Mesh("Spikes"); n=4; gap=1.2; base=0.22; hgt=0.9
+for i in range(n):
+    for j in range(n):
+        cx=(i-(n-1)/2)*gap; cz=(j-(n-1)/2)*gap
+        h=hgt*(0.85+0.3*random.random())
+        tip=(cx,h,cz)
+        corners=[(cx-base,0,cz-base),(cx+base,0,cz-base),(cx+base,0,cz+base),(cx-base,0,cz+base)]
+        for k in range(4):
+            a,b=corners[k],corners[(k+1)%4]
+            m.tri(a,b,tip,cell_uv(3,0,0.9),cell_uv(3,0,0.9),cell_uv(3,0,0.1),ref=(cx,h*0.25,cz))
+report.append(("Spikes", m.write(OUT,"SpikesMat")))
+
 for n,c in report: print(n, c, "triangles")
