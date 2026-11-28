@@ -254,6 +254,7 @@
 - 21단계 사용자 결정 (2026-11-29): Bloom **은은하게**(Threshold 1, Intensity 0.8), **Vignette 0.3 + Tonemapping ACES**, **폭발 순간 조명 넣기**(모든 효과)
 - 21-A Claude가 정한 것: Global Volume(Bloom scatter 0.7, Vignette smoothness 0.4), FlashLight.cs(효과 자식 Point Light, 켜질 때 최대 → (1-k)² 로 꺼짐) 값: FireballHit 주황 4/2/0.15, EnemyOrbHit 보라 3/1.5/0.15, AoeBlast 9/6/0.35, FloorBlastBoom 빨강 6/4/0.3, TeleportFlash 하늘 5/3/0.3, WeakSpark 노랑 4/3/0.2, ShieldBreak 10/5/0.4(색은 코드). 스킬 38 증빙: PooledEffect.SetColor(main.startColor + 조명색), BossShield.Break가 보스 조명 색(1페이즈 하얀 푸른빛, 2페이즈 초록)으로 깨짐 효과 색을 바꿈. 21-B = 스킬 증빙 문서(파일:줄)와 시연 영상 목록
 - 21-A 완료. 겪은 문제: Shield의 Boss Light 칸 비움 → Break에서 오류 → 매 프레임 깨짐 효과(파티클 폭풍). 보스 머리가 너무 밝음 → BossLight (0,1.5,2.5), BossGlow Light 2·Emission 2로 해결
+- **git 백업 (2026-11-29)**: 저장소 `C:\DungeonProto` (main, 첫 커밋 dc6626a, 720파일, .git 15MB). .gitignore = Library/Temp/Logs/UserSettings/Build/편집기 파일, 이 저장소만 core.autocrlf=false (Unity 줄바꿈 그대로). 원격(GitHub) 아직 없음 — GitHub Desktop이 설치돼 있어 Publish(Private) 방법을 안내함. 사용자 순서 결정: **백업 → … → 스킬 증빙 문서는 맨 마지막(8번쯤)**. 단계마다 커밋 권장
 - 남은 일 목록(2026-11-29 사용자에게 안내): 백업(git), 21-B 증빙 문서, 빌드 테스트, 정리(파일명 오타), 방 확장 설계 → LevelBuilder·NavMesh·조명 → 20-B 장식, unity_guide.md 갱신, 보고서(에셋 출처)
 - 11단계 안내에서 정한 것 (제안): 도깨비불마다 Point Light 하나(33FFE0, 세기 3, 거리 9), 위치 (0,4,-9), 날 수 있는 범위는 컴포넌트 칸(roomCenter, roomHalfSize (9,14), maxY 4.55), 벽은 SphereCast 후 X·Z 따로 미끄러짐, 체력바 0.8 위 폭 60
 - 안내 방식: 단계마다 클릭 위치·코드 전체·확인 체크리스트·"잘 안 될 때" 표. 스크립트는 **파일 전체를 바꿔 넣게** 안내 (사용자가 저장을 잊은 적 있음 → "저장" 강조)
