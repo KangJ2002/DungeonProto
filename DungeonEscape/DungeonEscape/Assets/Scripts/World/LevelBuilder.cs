@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.AI.Navigation;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -227,6 +228,7 @@ public class LevelBuilder : MonoBehaviour
         Box("Col_Wall_L", new Vector3(-3f,  2.5f, mid), new Vector3(1f, 5f, len));
         Box("Col_Wall_R", new Vector3( 3f,  2.5f, mid), new Vector3(1f, 5f, len));
         Box("Ceiling",    new Vector3( 0f,  5.1f, mid), new Vector3(7f, 0.2f, len), true);
+        NoMonsterZone(new Vector3(0f, 2f, mid), new Vector3(7f, 6f, len));
     }
 
     // ── 보스방 뒤 막다른 출구 복도 (여기 들어오면 EscapeTrigger가 "탈출 성공!") ──
@@ -248,6 +250,18 @@ public class LevelBuilder : MonoBehaviour
         Box("Col_Wall_R", new Vector3( 3f,  2.5f, mid), new Vector3(1f, 5f, ExitLength));
         Box("Col_End",    new Vector3( 0f,  2.5f, zEnd - 0.5f), new Vector3(7f, 5f, 1f));
         Box("Ceiling",    new Vector3( 0f,  5.1f, mid), new Vector3(7f, 0.2f, ExitLength), true);
+        NoMonsterZone(new Vector3(0f, 2f, mid), new Vector3(7f, 6f, ExitLength));
+    }
+
+    // 몬스터 길찾기 금지 구역: 이 상자 안은 NavMesh를 굽지 않음 ("Not Walkable")
+    // → 몬스터(해골·보스)는 복도로 나올 수 없고 자기 방 안에만 머문다. 플레이어는 상관없음.
+    void NoMonsterZone(Vector3 center, Vector3 size)
+    {
+        Transform t = NewEmpty("NoMonsterZone", collision.parent);
+        var v = t.gameObject.AddComponent<NavMeshModifierVolume>();
+        v.center = center;
+        v.size = size;
+        v.area = 1;          // 1 = Not Walkable
     }
 
     // ───── 도우미 함수 ─────

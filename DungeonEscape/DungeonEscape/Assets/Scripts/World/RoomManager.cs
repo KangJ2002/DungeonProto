@@ -30,6 +30,7 @@ public class RoomManager : MonoBehaviour
     public int RemainingEnemies { get; private set; }
 
     EnemyBase[] enemies;
+    Transform player;
 
     void Awake()
     {
@@ -38,6 +39,7 @@ public class RoomManager : MonoBehaviour
         RemainingEnemies = enemies.Length;
         if (key != null) key.SetActive(false);
         if (potion != null) potion.SetActive(false);
+        player = GameObject.FindWithTag("Player").transform;
     }
 
     void OnDestroy()
@@ -65,6 +67,14 @@ public class RoomManager : MonoBehaviour
     void Update()
     {
         if (Cleared) return;
+
+        // 문이 닫히기 전에 입구 밖(복도)으로 되돌아 나갔으면 → 문을 다시 열고 "아직 안 들어옴"으로
+        // (복도에 갇히거나, 방 안에 들어가지 못하는 일이 없게)
+        if (Entered && entranceDoor != null && player.position.z > entranceDoor.transform.position.z)
+        {
+            entranceDoor.Open();
+            Entered = false;
+        }
 
         // 살아 있는 몬스터 세기 (죽고 사라진 것은 null)
         int alive = 0;
