@@ -228,7 +228,7 @@
   - 1.25배 실측: 문 구멍 폭 2.5 × 높이 3.2, 기둥 2.0, 벽 두께 1.875, 벽 횃불 불꽃은 원점에서 위 1.0·앞 0.76
 - **작업 방식**: 지금은 노트북에서 remote-control로 진행, **실제 Unity 작업은 데스크톱**. 사용자에게 Unity 단계를 하나씩 안내하고 "완료" 보고를 받으며 진행 중. Unity 프로젝트 위치: `C:/DungeonProto/DungeonEscape` (권장). 에셋 zip은 데스크톱 바탕화면에 받아 둠
 
-### 7-1. Unity 진행 상황 (2026-11-29 기준: 0~19단계 + 20-A + 21-A + 정리 완료, 다음 = 방 확장 설계)
+### 7-1. Unity 진행 상황 (2026-11-29 기준: 0~19단계 + 20-A + 21-A + 정리 완료, 방 확장 명세 확정 → 다음 = E1)
 - 교수님께 중간 진행 상태 제출 완료 (2026-11-28). 10-B 완료.
 - 10-B에서 정한 것: `EnemyOrbData`(speed 10, damage 10, range 40; 지름은 프리팹 0.5 + Hit Radius 0.25), 프리팹 EnemyOrb(Hit Mask Environment+Player)·EnemyOrbHit(보라 `A050FF`), 풀 `enemyOrb`(15)·`enemyOrbHit`(10), GroundEnemy에 orbData·firePoint(0,1.3,0.6)·environmentMask, 시작 타이머 0~interval×0.5 무작위, `EnemyHealthBar`(World Space Canvas, 항상 보임, 빨강 `E03030`, localScale 방식, 2.2m 위, 1m×0.12m). Test 과녁은 12단계에서 지움
 - 12단계 완료: Room1Manager(Enemies 아래 EnemyBase 셈, Key 켜기), KeyPickup(Trigger 1.2), Door(Update+MoveTowards, KayKit door 모델 -1.25,0.26), GameManager(Playing/GameOver/Escaped, 떨어지면 Y<-10 게임오버, timeScale 0, 일시정지=커서 잠금 풀림, 1/클릭 0.5초/R 개발용, 씬 다시 불러오기 → Build Profiles 등록), RoomStatusUI·GameOverlay(Legacy Text). Test 과녁 삭제. 기존 스크립트는 안 고침(상태를 읽어 감)
@@ -256,6 +256,7 @@
 - 21-A 완료. 겪은 문제: Shield의 Boss Light 칸 비움 → Break에서 오류 → 매 프레임 깨짐 효과(파티클 폭풍). 보스 머리가 너무 밝음 → BossLight (0,1.5,2.5), BossGlow Light 2·Emission 2로 해결
 - **git 백업 (2026-11-29)**: 저장소 `C:\DungeonProto` (main, 첫 커밋 dc6626a, 720파일, .git 15MB). .gitignore = Library/Temp/Logs/UserSettings/Build/편집기 파일, 이 저장소만 core.autocrlf=false (Unity 줄바꿈 그대로). 원격(GitHub) 아직 없음 — GitHub Desktop이 설치돼 있어 Publish(Private) 방법을 안내함. 사용자 순서 결정: **백업 → … → 스킬 증빙 문서는 맨 마지막(8번쯤)**. 단계마다 커밋 권장
 - **정리 완료 (2026-11-29)**: 파일명 PlayerAnimator.cs·BossRoomTrigger.cs로 수정(git mv, meta 유지), 스크립트 주석에서 ★ 단계 표시·지난 계획 주석 제거(코드 동일 확인), FireballData.fireDelay 삭제, 안 쓰는 것 삭제(TargetDummy, 머티리얼 7개, SampleScene·SampleSceneProfile, TutorialInfo·Readme). 빌드 테스트는 사용자가 필요 없다고 함. **앞으로 안내하는 코드에는 ★ 단계 표시를 넣지 않거나, 넣으면 다음 정리 때 지운다**
+- **방 확장 명세 확정 (2026-11-29)**: `C:\DungeonProto\spec_expansion.md`. 방 1(20×30) → 방 2(30×30, 빠른 해골·가시) → 방 3(30×40, 단상·방패병·전부) → 복도 C 물약 → 보스방, 한 줄, 모든 방 "다 잡으면 열쇠", 입구 문 닫힘 + 체크포인트(죽으면 이 방 처음부터, 체력 가득, 클릭만), 물약 +40, 방 1도 LevelBuilder로 새로. 몬스터 체력 조금 더(빠른 60, 방패 140), 나머지 수치는 플레이 후 조정. 만드는 순서 E1~E8 (E8 = 20-B 장식), 그다음 안내서·보고서·증빙(맨 끝)
 - 남은 일 목록(2026-11-29 사용자에게 안내): 백업(git), 21-B 증빙 문서, 빌드 테스트, 정리(파일명 오타), 방 확장 설계 → LevelBuilder·NavMesh·조명 → 20-B 장식, unity_guide.md 갱신, 보고서(에셋 출처)
 - 11단계 안내에서 정한 것 (제안): 도깨비불마다 Point Light 하나(33FFE0, 세기 3, 거리 9), 위치 (0,4,-9), 날 수 있는 범위는 컴포넌트 칸(roomCenter, roomHalfSize (9,14), maxY 4.55), 벽은 SphereCast 후 X·Z 따로 미끄러짐, 체력바 0.8 위 폭 60
 - 안내 방식: 단계마다 클릭 위치·코드 전체·확인 체크리스트·"잘 안 될 때" 표. 스크립트는 **파일 전체를 바꿔 넣게** 안내 (사용자가 저장을 잊은 적 있음 → "저장" 강조)
