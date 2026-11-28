@@ -22,7 +22,7 @@ public class PoolManager : MonoBehaviour
     public SimplePool floorBlastBoom;
     public SimplePool weakSpark;
     public SimplePool shieldBreak;
-    public SimplePool boneDust;      // ★ 18: 해골이 사라질 때 뼛가루
+    public SimplePool boneDust;      // 해골이 사라질 때 뼛가루
 
     void Awake()
     {

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 플레이어 공격 (17단계: Animation Event 발사)
+// 플레이어 공격 (Animation Event로 발사)
 // [파이어볼] 좌클릭 → 휘두르기 시작(공격 애니) → 애니의 FireStaff 이벤트 순간 발사 → 0.4초에 끝
 //   - 연사 없음, 끝나기 0.15초 전부터의 클릭은 예약
 //   - 안전장치: 이벤트가 안 오면(애니가 끊김 등) 끝날 때라도 발사
@@ -36,7 +36,7 @@ public class PlayerAttack : MonoBehaviour
     public float FireCooldownLeft => swinging ? fireData.cooldown - swingTimer : 0f;
     public float AoeCooldownLeft => aoeTimer;
 
-    // ★ 17: "휘두르기 시작" 소식 → PlayerAnimator가 공격 애니를 튼다
+    // "휘두르기 시작" 소식 → PlayerAnimator가 공격 애니를 튼다
     public event System.Action SwingStarted;
 
     void Awake()
@@ -89,7 +89,7 @@ public class PlayerAttack : MonoBehaviour
         if (!swinging) return;
         swingTimer += Time.deltaTime;
 
-        // ★ 17: 시간으로 발사하던 줄을 지움 → 이제 애니메이션의 FireStaff 이벤트가 OnFireEvent를 부름
+        // 시간으로 발사하던 줄을 지움 → 이제 애니메이션의 FireStaff 이벤트가 OnFireEvent를 부름
 
         if (swingTimer >= fireData.cooldown)
         {
@@ -105,7 +105,7 @@ public class PlayerAttack : MonoBehaviour
         fired = false;
         queued = false;
         swingTimer = 0f;
-        SwingStarted?.Invoke();              // ★ 17: 공격 애니 시작
+        SwingStarted?.Invoke();              // 공격 애니 시작
     }
 
     // AnimationEventRelay가 부름 (애니메이션에서 지팡이를 내미는 순간)

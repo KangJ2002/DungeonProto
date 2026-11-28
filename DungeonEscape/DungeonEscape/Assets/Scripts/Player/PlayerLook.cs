@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// 마우스로 둘러보기 + 마우스 잠금 (6단계 버전)
+// 마우스로 둘러보기 + 마우스 잠금
 [DefaultExecutionOrder(-100)]
 public class PlayerLook : MonoBehaviour
 {
@@ -12,12 +12,12 @@ public class PlayerLook : MonoBehaviour
     public Transform cameraTarget;
 
     InputSystem_Actions actions;
-    int lockedFrame = -1;                // ★ 마우스를 잠근 프레임 번호
+    int lockedFrame = -1;                // 마우스를 잠근 프레임 번호
 
     public float Yaw { get; private set; }
     public float Pitch { get; private set; }
 
-    // ★ 공격 등 행동을 해도 되는지: 마우스가 잠겨 있고, 방금 잠근 클릭이 아닐 때만
+    // 공격 등 행동을 해도 되는지: 마우스가 잠겨 있고, 방금 잠근 클릭이 아닐 때만
     public bool CanAct => Cursor.lockState == CursorLockMode.Locked && Time.frameCount != lockedFrame;
 
     void Awake()
@@ -58,6 +58,6 @@ public class PlayerLook : MonoBehaviour
     {
         Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !locked;
-        if (locked) lockedFrame = Time.frameCount;     // ★ 이 프레임의 클릭은 공격으로 안 침
+        if (locked) lockedFrame = Time.frameCount;     // 이 프레임의 클릭은 공격으로 안 침
     }
 }

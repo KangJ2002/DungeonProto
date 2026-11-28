@@ -23,7 +23,7 @@ public class GameManager : MonoBehaviour
     public GameObject room1Enemies;
 
     [Header("설정")]
-    public float deathDelay = 1f;     // ★ 17: 죽고 나서 게임 오버 화면까지 (쓰러지는 애니 시간)
+    public float deathDelay = 1f;     // 죽고 나서 게임 오버 화면까지 (쓰러지는 애니 시간)
     public float fallLimitY = -10f;   // 이보다 아래로 떨어지면 게임 오버
     public float clickDelay = 0.5f;   // 게임 오버 뒤 이 시간이 지나야 클릭을 받음
 
@@ -31,7 +31,7 @@ public class GameManager : MonoBehaviour
     static int startRoom = 1;
 
     float endTime;                    // 게임 오버·탈출 화면이 뜬 시각
-    float deathTime = -1f;            // ★ 17: 죽은 시각 (-1 = 아직 안 죽음)
+    float deathTime = -1f;            // 죽은 시각 (-1 = 아직 안 죽음)
 
     void Awake()
     {
@@ -56,7 +56,7 @@ public class GameManager : MonoBehaviour
         {
             if (playerHealth.IsDead)
             {
-                // ★ 17: 죽음 → 조작만 끄고 1초 쓰러지는 모습을 보여 준 뒤 게임 오버
+                // 죽음 → 조작만 끄고 1초 쓰러지는 모습을 보여 준 뒤 게임 오버
                 if (deathTime < 0f)
                 {
                     deathTime = Time.time;

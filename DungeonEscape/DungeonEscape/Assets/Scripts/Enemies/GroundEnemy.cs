@@ -14,10 +14,10 @@ public class GroundEnemy : EnemyBase
     public EnemyOrbData orbData;
 
     [Header("연결")]
-    public Transform firePoint;           // 마법구가 나오는 곳 (★ 18: 지팡이 끝)
+    public Transform firePoint;           // 마법구가 나오는 곳 (지팡이 끝)
     public LayerMask environmentMask;
-    public Animator animator;             // ★ 18: 모델의 Animator
-    public RagdollController ragdoll;     // ★ 18
+    public Animator animator;             // 모델의 Animator
+    public RagdollController ragdoll;
 
     NavMeshAgent agent;
     int strafeDir;
@@ -25,12 +25,12 @@ public class GroundEnemy : EnemyBase
     float attackTimer;
     float deadTimer;
 
-    // ★ 18: 공격 동작 중인지 (동작 시작 → 이벤트에서 발사)
+    // 공격 동작 중인지 (동작 시작 → 이벤트에서 발사)
     bool casting;
     float castTimer;
     const float CastSafety = 0.6f;        // 이벤트가 이만큼 안 오면 그냥 발사 (안전장치)
 
-    Vector3 lastPos;                      // ★ 18: 애니메이션용 이동 속도 계산
+    Vector3 lastPos;                      // 애니메이션용 이동 속도 계산
 
     protected override void Awake()
     {
@@ -55,12 +55,12 @@ public class GroundEnemy : EnemyBase
 
         if (state != EnemyState.Dead)
         {
-            UpdateAnimator();   // ★ 18
-            UpdateCast();       // ★ 18
+            UpdateAnimator();
+            UpdateCast();
         }
     }
 
-    // ★ 18: 이번 프레임에 실제로 움직인 만큼으로 MoveX·MoveY
+    // 이번 프레임에 실제로 움직인 만큼으로 MoveX·MoveY
     // (게걸음은 agent.Move라서 agent.velocity에 안 잡힘 → 위치 변화로 계산)
     void UpdateAnimator()
     {
@@ -114,7 +114,7 @@ public class GroundEnemy : EnemyBase
         else if (attackTimer >= data.attackInterval && !casting)
         {
             attackTimer = 0f;
-            StartCast();        // ★ 18: 바로 쏘지 않고 공격 동작부터
+            StartCast();        // 바로 쏘지 않고 공격 동작부터
         }
 
         strafeTimer -= Time.deltaTime;
@@ -138,7 +138,7 @@ public class GroundEnemy : EnemyBase
         strafeTimer = Random.Range(1.5f, 3f);
     }
 
-    // ★ 18: 공격 동작 시작 (상체 레이어의 Attack)
+    // 공격 동작 시작 (상체 레이어의 Attack)
     void StartCast()
     {
         casting = true;
@@ -146,7 +146,7 @@ public class GroundEnemy : EnemyBase
         animator.SetTrigger("Attack");
     }
 
-    // ★ 18: 안전장치 — 이벤트가 안 오면 0.6초 뒤 발사
+    // 안전장치 — 이벤트가 안 오면 0.6초 뒤 발사
     void UpdateCast()
     {
         if (!casting) return;
@@ -154,7 +154,7 @@ public class GroundEnemy : EnemyBase
         if (castTimer >= CastSafety) OnFireEvent();
     }
 
-    // ★ 18: EnemyAnimEventRelay가 부름 (지팡이를 내미는 순간)
+    // EnemyAnimEventRelay가 부름 (지팡이를 내미는 순간)
     public void OnFireEvent()
     {
         if (!casting || state == EnemyState.Dead) return;
@@ -184,7 +184,7 @@ public class GroundEnemy : EnemyBase
                                               PoolManager.Instance.enemyOrbHit);
     }
 
-    // ★ 18: 맞으면 상체 움찔 (공격 동작 중이면 생략)
+    // 맞으면 상체 움찔 (공격 동작 중이면 생략)
     protected override void OnHit(DamageInfo info)
     {
         if (!casting) animator.SetTrigger("Hit");
@@ -195,7 +195,7 @@ public class GroundEnemy : EnemyBase
     {
         casting = false;
         deadTimer = 0f;
-        ragdoll.Activate(info.point, info.direction, data.ragdollForce);   // ★ 18
+        ragdoll.Activate(info.point, info.direction, data.ragdollForce);
     }
 
     // ── 죽음: 3초 뒤 뼛가루 + 사라짐 ──

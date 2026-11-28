@@ -9,7 +9,7 @@ public class BossShield : MonoBehaviour, IDamageable
     [Header("연결")]
     public Renderer rend;
     public Collider col;
-    public Light bossLight;    // ★ 21: 보스 조명 (깨짐 효과 색을 여기서 가져옴)
+    public Light bossLight;    // 보스 조명 (깨짐 효과 색을 여기서 가져옴)
 
     [Header("모양")]
     public float size = 5.2f;
@@ -41,7 +41,7 @@ public class BossShield : MonoBehaviour, IDamageable
     {
         Hide();
         GameObject fx = PoolManager.Instance.shieldBreak.Get(transform.position, Quaternion.identity);
-        fx.GetComponent<PooledEffect>().SetColor(bossLight.color);   // ★ 21: 지금 보스 빛 색으로
+        fx.GetComponent<PooledEffect>().SetColor(bossLight.color);   // 지금 보스 빛 색으로
     }
 
     public void Hide()

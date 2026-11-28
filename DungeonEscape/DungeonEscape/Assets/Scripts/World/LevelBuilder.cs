@@ -20,7 +20,7 @@ public class LevelBuilder : MonoBehaviour
     public GameObject wall;       // wall
     public GameObject wallDoor;   // wall_door
     public GameObject pillar;     // pillar
-    public GameObject torch;      // Prefabs/Torch (1단계에서 만든 횃불 프리팹)
+    public GameObject torch;      // Prefabs/Torch (횃불 프리팹)
 
     [Header("보이는 천장 색")]
     public Material ceilingMaterial;   // M_Ceiling
@@ -165,7 +165,7 @@ public class LevelBuilder : MonoBehaviour
         Box("Col_" + name + "_Top", new Vector3( 0f,     5.6f, z), new Vector3(2.5f,   4.8f, 2f));
     }
 
-    // ── 출구 뒤 막다른 복도 (16단계에서 여기 들어오면 "탈출 성공!") ──
+    // ── 출구 뒤 막다른 복도 (여기 들어오면 EscapeTrigger가 "탈출 성공!") ──
     void BuildExitCorridor()
     {
         BeginGroup("ExitCorridor");

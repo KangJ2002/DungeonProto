@@ -1,10 +1,10 @@
 using UnityEngine;
 
-// 카메라가 머리에 너무 가까워지면 플레이어를 반투명하게 만든다. (5단계 버전)
+// 카메라가 머리에 너무 가까워지면 플레이어를 반투명하게 만든다.
 public class PlayerFader : MonoBehaviour
 {
-    [Header("데이터")]                                     // ★
-    public CameraData cameraData;      // ★ 반투명 거리를 여기서 읽음
+    [Header("데이터")]
+    public CameraData cameraData;      // 반투명 거리를 여기서 읽음
 
     [Header("연결")]
     public Transform cameraTarget;     // 머리 위치
@@ -27,7 +27,7 @@ public class PlayerFader : MonoBehaviour
     void LateUpdate()
     {
         float distance = Vector3.Distance(cam.position, cameraTarget.position);
-        bool shouldFade = distance < cameraData.fadeDistance;             // ★
+        bool shouldFade = distance < cameraData.fadeDistance;
 
         if (shouldFade == isFaded) return;
         isFaded = shouldFade;

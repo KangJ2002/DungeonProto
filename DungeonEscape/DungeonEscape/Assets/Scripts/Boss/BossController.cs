@@ -7,7 +7,7 @@ using Unity.Cinemachine;
 public enum BossState { Sleep, Wake, Chase, Telegraph, Attack, Weak, Summon, Roar, Dead }
 public enum BossPattern { None, Blast, Fan }
 
-// 보스: 감옥의 파수꾼 (19단계: 모델 + 애니메이션 + 래그돌)
+// 보스: 감옥의 파수꾼
 // 판단(상태머신)은 코드가 하고, Animator는 보여 주기만 한다.
 // 상태가 바뀔 때 PlayAnim("상태 이름")으로 애니메이션을 바꾼다.
 [RequireComponent(typeof(NavMeshAgent))]
@@ -20,8 +20,8 @@ public class BossController : MonoBehaviour, IDamageable
 
     [Header("연결")]
     public Transform model;                       // Skeleton_Warrior
-    public Animator animator;                     // ★ 19: 모델의 Animator
-    public RagdollController ragdoll;             // ★ 19
+    public Animator animator;                     // 모델의 Animator
+    public RagdollController ragdoll;
     public BossGlow glow;
     public BossShield shield;
     public CinemachineImpulseSource roarImpulse;
@@ -63,11 +63,11 @@ public class BossController : MonoBehaviour, IDamageable
     readonly List<FlyingEnemy> summons = new List<FlyingEnemy>();
     float shieldBlastTimer;
     float castTimer = 99f;
-    bool shieldBlastAnim;          // ★ 19: 보호막 중 장판 동작을 하는 중인지
+    bool shieldBlastAnim;          // 보호막 중 장판 동작을 하는 중인지
 
-    bool corpseGone;               // ★ 19: 시체가 사라졌는지
+    bool corpseGone;               // 시체가 사라졌는지
 
-    // 번쩍임 (★ 19: 색 + Emission, 빛나는 눈·핵은 제외)
+    // 번쩍임 (색 + Emission, 빛나는 눈·핵은 제외)
     Renderer[] renderers;
     Color[] originalColors;
     Color[] originalEmissions;
@@ -93,7 +93,7 @@ public class BossController : MonoBehaviour, IDamageable
 
         health = data.maxHealth;
 
-        // ★ 19: 번쩍일 부품 = 모델의 그림 중 빛나는 구(눈·핵)를 뺀 것
+        // 번쩍일 부품 = 모델의 그림 중 빛나는 구(눈·핵)를 뺀 것
         List<Renderer> list = new List<Renderer>();
         foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
             if (System.Array.IndexOf(glow.glowRenderers, r) < 0) list.Add(r);
@@ -112,7 +112,7 @@ public class BossController : MonoBehaviour, IDamageable
     void Start()
     {
         SetState(BossState.Sleep);
-        PlayAnim("Sleep");                    // ★ 19: 바닥에 무너진 자세
+        PlayAnim("Sleep");                    // 바닥에 무너진 자세
         glow.Set(data.glowNormal, 0.15f);
     }
 
@@ -148,7 +148,7 @@ public class BossController : MonoBehaviour, IDamageable
         }
     }
 
-    // ★ 19: 애니메이션 바꾸기 — Animator 안의 상태 이름으로 0.15초 동안 부드럽게 넘어감
+    // 애니메이션 바꾸기 — Animator 안의 상태 이름으로 0.15초 동안 부드럽게 넘어감
     void PlayAnim(string animState)
     {
         animator.CrossFadeInFixedTime(animState, 0.15f);
@@ -158,7 +158,7 @@ public class BossController : MonoBehaviour, IDamageable
     {
         if (state != BossState.Sleep) return;
         SetState(BossState.Wake);
-        PlayAnim("Wake");                     // ★ 19: 바닥에서 일어나기
+        PlayAnim("Wake");                     // 바닥에서 일어나기
     }
 
     void UpdateWake()
@@ -196,7 +196,7 @@ public class BossController : MonoBehaviour, IDamageable
 
         attackCooldown = cooldown;
         SetState(BossState.Chase);
-        PlayAnim("Locomotion");               // ★ 19: 대기 ↔ 걷기 (Speed 값으로 섞임)
+        PlayAnim("Locomotion");               // 대기 ↔ 걷기 (Speed 값으로 섞임)
     }
 
     // ── 추격 ──
@@ -207,7 +207,7 @@ public class BossController : MonoBehaviour, IDamageable
         FacePlayer();
         glow.Set(GlowColor, 1f);
 
-        // ★ 19: 실제 걷는 빠르기(0 ~ 1)를 Animator에 → 멈추면 대기, 걸으면 걷기
+        // 실제 걷는 빠르기(0 ~ 1)를 Animator에 → 멈추면 대기, 걸으면 걷기
         animator.SetFloat("Speed", agent.velocity.magnitude / data.moveSpeed, 0.1f, Time.deltaTime);
 
         attackCooldown = Mathf.Max(0f, attackCooldown - Time.deltaTime);
@@ -232,12 +232,12 @@ public class BossController : MonoBehaviour, IDamageable
         {
             blastWarn = CastFloorBlast();
             SetState(BossState.Attack);
-            PlayAnim("Blast");                // ★ 19: 팔을 들어 올리는 동작
+            PlayAnim("Blast");                // 팔을 들어 올리는 동작
         }
         else
         {
             SetState(BossState.Telegraph);
-            PlayAnim("Telegraph");            // ★ 19: 주문 외우기 (탄막 예고)
+            PlayAnim("Telegraph");            // 주문 외우기 (탄막 예고)
         }
     }
 
@@ -252,7 +252,7 @@ public class BossController : MonoBehaviour, IDamageable
         if (k >= 1f)
         {
             SetState(BossState.Attack);
-            PlayAnim("Shoot");                // ★ 19: 앞으로 내미는 발사 동작
+            PlayAnim("Shoot");                // 앞으로 내미는 발사 동작
             secondFanFired = false;
             FireFan(false);
         }
@@ -275,7 +275,7 @@ public class BossController : MonoBehaviour, IDamageable
         if (twice && !secondFanFired && timer >= data.fanRepeatDelay)
         {
             secondFanFired = true;
-            animator.Play("Shoot", 0, 0f);    // ★ 19: 발사 동작을 처음부터 한 번 더
+            animator.Play("Shoot", 0, 0f);    // 발사 동작을 처음부터 한 번 더
             FireFan(true);
         }
         float lastShot = twice ? data.fanRepeatDelay : 0f;
@@ -286,7 +286,7 @@ public class BossController : MonoBehaviour, IDamageable
     void StartWeak()
     {
         SetState(BossState.Weak);
-        PlayAnim("Weak");                     // ★ 19: 축 처져 숨 고르는 자세
+        PlayAnim("Weak");                     // 축 처져 숨 고르는 자세
     }
 
     void UpdateWeak()
@@ -319,7 +319,7 @@ public class BossController : MonoBehaviour, IDamageable
         shieldBlastAnim = false;
         SetState(BossState.Summon);
         animator.SetFloat("Speed", 0f);       // 소환 동작이 끝나면 대기 자세로
-        PlayAnim("Summon");                   // ★ 19: 소환 동작 (끝나면 Animator가 Locomotion으로)
+        PlayAnim("Summon");                   // 소환 동작 (끝나면 Animator가 Locomotion으로)
     }
 
     void UpdateSummon()
@@ -335,11 +335,11 @@ public class BossController : MonoBehaviour, IDamageable
             blastWarn = CastFloorBlast();
             castTimer = 0f;
             shieldBlastTimer = blastWarn + AttackInterval * data.shieldBlastIntervalMult;
-            PlayAnim("Blast");                // ★ 19
+            PlayAnim("Blast");
             shieldBlastAnim = true;
         }
 
-        // ★ 19: 장판이 터지고 조금 지나면 대기 자세로
+        // 장판이 터지고 조금 지나면 대기 자세로
         if (shieldBlastAnim && castTimer >= blastWarn + 0.3f)
         {
             shieldBlastAnim = false;
@@ -366,7 +366,7 @@ public class BossController : MonoBehaviour, IDamageable
         phase = 2;
         if (roarImpulse != null) roarImpulse.GenerateImpulse();
         SetState(BossState.Roar);
-        PlayAnim("Roar");                     // ★ 19
+        PlayAnim("Roar");
     }
 
     void UpdateRoar()
@@ -467,7 +467,7 @@ public class BossController : MonoBehaviour, IDamageable
         health = Mathf.Max(0, hp);
         StartFlash();
 
-        if (health <= 0) { Die(info); return; }      // ★ 19: 맞은 정보를 넘김 (래그돌 방향)
+        if (health <= 0) { Die(info); return; }      // 맞은 정보를 넘김 (래그돌 방향)
 
         if (ev != BossEvent.None && health <= hpLine && state != BossState.Roar)
             StartEvent(ev);
@@ -488,7 +488,7 @@ public class BossController : MonoBehaviour, IDamageable
         return false;
     }
 
-    // ★ 19: 죽음 = 래그돌
+    // 죽음 = 래그돌
     void Die(DamageInfo info)
     {
         SetState(BossState.Dead);
@@ -506,7 +506,7 @@ public class BossController : MonoBehaviour, IDamageable
         GameManager.Instance.OnBossDefeated();
     }
 
-    // ★ 19: 1초 동안 빛이 꺼지고, 4초 뒤 뼛가루와 함께 사라짐
+    // 1초 동안 빛이 꺼지고, 4초 뒤 뼛가루와 함께 사라짐
     void UpdateDead()
     {
         timer += Time.deltaTime;
@@ -535,7 +535,7 @@ public class BossController : MonoBehaviour, IDamageable
         playerCC.Move(d / dist * (minDist - dist));
     }
 
-    // ★ 19: 번쩍임 = 색 + Emission을 잠깐 흰색으로
+    // 번쩍임 = 색 + Emission을 잠깐 흰색으로
     void StartFlash()
     {
         flashTimer = FlashTime;

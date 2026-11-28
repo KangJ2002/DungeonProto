@@ -50,7 +50,7 @@ public class FlyingEnemy : EnemyBase
         lightIntensity = glowLight.intensity;
     }
 
-    // ★ 16: 보스가 풀에서 꺼낸 직후 부름 — 새것처럼 되돌리고, 보스방 범위로 바꾸고, 바로 추격
+    // 보스가 풀에서 꺼낸 직후 부름 — 새것처럼 되돌리고, 보스방 범위로 바꾸고, 바로 추격
     public void ResetForSummon(Vector3 center, Vector2 halfSize, float ceilingY)
     {
         summoned = true;
@@ -204,7 +204,7 @@ public class FlyingEnemy : EnemyBase
 
         if (deadTimer >= 1f)
         {
-            if (summoned) GetComponent<PooledObject>().Release();   // ★ 16: 보스가 부른 것은 풀로
+            if (summoned) GetComponent<PooledObject>().Release();   // 보스가 부른 것은 풀로
             else Destroy(gameObject);                                // 방 1 몬스터는 지움
         }
     }

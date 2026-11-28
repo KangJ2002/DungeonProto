@@ -21,7 +21,7 @@ public class PooledEffect : MonoBehaviour
         ps.Play();
     }
 
-    // ★ 21: 같은 효과를 코드로 색만 바꿔서 쓰기 (스킬 38)
+    // 같은 효과를 코드로 색만 바꿔서 쓰기 (스킬 38)
     // 꺼낸 직후 같은 프레임에 부르면, 이번에 튀는 알갱이부터 이 색이 된다.
     public void SetColor(Color c)
     {

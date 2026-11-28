@@ -5,7 +5,7 @@ using Unity.Cinemachine;
 // 플레이어 체력
 // - 맞으면 체력이 줄고, "맞았다" 소식(Damaged)을 알린다 → HUD가 화면을 빨갛게 함
 // - 카메라 흔들림(Cinemachine Impulse)을 일으킨다
-// - 죽음 처리(게임 오버 화면)는 12단계에서 추가
+// - 죽은 뒤 처리(쓰러짐·게임 오버)는 PlayerAnimator·GameManager가 IsDead를 보고 한다
 public class PlayerHealth : MonoBehaviour, IDamageable
 {
     [Header("데이터")]
@@ -37,7 +37,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             impulseSource.GenerateImpulse();          // 카메라 흔들기
 
         if (IsDead)
-            Debug.Log("플레이어 사망! (게임 오버 화면은 12단계에서 만든다)");
+            Debug.Log("플레이어 사망!");
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

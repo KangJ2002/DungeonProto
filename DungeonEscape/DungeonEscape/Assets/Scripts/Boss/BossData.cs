@@ -54,7 +54,7 @@ public class BossData : ScriptableObject
     public float weakTime = 3f;
     public int weakDamageMult = 2;
 
-    [Header("죽음 (★ 19: 래그돌)")]
+    [Header("죽음 (래그돌)")]
     public float ragdollForce = 30f;     // 맞은 방향으로 미는 힘
     public float corpseTime = 4f;        // 무너진 뒤 사라질 때까지
 

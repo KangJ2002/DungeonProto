@@ -18,7 +18,7 @@ public class GroundEnemyData : ScriptableObject
     public float attackInterval = 2f;
     public float losReactionTime = 0.5f;
 
-    [Header("죽음 (★ 18: 래그돌)")]
+    [Header("죽음 (래그돌)")]
     public float ragdollForce = 8f;     // 맞은 방향으로 미는 힘
     public float corpseTime = 3f;       // 쓰러진 뒤 사라질 때까지
 }

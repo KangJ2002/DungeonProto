@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 플레이어 이동 (5단계 버전: 숫자는 PlayerData 파일에서 읽음)
+// 플레이어 이동 (숫자는 PlayerData 파일에서 읽음)
 // - WASD: 바라보는 방향 기준으로 걷기
 // - 스페이스: 점프 (땅에 있을 때만)
 // - Shift: 순간이동 (벽 앞에서 멈춤, 공중에서도 가능)
@@ -8,8 +8,8 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerLook))]
 public class PlayerController : MonoBehaviour
 {
-    [Header("데이터")]                                     // ★
-    public PlayerData data;                 // ★ 숫자가 들어 있는 파일 (Assets/Data/PlayerData)
+    [Header("데이터")]
+    public PlayerData data;                 // 숫자가 들어 있는 파일 (Assets/Data/PlayerData)
 
     [Header("연결")]
     public LayerMask environmentMask;       // 막히는 것 = 벽·기둥 (Environment 레이어)
@@ -30,7 +30,7 @@ public class PlayerController : MonoBehaviour
         actions = new InputSystem_Actions();
         look = GetComponent<PlayerLook>();
 
-        if (data == null)                                  // ★ 칸을 비웠을 때 알아보기 쉽게
+        if (data == null)                                  // 칸을 비웠을 때 알아보기 쉽게
             Debug.LogError("PlayerController: Data 칸에 PlayerData를 넣어 주세요.");
     }
 
@@ -57,15 +57,15 @@ public class PlayerController : MonoBehaviour
             Teleport(dir);
         }
 
-        move *= data.moveSpeed;                            // ★
+        move *= data.moveSpeed;
         HorizontalVelocity = move;
 
         // 4) 점프와 중력
         if (controller.isGrounded && velocityY < 0f)
             velocityY = -2f;
         if (controller.isGrounded && actions.Player.Jump.WasPressedThisFrame())
-            velocityY = Mathf.Sqrt(2f * data.gravity * data.jumpHeight);   // ★
-        velocityY -= data.gravity * Time.deltaTime;                         // ★
+            velocityY = Mathf.Sqrt(2f * data.gravity * data.jumpHeight);
+        velocityY -= data.gravity * Time.deltaTime;
 
         // 5) 실제로 움직이기
         controller.Move((move + Vector3.up * velocityY) * Time.deltaTime);
@@ -86,7 +86,7 @@ public class PlayerController : MonoBehaviour
         Vector3 bottom = start + Vector3.up * radius;
         Vector3 top    = start + Vector3.up * (height - radius);
 
-        float distance = data.teleportDistance;                            // ★
+        float distance = data.teleportDistance;
         if (Physics.CapsuleCast(bottom, top, radius - 0.02f, dir,
                                 out RaycastHit hit, distance, environmentMask))
         {
@@ -97,7 +97,7 @@ public class PlayerController : MonoBehaviour
         transform.position = start + dir * distance;
         controller.enabled = true;
 
-        teleportTimer = data.teleportCooldown;                             // ★
+        teleportTimer = data.teleportCooldown;
 
         SpawnFlash(start);
         SpawnFlash(transform.position);
@@ -105,7 +105,7 @@ public class PlayerController : MonoBehaviour
 
     void SpawnFlash(Vector3 feetPosition)
     {
-        // ★ 새로 만들지 않고 풀에서 꺼냄 (가슴 높이)
+        // 새로 만들지 않고 풀에서 꺼냄 (가슴 높이)
         PoolManager.Instance.teleportFlash.Get(feetPosition + Vector3.up * 0.9f, Quaternion.identity);
     }
 }

@@ -20,10 +20,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     // 맞으면 하얗게 번쩍
     Renderer[] renderers;
     Color[] originalColors;
-    Color[] originalEmissions;               // ★ 18: 원래 스스로 빛나는 색
+    Color[] originalEmissions;               // 원래 스스로 빛나는 색
     float flashTimer;
     const float FlashTime = 0.1f;
-    static readonly Color FlashEmission = new Color(0.6f, 0.6f, 0.6f);   // ★ 18: 번쩍일 때 빛 세기
+    static readonly Color FlashEmission = new Color(0.6f, 0.6f, 0.6f);   // 번쩍일 때 빛 세기
 
     protected virtual void Awake()
     {
@@ -64,7 +64,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     protected abstract void UpdateDead();
     protected abstract void OnDeath(DamageInfo info);
 
-    // ★ 18: 맞았지만 살아 있을 때 (물려받는 스크립트가 필요하면 내용을 채움. 예: 움찔 애니)
+    // 맞았지만 살아 있을 때 (물려받는 스크립트가 필요하면 내용을 채움. 예: 움찔 애니)
     protected virtual void OnHit(DamageInfo info) { }
 
     public void TakeDamage(DamageInfo info)
@@ -81,7 +81,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             return;
         }
 
-        OnHit(info);                                  // ★ 18
+        OnHit(info);
 
         if (state == EnemyState.Idle)
             state = EnemyState.Chase;
@@ -107,7 +107,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         foreach (Renderer r in renderers)
         {
             r.material.color = Color.white;
-            if (r.material.HasProperty("_EmissionColor"))           // ★ 18
+            if (r.material.HasProperty("_EmissionColor"))
             {
                 r.material.EnableKeyword("_EMISSION");
                 r.material.SetColor("_EmissionColor", FlashEmission);
@@ -124,7 +124,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         for (int i = 0; i < renderers.Length; i++)
         {
             renderers[i].material.color = originalColors[i];
-            if (renderers[i].material.HasProperty("_EmissionColor"))   // ★ 18
+            if (renderers[i].material.HasProperty("_EmissionColor"))
                 renderers[i].material.SetColor("_EmissionColor", originalEmissions[i]);
         }
     }

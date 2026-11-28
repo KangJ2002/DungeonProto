@@ -6,7 +6,7 @@ using UnityEngine;
 public class BossRoomTrigger : MonoBehaviour
 {
     public GateDoor entranceDoor;
-    public BossController boss;       // ★ 14
+    public BossController boss;
 
     bool triggered;   // 한 번만
 
@@ -17,6 +17,6 @@ public class BossRoomTrigger : MonoBehaviour
 
         entranceDoor.Close();
         GameManager.Instance.EnterBossRoom();
-        boss.Wake();                  // ★ 14
+        boss.Wake();
     }
 }
