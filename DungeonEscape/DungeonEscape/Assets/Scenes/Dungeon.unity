@@ -48946,6 +48946,40 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8f586e3727ac7924c9ed654e0322df39, type: 3}
   m_PrefabInstance: {fileID: 1357418870}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1357655770 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1524220307607172947, guid: af523a3f9774b7a4fb44afe27feda151, type: 3}
+  m_PrefabInstance: {fileID: 1921119233}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1357655772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1357655770}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1001 &1358976810
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -69643,7 +69677,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1524220307607172947, guid: af523a3f9774b7a4fb44afe27feda151, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1357655772}
   m_SourcePrefab: {fileID: 100100000, guid: af523a3f9774b7a4fb44afe27feda151, type: 3}
 --- !u!1 &1921119234 stripped
 GameObject:
@@ -75227,7 +75264,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineThirdPersonFollow
   Damping: {x: 0.1, y: 0.1, z: 0.1}
-  ShoulderOffset: {x: 0.6, y: 0, z: 0}
+  ShoulderOffset: {x: 1, y: 0.3, z: 0}
   VerticalArmLength: 0
   CameraSide: 1
   CameraDistance: 3.5
