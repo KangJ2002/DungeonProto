@@ -33,6 +33,10 @@ public class GameManager : MonoBehaviour
     // static = 씬을 다시 불러와도 값이 남음 → "다시 불러온 뒤 어느 방에서 시작할지" 전달용
     static int startRoom = 1;
 
+    // 플레이 기록 (에디터에서만, Logs/Editor.log에 [기록]으로 남김 → 밸런스 조정용)
+    static float runStartTime = -1f;  // 방 1부터 시작한 시각 (실제 시간)
+    static int deathCount;
+
     float endTime;                    // 게임 오버·탈출 화면이 뜬 시각
     float deathTime = -1f;            // 죽은 시각 (-1 = 아직 안 죽음)
 
@@ -47,6 +51,12 @@ public class GameManager : MonoBehaviour
     {
         int start = startRoom;
         startRoom = 1;                       // 다음 기본값은 언제나 방 1
+        if (start <= 1 || runStartTime < 0f)
+        {
+            runStartTime = Time.realtimeSinceStartup;   // 처음부터 시작하면 기록도 처음부터
+            deathCount = 0;
+        }
+        Record($"시작 (방 {start})");
 
         // 시작 방보다 앞의 방은 "이미 깸"
         foreach (RoomManager r in RoomManager.All)
@@ -113,12 +123,14 @@ public class GameManager : MonoBehaviour
     public void EnterRoom(int number)
     {
         CurrentRoom = number;
+        Record($"방 {number} 입장 (체력 {playerHealth.Current})");
     }
 
     // BossRoomTrigger가 부름
     public void EnterBossRoom()
     {
         CurrentRoom = 4;
+        Record($"보스방 입장 (체력 {playerHealth.Current})");
     }
 
     // BossController가 죽을 때 부름
@@ -132,11 +144,14 @@ public class GameManager : MonoBehaviour
     {
         if (State != GameState.Playing) return;
         State = GameState.Escaped;
+        Record($"탈출 성공! 총 죽은 횟수 {deathCount}");
         EndGame();
     }
 
     public void GameOver()
     {
+        deathCount++;
+        Record($"죽음 (방 {CurrentRoom}, {deathCount}번째)");
         State = GameState.GameOver;
         EndGame();
     }
@@ -154,6 +169,15 @@ public class GameManager : MonoBehaviour
     {
         playerController.enabled = on;
         playerAttack.enabled = on;
+    }
+
+    // 에디터에서만: "[기록] 03:25 방 2 입장" 처럼 처음부터 지난 시간과 함께 로그에 남김
+    void Record(string what)
+    {
+#if UNITY_EDITOR
+        float t = Time.realtimeSinceStartup - runStartTime;
+        Debug.Log($"[기록] {(int)(t / 60):00}:{(int)(t % 60):00} {what}");
+#endif
     }
 
     // 그 방 입구부터 다시 (씬을 다시 불러오면 체력·몬스터·문이 모두 처음 상태)
