@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ee78150a097ee054ca19dd908dd35ac3, type: 3}
   m_Name: FlyingEnemyData
   m_EditorClassIdentifier: Assembly-CSharp::FlyingEnemyData
-  maxHealth: 30
+  maxHealth: 45
   radius: 0.4
   detectRange: 15
   orbitRadius: 8

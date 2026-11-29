@@ -15,6 +15,6 @@ MonoBehaviour:
   speed: 20
   damage: 25
   range: 50
-  cooldown: 0.4
+  cooldown: 0.55
   fireDelay: 0.12
   reserveWindow: 0.15

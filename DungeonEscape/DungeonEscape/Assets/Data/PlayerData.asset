@@ -16,4 +16,4 @@ MonoBehaviour:
   jumpHeight: 1.5
   gravity: 25
   teleportDistance: 5
-  teleportCooldown: 3
+  teleportCooldown: 4

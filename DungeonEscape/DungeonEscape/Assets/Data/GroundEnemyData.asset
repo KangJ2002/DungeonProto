@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7e82208701f64943ae85792d6312bfb, type: 3}
   m_Name: GroundEnemyData
   m_EditorClassIdentifier: Assembly-CSharp::GroundEnemyData
-  maxHealth: 60
+  maxHealth: 90
   moveSpeed: 3
   strafeSpeedRatio: 0.5
   detectRange: 15

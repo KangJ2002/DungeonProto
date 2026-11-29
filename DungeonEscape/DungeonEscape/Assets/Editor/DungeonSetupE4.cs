@@ -14,6 +14,16 @@ public static class DungeonSetupE4
     [MenuItem("Dungeon/E4 바닥 가시")]
     static void Run()
     {
+        PlaceSpikes();
+        var scene = EditorSceneManager.GetActiveScene();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("E4 완료: 방 2에 바닥 가시를 놓고 씬을 저장했습니다.");
+    }
+
+    // 방 2의 구역 1·2 가운데에 2×2 칸씩 (대각선끼리 같은 무리, 두 무리가 번갈아)
+    public static void PlaceSpikes()
+    {
         var data = AssetDatabase.LoadAssetAtPath<SpikeTrapData>(DataPath);
         if (data == null)
         {
@@ -22,32 +32,30 @@ public static class DungeonSetupE4
         }
         GameObject prefab = MakePrefab(data);
 
-        // 방 2 가운데 4칸 (바닥 타일 가운데 좌표), 대각선끼리 같은 무리
         var r = LevelBuilder.Room2;
-        var spots = new (Vector3 pos, float offset)[]
-        {
-            (new Vector3(-2.5f, 0f, r.CenterZ + 2.5f), 0f),
-            (new Vector3( 2.5f, 0f, r.CenterZ - 2.5f), 0f),
-            (new Vector3( 2.5f, 0f, r.CenterZ + 2.5f), 0.5f),
-            (new Vector3(-2.5f, 0f, r.CenterZ - 2.5f), 0.5f),
-        };
-
         var scene = EditorSceneManager.GetActiveScene();
         GameObject old = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Traps_Room2");
         if (old != null) Object.DestroyImmediate(old);
         var parent = new GameObject("Traps_Room2");
         int i = 0;
-        foreach (var s in spots)
+        foreach (int zone in new[] { 1, 2 })
         {
-            var t = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent.transform);
-            t.name = "SpikeTrap_" + (++i);
-            t.transform.position = s.pos;
-            t.GetComponent<SpikeTrap>().phase = s.offset;
+            float cz = LevelBuilder.ZoneZ(r, zone);
+            var spots = new (Vector3 pos, float phase)[]
+            {
+                (new Vector3(-2.5f, 0f, cz + 2.5f), 0f),
+                (new Vector3( 2.5f, 0f, cz - 2.5f), 0f),
+                (new Vector3( 2.5f, 0f, cz + 2.5f), 0.5f),
+                (new Vector3(-2.5f, 0f, cz - 2.5f), 0.5f),
+            };
+            foreach (var s in spots)
+            {
+                var t = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent.transform);
+                t.name = "SpikeTrap_" + (++i);
+                t.transform.position = s.pos;
+                t.GetComponent<SpikeTrap>().phase = s.phase;
+            }
         }
-
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-        Debug.Log("E4 완료: 방 2에 바닥 가시 4칸을 놓고 씬을 저장했습니다.");
     }
 
     static GameObject MakePrefab(SpikeTrapData data)

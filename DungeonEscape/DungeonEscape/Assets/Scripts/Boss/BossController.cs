@@ -25,6 +25,7 @@ public class BossController : MonoBehaviour, IDamageable
     public BossGlow glow;
     public BossShield shield;
     public CinemachineImpulseSource roarImpulse;
+    public GameObject meleeSummonPrefab;          // 함께 소환하는 빠른 해골 (MeleeEnemy 프리팹)
 
     [Header("약점")]
     public LayerMask weakPointMask;
@@ -61,6 +62,7 @@ public class BossController : MonoBehaviour, IDamageable
     bool secondFanFired;
 
     readonly List<FlyingEnemy> summons = new List<FlyingEnemy>();
+    readonly List<EnemyBase> meleeSummons = new List<EnemyBase>();   // 함께 소환한 빠른 해골
     float shieldBlastTimer;
     float castTimer = 99f;
     bool shieldBlastAnim;          // 보호막 중 장판 동작을 하는 중인지
@@ -313,6 +315,20 @@ public class BossController : MonoBehaviour, IDamageable
             summons.Add(w);
         }
 
+        // 빠른 해골도 보스 둘레 바닥에 (도깨비불 사이 각도), 길찾기 바닥 위로 맞춰서
+        meleeSummons.Clear();
+        int melee = meleeSummonPrefab == null ? 0 : (phase == 2 ? data.summonMelee2 : data.summonMelee);
+        for (int i = 0; i < melee; i++)
+        {
+            float a = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, melee) + 0.6f;
+            Vector3 p = transform.position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (data.summonDistance + 1f);
+            if (!NavMesh.SamplePosition(p, out NavMeshHit hit, 3f, NavMesh.AllAreas)) continue;
+            GameObject m = Instantiate(meleeSummonPrefab, hit.position, Quaternion.LookRotation(player.position - hit.position));
+            EnemyBase e = m.GetComponent<EnemyBase>();
+            e.Alert();                                     // 처음부터 플레이어를 쫓음
+            meleeSummons.Add(e);
+        }
+
         shield.Show();
         shieldBlastTimer = AttackInterval * data.shieldBlastIntervalMult;
         castTimer = 99f;
@@ -357,6 +373,8 @@ public class BossController : MonoBehaviour, IDamageable
     {
         foreach (FlyingEnemy w in summons)
             if (w.IsAlive) return false;
+        foreach (EnemyBase e in meleeSummons)
+            if (e != null && e.IsAlive) return false;
         return true;
     }
 
@@ -499,6 +517,8 @@ public class BossController : MonoBehaviour, IDamageable
 
         foreach (FlyingEnemy w in summons)
             if (w.IsAlive) w.TakeDamage(new DamageInfo { amount = 9999, point = w.transform.position });
+        foreach (EnemyBase e in meleeSummons)
+            if (e != null && e.IsAlive) e.TakeDamage(new DamageInfo { amount = 9999, point = e.transform.position, direction = Vector3.up });
 
         // 애니메이션·길찾기·몸통 판정 끄고, 뼈 물리 켜고, 맞은 방향으로 밀기
         ragdoll.Activate(info.point, info.direction, data.ragdollForce);

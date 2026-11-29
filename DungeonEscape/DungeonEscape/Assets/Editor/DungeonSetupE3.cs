@@ -27,16 +27,12 @@ public static class DungeonSetupE3
         GameObject prefab = MakeMeleePrefab(PrefabPath, "Skeleton_Minion", "Skeleton_Blade", null, ctrl, data,
                                             typeof(MeleeEnemy));
 
-        // 배치 (방 2: 3마리, 방 3: 2마리)
-        Place(prefab, "Enemies_Room2", "FastSkeleton", new[] {
-            new Vector3(-6f, 0f, -36f), new Vector3(6f, 0f, -36f), new Vector3(0f, 0f, -50f) });
-        Place(prefab, "Enemies_Room3", "FastSkeleton", new[] {
-            new Vector3(-4f, 0f, -82f), new Vector3(4f, 0f, -82f) });
+        // 배치는 E7(방 늘리기·몬스터 재배치)에서 구역별로 함
 
         var scene = EditorSceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        Debug.Log("E3 완료: 빠른 해골 프리팹을 만들고 방 2에 3마리, 방 3에 2마리를 놓고 씬을 저장했습니다.");
+        Debug.Log("E3 완료: 빠른 해골 프리팹을 만들었습니다. (배치는 E7)");
     }
 
     // ── 1) 가져오기 설정 ──

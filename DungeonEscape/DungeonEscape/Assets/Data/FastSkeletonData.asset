@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53f215b39064de54693edf1e04949c8d, type: 3}
   m_Name: FastSkeletonData
   m_EditorClassIdentifier: Assembly-CSharp::MeleeEnemyData
-  maxHealth: 60
+  maxHealth: 90
   moveSpeed: 4.5
   turnSpeed: 540
   detectRange: 15
@@ -21,7 +21,7 @@ MonoBehaviour:
   windup: 0.5
   afterStrike: 0.4
   restTime: 1
-  damage: 15
+  damage: 20
   clipImpactTime: 0.62
   ragdollForce: 8
   corpseTime: 3

@@ -6,7 +6,7 @@ public class BossData : ScriptableObject
 {
     [Header("기본")]
     public string bossName = "감옥의 파수꾼";
-    public int maxHealth = 600;
+    public int maxHealth = 1000;
     public float moveSpeed = 2f;
     public float bodyRadius = 1.2f;
     public float stopDistance = 2f;
@@ -25,8 +25,10 @@ public class BossData : ScriptableObject
     public float summonRatio2 = 0.35f;
 
     [Header("소환 · 보호막")]
-    public int summonCount = 2;
-    public int summonCount2 = 3;
+    public int summonCount = 3;
+    public int summonCount2 = 4;
+    public int summonMelee = 1;          // 75% 때 함께 소환하는 빠른 해골 수
+    public int summonMelee2 = 2;         // 35% 때 (2페이즈)
     public float summonDistance = 3f;
     public float summonHeight = 4f;
     public float shieldBlastIntervalMult = 2f;

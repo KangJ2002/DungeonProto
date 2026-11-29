@@ -92,6 +92,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             state = EnemyState.Chase;
     }
 
+    // 바로 플레이어를 쫓게 함 (보스가 소환했을 때)
+    public void Alert()
+    {
+        if (state == EnemyState.Idle) state = EnemyState.Chase;
+    }
+
     protected float DistanceToPlayer()
     {
         Vector3 d = player.position - transform.position;

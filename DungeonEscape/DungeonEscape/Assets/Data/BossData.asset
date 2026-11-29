@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BossData
   m_EditorClassIdentifier: Assembly-CSharp::BossData
   bossName: "\uAC10\uC625\uC758 \uD30C\uC218\uAFBC"
-  maxHealth: 600
+  maxHealth: 1000
   moveSpeed: 2
   bodyRadius: 1.2
   stopDistance: 2

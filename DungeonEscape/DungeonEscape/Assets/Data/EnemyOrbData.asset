@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: EnemyOrbData
   m_EditorClassIdentifier: Assembly-CSharp::EnemyOrbData
   speed: 10
-  damage: 10
+  damage: 13
   range: 40

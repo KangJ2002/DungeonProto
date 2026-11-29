@@ -13,7 +13,7 @@ public static class DungeonSetupE2
     const string PotionPrefabPath = "Assets/Prefabs/HealthPotion.prefab";
 
     [MenuItem("Dungeon/E2 방 관리·체크포인트·물약")]
-    static void Run()
+    public static void Run()
     {
         var scene = EditorSceneManager.GetActiveScene();
         GameObject potionPrefab = MakePotionPrefab();
@@ -27,7 +27,11 @@ public static class DungeonSetupE2
         enemies1.name = "Enemies_Room1";
         GameObject key1 = Root("Key");
         GameObject door1 = Root("Door");
-        GameObject potion1 = Recreate("Potion_Room1", potionPrefab, new Vector3(2f, 0.6f, -12.5f));
+        // 방 1 열쇠·출구 문·물약을 방 1 아래쪽 끝으로 (방 길이가 바뀌어도 맞게)
+        float z1 = LevelBuilder.Room1.ZBottom;
+        key1.transform.position = new Vector3(0f, 1f, z1 + 2.5f);
+        door1.transform.position = new Vector3(0f, 0f, z1 - 0.94f);
+        GameObject potion1 = Recreate("Potion_Room1", potionPrefab, new Vector3(2f, 0.6f, z1 + 2.5f));
         RoomManager room1 = Setup(rm1, 1, enemies1.transform, key1, potion1, null, null);
         key1.GetComponent<KeyPickup>().room = room1;
         door1.GetComponent<Door>().room = room1;
@@ -36,11 +40,9 @@ public static class DungeonSetupE2
         GameObject gateTemplate = Root("EntranceDoor");
 
         // ── 방 2, 방 3
-        BuildRoom(2, LevelBuilder.Room2, key1, door1, gateTemplate, potionPrefab,
-            new[] { new Vector3(-6f, 0f, -48f) }, null);
-        BuildRoom(3, LevelBuilder.Room3, key1, door1, gateTemplate, potionPrefab,
-            new[] { new Vector3(-6f, 0f, -96f), new Vector3(6f, 0f, -96f) },
-            new Vector3(0f, 4f, -84f));
+        // 몬스터는 E7(DungeonLayout)에서 구역별로 놓으므로 여기서는 빈 묶음만
+        BuildRoom(2, LevelBuilder.Room2, key1, door1, gateTemplate, potionPrefab, new Vector3[0], null);
+        BuildRoom(3, LevelBuilder.Room3, key1, door1, gateTemplate, potionPrefab, new Vector3[0], null);
 
         // ── 복도 C 물약 (처음부터 놓여 있음)
         Recreate("Potion_CorridorC", potionPrefab, new Vector3(0f, 0.6f, LevelBuilder.Boss.zTop + 6f));

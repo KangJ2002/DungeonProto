@@ -29,10 +29,15 @@ public class LevelBuilder : MonoBehaviour
 
     // ── 방 배치표 (spec_expansion.md) ──
     // 이름, 반폭, 위쪽 안쪽 면 Z, 길이, 천장 높이 → 가운데 Z = zTop - length/2
-    public static readonly RoomInfo Room1 = new RoomInfo("Room1", 10f, 15f, 30f, 5f);
-    public static readonly RoomInfo Room2 = new RoomInfo("Room2", 15f, -27f, 30f, 5f);
-    public static readonly RoomInfo Room3 = new RoomInfo("Room3", 15f, -69f, 40f, 8f);
-    public static readonly RoomInfo Boss  = new RoomInfo("BossRoom", 15f, -121f, 30f, 8f);
+    // (E7: 방 길이를 약 3배로. 30m씩 "구역"으로 나눠 구역마다 몬스터 한 무리)
+    public static readonly RoomInfo Room1 = new RoomInfo("Room1", 10f, 15f, 90f, 5f);
+    public static readonly RoomInfo Room2 = new RoomInfo("Room2", 15f, -87f, 90f, 5f);
+    public static readonly RoomInfo Room3 = new RoomInfo("Room3", 15f, -189f, 120f, 8f);
+    public static readonly RoomInfo Boss  = new RoomInfo("BossRoom", 15f, -321f, 30f, 8f);
+
+    public const float ZoneLen = 30f;                                   // 구역 하나의 길이
+    public static int ZoneCount(RoomInfo r) => Mathf.RoundToInt(r.length / ZoneLen);
+    public static float ZoneZ(RoomInfo r, int i) => r.zTop - ZoneLen * (i + 0.5f);   // i번째 구역 가운데 Z
     public const float ExitLength = 6f;   // 보스방 뒤 막다른 출구 복도 길이
 
     public class RoomInfo
@@ -58,25 +63,26 @@ public class LevelBuilder : MonoBehaviour
     {
         Clear();
 
-        // 방 1: 연습 방 (위쪽 벽은 막힘, 아래쪽에 문)
+        // 방 1: 연습 방 (위쪽 벽은 막힘, 아래쪽에 문). 구역마다 기둥 4개
         BuildRoom(Room1, false, true,
-            new[] { new Vector2(-4f, -6f), new Vector2(4f, -6f), new Vector2(-4f, 6f), new Vector2(4f, 6f) },
-            new[] { new Vector3(-10f, -10f, 90f), new Vector3(10f, -10f, -90f), new Vector3(-10f, 4f, 90f), new Vector3(10f, 4f, -90f) });
+            ZonePillars(Room1, z => new[] { new Vector2(-4f, z - 6f), new Vector2(4f, z - 6f), new Vector2(-4f, z + 6f), new Vector2(4f, z + 6f) }),
+            ZoneTorches(Room1));
         BuildCorridor("CorridorA", Room1.ZBottom, Room2.zTop);
 
-        // 방 2: 근접 해골 + 가시 (가시는 E4에서)
-        BuildRoom(Room2, true, true, DiagonalPillars(), SideAndDoorTorches(Room2, 0f));
+        // 방 2: 빠른 해골 + 가시. 구역마다 대각선 기둥 4개
+        BuildRoom(Room2, true, true, ZonePillars(Room2, DiagonalPillars), ZoneTorches(Room2));
         BuildCorridor("CorridorB", Room2.ZBottom, Room3.zTop);
 
-        // 방 3: 단상 + 전부 섞임 (단상·계단은 E6에서). 가운데 기둥 2개
+        // 방 3: 단상 + 전부 섞임. 구역 0·2 = 대각선 기둥, 구역 1·3 = 양쪽 단상 + 가운데 기둥 2개
         BuildRoom(Room3, true, true,
-            new[] { new Vector2(0f, -10f), new Vector2(0f, 10f) },
-            SideAndDoorTorches(Room3, 16f, -16f));
-        BuildRoom3Platforms();
+            ZonePillars(Room3, (z, i) => i % 2 == 0 ? DiagonalPillars(z) : new[] { new Vector2(0f, z - 6f), new Vector2(0f, z + 6f) }),
+            ZoneTorches(Room3, true));
+        BuildRoom3Platforms(ZoneZ(Room3, 1));
+        BuildRoom3Platforms(ZoneZ(Room3, 3));
         BuildCorridor("CorridorC", Room3.ZBottom, Boss.zTop);
 
         // 보스방
-        BuildRoom(Boss, true, true, DiagonalPillars(), SideAndDoorTorches(Boss, 0f));
+        BuildRoom(Boss, true, true, ZonePillars(Boss, DiagonalPillars), SideAndDoorTorches(Boss, 0f));
         BuildExitCorridor(Boss.ZBottom);
 
         Debug.Log("던전을 만들었습니다.");
@@ -95,10 +101,46 @@ public class LevelBuilder : MonoBehaviour
         }
     }
 
-    // 가운데에서 대각선 9m 기둥 4개 (보스방과 같은 배치)
-    static Vector2[] DiagonalPillars()
+    // 구역 가운데(z)에서 대각선 9m 기둥 4개 (보스방과 같은 배치)
+    static Vector2[] DiagonalPillars(float z)
     {
-        return new[] { new Vector2(-6.4f, -6.4f), new Vector2(6.4f, -6.4f), new Vector2(-6.4f, 6.4f), new Vector2(6.4f, 6.4f) };
+        return new[] { new Vector2(-6.4f, z - 6.4f), new Vector2(6.4f, z - 6.4f), new Vector2(-6.4f, z + 6.4f), new Vector2(6.4f, z + 6.4f) };
+    }
+
+    // 구역마다 기둥 무늬를 반복 (z = 방 가운데 기준 구역 가운데)
+    static Vector2[] ZonePillars(RoomInfo r, System.Func<float, Vector2[]> pattern)
+    {
+        return ZonePillars(r, (z, i) => pattern(z));
+    }
+    static Vector2[] ZonePillars(RoomInfo r, System.Func<float, int, Vector2[]> pattern)
+    {
+        var list = new System.Collections.Generic.List<Vector2>();
+        for (int i = 0; i < ZoneCount(r); i++)
+            list.AddRange(pattern(ZoneZ(r, i) - r.CenterZ, i));
+        return list.ToArray();
+    }
+
+    // 횃불: 구역마다 양쪽 벽에 하나씩 (왼쪽은 조금 앞, 오른쪽은 조금 뒤로 엇갈림) + 문 벽 양쪽
+    // skipPlatformZones = 방 3처럼 단상이 있는 구역(1·3)은 바닥 높이 횃불을 빼고 단상 위에 따로 닮
+    static Vector3[] ZoneTorches(RoomInfo r, bool skipPlatformZones = false)
+    {
+        var list = new System.Collections.Generic.List<Vector3>();
+        for (int i = 0; i < ZoneCount(r); i++)
+        {
+            if (skipPlatformZones && i % 2 == 1) continue;
+            float z = ZoneZ(r, i) - r.CenterZ;
+            list.Add(new Vector3(-r.halfW, z + 5f, 90f));
+            list.Add(new Vector3(r.halfW, z - 5f, -90f));
+        }
+        float top = r.length / 2f, bottom = -r.length / 2f;
+        list.Add(new Vector3(-9f, bottom, 0f));
+        list.Add(new Vector3(9f, bottom, 0f));
+        if (r != Room1)
+        {
+            list.Add(new Vector3(-9f, top, 180f));
+            list.Add(new Vector3(9f, top, 180f));
+        }
+        return list.ToArray();
     }
 
     // 횃불: 옆벽(주어진 Z 위치들) + 위·아래 문 벽 양쪽(x ±9)
@@ -174,9 +216,8 @@ public class LevelBuilder : MonoBehaviour
     // 단상: 폭 5 (x = ±10 ~ ±15), 길이 20 (방 가운데 ±10), 바닥 타일 두 겹으로 쌓음
     // 계단: 단상 양 끝에 길이 5. 보이는 건 KayKit 계단(납작하게 줄임), 걷는 판정은 매끈한 경사로
     public const float PlatformH = 2.5f, PlatformLen = 20f, StairLen = 5f;
-    void BuildRoom3Platforms()
+    void BuildRoom3Platforms(float cz)
     {
-        float cz = Room3.CenterZ;
         float zN = cz + PlatformLen / 2f, zS = cz - PlatformLen / 2f;     // 단상 앞(북)·뒤(남) 끝
         float slope = Mathf.Atan2(PlatformH, StairLen) * Mathf.Rad2Deg; // 약 26.6°
         float rampLen = Mathf.Sqrt(PlatformH * PlatformH + StairLen * StairLen);

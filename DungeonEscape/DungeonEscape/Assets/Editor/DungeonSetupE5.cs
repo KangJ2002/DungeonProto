@@ -26,13 +26,12 @@ public static class DungeonSetupE5
         GameObject prefab = DungeonSetupE3.MakeMeleePrefab(PrefabPath, "Skeleton_Rogue", "Skeleton_Axe",
                                                            "Skeleton_Shield_Large_A", ctrl, data, typeof(ShieldEnemy));
 
-        DungeonSetupE3.Place(prefab, "Enemies_Room3", "ShieldSkeleton", new[] {
-            new Vector3(-3f, 0f, -92f), new Vector3(3f, 0f, -92f) });
+        // 배치는 E7(방 늘리기·몬스터 재배치)에서 구역별로 함
 
         var scene = EditorSceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        Debug.Log("E5 완료: 방패병 프리팹을 만들고 방 3에 2마리를 놓고 씬을 저장했습니다.");
+        Debug.Log("E5 완료: 방패병 프리팹을 만들었습니다. (배치는 E7)");
     }
 
     static AnimatorController MakeController()
