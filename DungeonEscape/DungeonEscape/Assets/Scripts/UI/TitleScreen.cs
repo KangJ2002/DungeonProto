@@ -4,7 +4,7 @@ using UnityEngine.UI;
 // 시작 화면 (게임을 켤 때 + 탈출 성공 뒤)
 // - 같은 씬 위에 겹쳐 띄움: 뒤에서는 TitleCam이 방 1을 천천히 둘러봄
 // - 시작: 둘러보던 카메라를 끄면 Cinemachine이 플레이어 카메라로 부드럽게 넘어감 → 바로 게임
-// - 설정: 일시정지 메뉴의 설정창을 그대로 빌려 씀 / 종료: 게임 끄기
+// - 게임 방법: 조작법 + 규칙 창 / 설정: 일시정지 메뉴의 설정창을 그대로 빌려 씀 / 종료: 게임 끄기
 // - 보이는 동안: 플레이어 조작 끔, 몬스터는 플레이어를 알아채지 않음, HUD 숨김, 마우스 보임
 public class TitleScreen : MonoBehaviour
 {
@@ -24,6 +24,9 @@ public class TitleScreen : MonoBehaviour
 
     [Header("버튼")]
     public Button startButton;
+    public Button howToButton;
+    public Button howToBackButton;
+    public GameObject howToPanel;      // 게임 방법 창
     public Button settingsButton;
     public Button quitButton;
 
@@ -44,7 +47,10 @@ public class TitleScreen : MonoBehaviour
             pauseMenu.OpenSettingsOnly(() => root.SetActive(true));   // 설정창의 "뒤로" → 다시 시작 화면
         });
         quitButton.onClick.AddListener(QuitGame);
-        foreach (Button b in new[] { startButton, settingsButton, quitButton })
+        howToButton.onClick.AddListener(() => { root.SetActive(false); howToPanel.SetActive(true); });
+        howToBackButton.onClick.AddListener(() => { howToPanel.SetActive(false); root.SetActive(true); });
+        howToPanel.SetActive(false);
+        foreach (Button b in new[] { startButton, howToButton, howToBackButton, settingsButton, quitButton })
             b.onClick.AddListener(() => AudioManager.Play2D(SoundId.UIClick));
 
         IsShowing = ShowOnNextLoad;
@@ -56,6 +62,7 @@ public class TitleScreen : MonoBehaviour
     {
         IsShowing = show;
         root.SetActive(show);
+        if (!show) howToPanel.SetActive(false);
         titleCamera.SetActive(show);
         foreach (GameObject g in hideWhileShowing)
             if (g != null) g.SetActive(!show);

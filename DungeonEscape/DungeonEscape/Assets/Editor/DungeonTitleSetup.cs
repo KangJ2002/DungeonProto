@@ -54,14 +54,42 @@ public static class DungeonTitleSetup
         UI.Label("Subtitle", root, "감옥의 파수꾼을 쓰러뜨리고 빠져나가라", 30, new Vector2(0, 140), new Vector2(1000, 50),
                  UI.Orange, true);
 
-        Button start = UI.MakeButton("Start", root, "시작", new Vector2(0, -20), new Vector2(340, 70));
-        Button settings = UI.MakeButton("Settings", root, "설정", new Vector2(0, -110), new Vector2(340, 70));
-        Button quit = UI.MakeButton("Quit", root, "종료", new Vector2(0, -200), new Vector2(340, 70));
+        Button start = UI.MakeButton("Start", root, "시작", new Vector2(0, -10), new Vector2(340, 66));
+        Button howTo = UI.MakeButton("HowTo", root, "게임 방법", new Vector2(0, -90), new Vector2(340, 66));
+        Button settings = UI.MakeButton("Settings", root, "설정", new Vector2(0, -170), new Vector2(340, 66));
+        Button quit = UI.MakeButton("Quit", root, "종료", new Vector2(0, -250), new Vector2(340, 66));
+
+        // 게임 방법 창: 왼쪽 조작법, 오른쪽 규칙
+        RectTransform how = UI.Panel("HowToPanel", holder, new Vector2(1100, 640));
+        UI.Label("Title", how, "게임 방법", 44, new Vector2(0, 265), new Vector2(1000, 60), Color.white, true);
+        UI.Label("ControlsHead", how, "조작", 30, new Vector2(-270, 195), new Vector2(460, 44), UI.Orange, true);
+        UI.Label("Controls", how, string.Join("\n",
+            "WASD  이동",
+            "Space  점프",
+            "마우스  둘러보기 · 조준",
+            "왼쪽 클릭  파이어볼",
+            "오른쪽 클릭  누르고 조준 → 떼면 범위 폭발",
+            "    (누른 채 왼쪽 클릭 = 취소)",
+            "왼쪽 Shift  순간이동",
+            "ESC  일시정지 · 설정"),
+            25, new Vector2(-270, 20), new Vector2(480, 330), Color.white, false, TextAnchor.UpperLeft);
+        UI.Label("RulesHead", how, "규칙", 30, new Vector2(270, 195), new Vector2(460, 44), UI.Orange, true);
+        UI.Label("Rules", how, string.Join("\n",
+            "• 방의 몬스터를 모두 쓰러뜨리면 열쇠가 나타난다",
+            "• 열쇠를 들고 문으로 가면 다음 방으로",
+            "• 방에 들어가면 체크포인트. 죽으면 그 방 처음부터",
+            "• 빨간 바닥은 곧 터지거나 가시가 솟는다 — 피하라",
+            "• 방패병은 정면 공격을 막는다 — 옆·뒤를 노려라",
+            "• 보스가 노랗게 빛나면 눈·가슴을 맞혀라 (2배)",
+            "• 빨간 물약: 체력 +40"),
+            23, new Vector2(270, 20), new Vector2(500, 330), Color.white, false, TextAnchor.UpperLeft);
+        Button howBack = UI.MakeButton("Back", how, "뒤로", new Vector2(0, -255), new Vector2(240, 60));
 
         // ── 3) 연결
         var ts = holder.gameObject.AddComponent<TitleScreen>();
         ts.root = root.gameObject;
         ts.startButton = start; ts.settingsButton = settings; ts.quitButton = quit;
+        ts.howToButton = howTo; ts.howToBackButton = howBack; ts.howToPanel = how.gameObject;
         ts.titleCamera = cam;
         GameObject player = roots.First(g => g.name == "Player");
         ts.playerLook = player.GetComponent<PlayerLook>();
