@@ -271,6 +271,10 @@
   - **E7 재플레이(밸런스 확인)는 아직 안 함**
 - **일시정지·설정 메뉴 (2026-12-03, 사용자 결정)**: ESC = 메뉴 열기/닫기(설정·확인 창에선 한 단계 뒤로), 계속하기/설정/게임 종료(확인 후 종료), 설정 = 마우스 감도(0.3~3배)·화면 밝기(Post Exposure -1~+1.5)·효과음·음악(0~1), PlayerPrefs 자동 저장. PauseMenu는 항상 켜진 바깥 오브젝트에, 화면은 자식 Menu. PlayerLook은 ESC 처리 안 함(메뉴가 닫혀 있을 때만 클릭으로 다시 잠금). 메뉴 Dungeon/일시정지·설정 메뉴 만들기
 - **소리 (2026-12-03, 사용자 결정)**: 내 공격·몬스터·보스·환경/UI 효과음 전부 + 배경음악 2곡(던전·보스, 보스 깨면 끔) + 설정창 효과음·음악 따로. Kenney 다운로드는 사이트가 브라우저 확인 링크를 요구해 자동 다운로드가 보안 규칙에 막힘 → **임시 소리를 `tools/gensounds.py`로 합성**(Assets/Audio/Generated, 파일 이름 = SoundId). 진짜 소리는 나중에 사용자가 Kenney 팩을 받아 `Assets/Audio/Custom`에 같은 이름으로 넣고 메뉴 `Dungeon/소리 연결` 다시. 코드: Audio/SoundId·SoundLibrary·AudioManager(DontDestroyOnLoad, 목소리 24개 풀, 음악 2개 교차)·LoopSound(횃불). **메뉴 `Dungeon/소리 연결`은 아직 안 누름, 테스트 안 함**
+- **시작 화면 (2026-12-03, 사용자 결정)**: 던전을 둘러보는 카메라(TitleCam, Cinemachine 우선순위 20 + TitleCameraOrbit) + "3D 던전 탈출!" + 부제목(제안) + 시작/설정/종료, 게임을 켤 때 + 탈출 뒤(GotoRoom(n, showTitle)). 같은 씬 위에 겹침, 시작 화면 동안 몬스터는 CanDetect로 못 알아챔, HUD 일부 숨김, 설정은 PauseMenu.OpenSettingsOnly 재사용. TitleScreen.ShowOnNextLoad는 RuntimeInitializeOnLoadMethod로 Play마다 초기화. 메뉴 Dungeon/시작 화면 만들기
+- **E8 장식 (2026-12-03, 사용자 결정)**: 구역마다 벽을 따라 4~6개, 방별 테마(방1 서재·방2 창고·방3 무기고(단상 구역은 단상 위)·보스방 깃발만). 놓은 뒤 Renderer 경계로 벽·바닥에 맞춤, 바닥 장식은 Col 상자(Environment), Level/Decorations 아래 → NavMesh 다시 굽기(DungeonSetupE1.BakeAll). E7이 끝에서 E8도 자동 실행
+- **보스 등장 연출**: 깨어날 때 이름 + "— 감옥을 지키는 해골 전사 —"(제안)가 0.6초 나타남·2초·1초 사라짐, 크게 시작해서 제자리로, 포효 흔들림을 0.5 세기로. 메뉴 Dungeon/보스 등장 연출 만들기
+- **테스트 대기 중인 메뉴 순서**: 소리 연결 → 시작 화면 만들기 → 보스 등장 연출 만들기 → E8 장식 배치 (그다음 E7 밸런스 재플레이)
 - 남은 일 목록(2026-11-29 사용자에게 안내): 백업(git), 21-B 증빙 문서, 빌드 테스트, 정리(파일명 오타), 방 확장 설계 → LevelBuilder·NavMesh·조명 → 20-B 장식, unity_guide.md 갱신, 보고서(에셋 출처)
 - 11단계 안내에서 정한 것 (제안): 도깨비불마다 Point Light 하나(33FFE0, 세기 3, 거리 9), 위치 (0,4,-9), 날 수 있는 범위는 컴포넌트 칸(roomCenter, roomHalfSize (9,14), maxY 4.55), 벽은 SphereCast 후 X·Z 따로 미끄러짐, 체력바 0.8 위 폭 60
 - 안내 방식: 단계마다 클릭 위치·코드 전체·확인 체크리스트·"잘 안 될 때" 표. 스크립트는 **파일 전체를 바꿔 넣게** 안내 (사용자가 저장을 잊은 적 있음 → "저장" 강조)
