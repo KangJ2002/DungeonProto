@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // 마우스로 둘러보기 + 마우스 잠금
+// (ESC는 PauseMenu가 맡음. 창 밖을 눌러 마우스가 풀렸을 때만 클릭으로 다시 잠금)
 [DefaultExecutionOrder(-100)]
 public class PlayerLook : MonoBehaviour
 {
@@ -36,16 +37,15 @@ public class PlayerLook : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current.escapeKey.wasPressedThisFrame)
-            SetLocked(false);
-        if (Cursor.lockState != CursorLockMode.Locked && Mouse.current.leftButton.wasPressedThisFrame)
+        if (!PauseMenu.IsOpen && Cursor.lockState != CursorLockMode.Locked && Mouse.current.leftButton.wasPressedThisFrame)
             SetLocked(true);
 
         if (Cursor.lockState != CursorLockMode.Locked) return;
 
         Vector2 look = actions.Player.Look.ReadValue<Vector2>();
-        Yaw += look.x * cameraData.sensitivity;
-        Pitch -= look.y * cameraData.sensitivity;
+        float sens = cameraData.sensitivity * GameSettings.Sensitivity;   // 설정창의 감도 배율
+        Yaw += look.x * sens;
+        Pitch -= look.y * sens;
         Pitch = Mathf.Clamp(Pitch, -cameraData.maxUpAngle, cameraData.maxDownAngle);
     }
 
@@ -54,7 +54,7 @@ public class PlayerLook : MonoBehaviour
         cameraTarget.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
     }
 
-    void SetLocked(bool locked)
+    public void SetLocked(bool locked)
     {
         Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !locked;

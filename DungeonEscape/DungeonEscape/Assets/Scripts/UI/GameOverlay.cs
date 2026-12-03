@@ -17,8 +17,8 @@ public class GameOverlay : MonoBehaviour
             Show("게임 오버", "클릭: 이 방 처음부터", true);
         else if (gm.State == GameManager.GameState.Escaped)
             Show("탈출 성공!", "클릭: 처음부터", false);
-        else if (gm.IsPaused)
-            Show("일시정지", "화면을 클릭하면 계속", false);
+        else if (gm.IsPaused && !PauseMenu.IsOpen)
+            Show("일시정지", "화면을 클릭하면 계속", false);   // 창 밖을 눌러 마우스가 풀렸을 때
         else
             panel.SetActive(false);
     }
