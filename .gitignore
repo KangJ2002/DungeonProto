@@ -37,3 +37,6 @@ crashlytics-build.properties
 sysinfo.txt
 .DS_Store
 Thumbs.db
+
+# 받은 에셋 원본 (zip·압축 푼 것, 쓸 파일만 Assets/Audio/Custom에 복사)
+downloads/
