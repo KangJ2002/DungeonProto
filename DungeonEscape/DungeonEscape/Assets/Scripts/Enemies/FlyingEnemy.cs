@@ -183,6 +183,11 @@ public class FlyingEnemy : EnemyBase
                                               PoolManager.Instance.enemyOrbHit);
     }
 
+    protected override void Knockback(Vector3 direction)
+    {
+        transform.position += KnockbackStep(direction);
+    }
+
     protected override void OnDeath(DamageInfo info)
     {
         GetComponent<Collider>().enabled = false;

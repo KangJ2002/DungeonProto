@@ -138,6 +138,11 @@ public class MeleeEnemy : EnemyBase
         }
     }
 
+    protected override void Knockback(Vector3 direction)
+    {
+        if (agent.enabled) agent.Move(KnockbackStep(direction));
+    }
+
     protected override void OnDeath(DamageInfo info)
     {
         deadTimer = 0f;

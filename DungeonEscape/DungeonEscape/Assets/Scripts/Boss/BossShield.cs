@@ -56,6 +56,7 @@ public class BossShield : MonoBehaviour, IDamageable
     public void TakeDamage(DamageInfo info)
     {
         AudioManager.Play(SoundId.ShieldHit, info.point);
+        HitFeedback.Report(info.point, 0, HitKind.Blocked, false);   // "막힘"
         hitGlow = 0.3f;
     }
 

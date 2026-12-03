@@ -67,6 +67,16 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     // 맞았지만 살아 있을 때 (물려받는 스크립트가 필요하면 내용을 채움. 예: 움찔 애니)
     protected virtual void OnHit(DamageInfo info) { }
 
+    // 맞으면 살짝 밀림 (길찾기를 쓰는 해골은 NavMeshAgent로, 도깨비불은 위치를 직접). 기본은 안 밀림
+    protected virtual void Knockback(Vector3 direction) { }
+
+    // 수평 방향으로 0.3m (밀림 거리)
+    protected static Vector3 KnockbackStep(Vector3 direction)
+    {
+        direction.y = 0f;
+        return direction.sqrMagnitude > 0.001f ? direction.normalized * 0.3f : Vector3.zero;
+    }
+
     // 죽을 때 소리 (해골 = 뼈가 우르르, 도깨비불은 바꿈)
     protected virtual SoundId DeathSound => SoundId.BoneDeath;
 
@@ -81,6 +91,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
         health = Mathf.Max(0, health - amount);
         StartFlash();
+
+        // 타격감: 피해 숫자·적중 표시·멈칫 (보스가 소환체를 한꺼번에 없앨 때의 큰 피해는 빼고)
+        bool blocked = amount < info.amount;                       // 방패에 막혀 줄어듦
+        if (info.amount < 9999)
+            HitFeedback.Report(info.point, amount, health <= 0 ? HitKind.Kill : blocked ? HitKind.Blocked : HitKind.Normal,
+                               !info.isFireball);
+        if (health > 0 && !blocked) Knockback(info.direction);      // 살짝 밀림
         AudioManager.Play(health > 0 ? SoundId.EnemyHurt : DeathSound, transform.position + Vector3.up);
 
         if (health <= 0)

@@ -474,12 +474,18 @@ public class BossController : MonoBehaviour, IDamageable
     public void TakeDamage(DamageInfo info)
     {
         if (state == BossState.Sleep || state == BossState.Wake || state == BossState.Dead) return;
-        if (shield.IsActive) return;
+        if (shield.IsActive)
+        {
+            HitFeedback.Report(info.point, 0, HitKind.Blocked, false);   // 범위 폭발이 보호막에 막힘
+            return;
+        }
 
         int amount = info.amount;
+        bool weakHit = false;
 
         if (state == BossState.Weak && info.isFireball && HitsWeakPoint(info, out Vector3 weakPos))
         {
+            weakHit = true;
             amount *= data.weakDamageMult;
             PoolManager.Instance.weakSpark.Get(weakPos, Quaternion.identity);
             AudioManager.Play(SoundId.WeakHit, weakPos);
@@ -490,6 +496,7 @@ public class BossController : MonoBehaviour, IDamageable
         int hp = health - amount;
         if (ev != BossEvent.None) hp = Mathf.Max(hp, hpLine);
         health = Mathf.Max(0, hp);
+        HitFeedback.Report(info.point, amount, health <= 0 ? HitKind.Kill : weakHit ? HitKind.Weak : HitKind.Normal, !info.isFireball);
         StartFlash();
 
         if (health <= 0) { Die(info); return; }      // 맞은 정보를 넘김 (래그돌 방향)
