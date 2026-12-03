@@ -81,7 +81,7 @@ public class FlyingEnemy : EnemyBase
     {
         Bob();
         FlyToward(home, data.flySpeed);
-        if (DistanceToPlayer() <= data.detectRange)
+        if (CanDetect(data.detectRange))
             state = EnemyState.Chase;
     }
 

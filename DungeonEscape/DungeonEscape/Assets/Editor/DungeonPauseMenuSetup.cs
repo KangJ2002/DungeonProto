@@ -14,15 +14,12 @@ public static class DungeonPauseMenuSetup
 
     static readonly Color PanelColor = new Color(0.08f, 0.07f, 0.06f, 0.92f);
     static readonly Color ButtonColor = new Color(0.25f, 0.20f, 0.16f, 1f);
-    static readonly Color Orange = new Color(1f, 0.63f, 0.24f);   // 주황 (HUD 쿨타임 테두리와 같은 색)
+    internal static readonly Color Orange = new Color(1f, 0.63f, 0.24f);   // 주황 (HUD 쿨타임 테두리와 같은 색)
 
     [MenuItem("Dungeon/일시정지·설정 메뉴 만들기")]
     public static void Run()
     {
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-        bgSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd");
-        knobSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+        InitResources();
 
         var scene = EditorSceneManager.GetActiveScene();
         GameObject hud = scene.GetRootGameObjects().First(g => g.name == "HUD");
@@ -85,9 +82,17 @@ public static class DungeonPauseMenuSetup
         Debug.Log("일시정지·설정 메뉴를 만들고 씬을 저장했습니다.");
     }
 
-    // ───── UI 만들기 도우미 ─────
+    // ───── UI 만들기 도우미 (시작 화면 만들기에서도 씀) ─────
 
-    static RectTransform NewRect(string name, Transform parent)
+    internal static void InitResources()
+    {
+        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        bgSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd");
+        knobSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+    }
+
+    internal static RectTransform NewRect(string name, Transform parent)
     {
         var go = new GameObject(name, typeof(RectTransform));
         go.layer = LayerMask.NameToLayer("UI");
@@ -96,13 +101,13 @@ public static class DungeonPauseMenuSetup
         return rt;
     }
 
-    static void Stretch(RectTransform rt)
+    internal static void Stretch(RectTransform rt)
     {
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
         rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
     }
 
-    static RectTransform Place(RectTransform rt, Vector2 pos, Vector2 size)
+    internal static RectTransform Place(RectTransform rt, Vector2 pos, Vector2 size)
     {
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
@@ -111,7 +116,7 @@ public static class DungeonPauseMenuSetup
         return rt;
     }
 
-    static RectTransform Panel(string name, Transform parent, Vector2 size)
+    internal static RectTransform Panel(string name, Transform parent, Vector2 size)
     {
         RectTransform rt = Place(NewRect(name, parent), Vector2.zero, size);
         var img = rt.gameObject.AddComponent<Image>();
@@ -121,7 +126,7 @@ public static class DungeonPauseMenuSetup
         return rt;
     }
 
-    static Text Label(string name, Transform parent, string text, int size, Vector2 pos, Vector2 box, Color color,
+    internal static Text Label(string name, Transform parent, string text, int size, Vector2 pos, Vector2 box, Color color,
                       bool center, TextAnchor? align = null)
     {
         RectTransform rt = Place(NewRect(name, parent), pos, box);
@@ -132,7 +137,7 @@ public static class DungeonPauseMenuSetup
         return t;
     }
 
-    static Button MakeButton(string name, Transform parent, string text, Vector2 pos, Vector2? size = null)
+    internal static Button MakeButton(string name, Transform parent, string text, Vector2 pos, Vector2? size = null)
     {
         RectTransform rt = Place(NewRect(name, parent), pos, size ?? new Vector2(320, 62));
         var img = rt.gameObject.AddComponent<Image>();
@@ -147,7 +152,7 @@ public static class DungeonPauseMenuSetup
     }
 
     // "이름  [━━━●━━]  값" 한 줄
-    static Slider SliderRow(string name, Transform parent, string label, Vector2 pos, out Text value)
+    internal static Slider SliderRow(string name, Transform parent, string label, Vector2 pos, out Text value)
     {
         RectTransform row = Place(NewRect(name, parent), pos, new Vector2(560, 60));
         Label("Label", row, label, 28, new Vector2(-185, 0), new Vector2(170, 50), Color.white, false);

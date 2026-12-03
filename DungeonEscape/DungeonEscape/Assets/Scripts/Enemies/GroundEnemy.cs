@@ -74,7 +74,7 @@ public class GroundEnemy : EnemyBase
 
     protected override void UpdateIdle()
     {
-        if (DistanceToPlayer() <= data.detectRange)
+        if (CanDetect(data.detectRange))
             state = EnemyState.Chase;
     }
 

@@ -11,6 +11,8 @@ public class PauseMenu : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
 
+    System.Action settingsOnlyBack;   // 시작 화면에서 설정만 열었을 때 "뒤로" 누르면 할 일
+
     [Header("창")]
     public GameObject root;            // 메뉴 화면 전체 (어두운 배경). 이 스크립트는 그 바깥의 항상 켜진 오브젝트에 붙음
     public GameObject mainPanel;       // 계속하기 / 설정 / 게임 종료
@@ -48,7 +50,7 @@ public class PauseMenu : MonoBehaviour
         resumeButton.onClick.AddListener(Resume);
         settingsButton.onClick.AddListener(() => Show(settingsPanel));
         quitButton.onClick.AddListener(() => Show(confirmPanel));
-        backButton.onClick.AddListener(() => Show(mainPanel));
+        backButton.onClick.AddListener(Back);
         quitNoButton.onClick.AddListener(() => Show(mainPanel));
         quitYesButton.onClick.AddListener(QuitGame);
         resetButton.onClick.AddListener(() => { GameSettings.ResetToDefault(); RefreshSliders(); });
@@ -73,6 +75,13 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
+        // 시작 화면에서는 ESC로 메뉴를 열지 않음 (설정만 열려 있으면 ESC = 뒤로)
+        if (TitleScreen.IsShowing)
+        {
+            if (settingsOnlyBack != null && Keyboard.current.escapeKey.wasPressedThisFrame) Back();
+            return;
+        }
+
         GameManager gm = GameManager.Instance;
         if (gm.State != GameManager.GameState.Playing || playerHealth.IsDead) return;   // 게임 오버·탈출 중엔 안 열림
         if (!Keyboard.current.escapeKey.wasPressedThisFrame) return;
@@ -97,6 +106,31 @@ public class PauseMenu : MonoBehaviour
         IsOpen = false;
         root.SetActive(false);
         playerLook.SetLocked(true);           // 마우스 다시 잠그기 → 게임 계속
+    }
+
+    // 시작 화면에서 설정창만 열기 (뒤로 → onBack)
+    public void OpenSettingsOnly(System.Action onBack)
+    {
+        settingsOnlyBack = onBack;
+        IsOpen = true;
+        root.SetActive(true);
+        Show(settingsPanel);
+        RefreshSliders();
+    }
+
+    // 설정창의 "뒤로": 시작 화면에서 왔으면 메뉴를 닫고 돌려보냄, 아니면 일시정지 메뉴로
+    void Back()
+    {
+        if (settingsOnlyBack != null)
+        {
+            System.Action cb = settingsOnlyBack;
+            settingsOnlyBack = null;
+            IsOpen = false;
+            root.SetActive(false);
+            cb();
+            return;
+        }
+        Show(mainPanel);
     }
 
     // 세 창 중 하나만 보이게

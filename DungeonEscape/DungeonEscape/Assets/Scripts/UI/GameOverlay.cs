@@ -12,6 +12,7 @@ public class GameOverlay : MonoBehaviour
     void Update()
     {
         GameManager gm = GameManager.Instance;
+        if (TitleScreen.IsShowing) { panel.SetActive(false); return; }
 
         if (gm.State == GameManager.GameState.GameOver)
             Show("게임 오버", "클릭: 이 방 처음부터", true);

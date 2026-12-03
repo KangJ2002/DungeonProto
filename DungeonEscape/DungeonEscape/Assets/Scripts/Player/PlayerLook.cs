@@ -33,11 +33,14 @@ public class PlayerLook : MonoBehaviour
     void OnEnable()  { actions.Player.Enable(); }
     void OnDisable() { actions.Player.Disable(); }
 
-    void Start() { SetLocked(true); }
+    void Start()
+    {
+        if (!TitleScreen.IsShowing) SetLocked(true);   // 시작 화면이면 마우스를 풀어 둠 (버튼을 눌러야 해서)
+    }
 
     void Update()
     {
-        if (!PauseMenu.IsOpen && Cursor.lockState != CursorLockMode.Locked && Mouse.current.leftButton.wasPressedThisFrame)
+        if (!PauseMenu.IsOpen && !TitleScreen.IsShowing && Cursor.lockState != CursorLockMode.Locked && Mouse.current.leftButton.wasPressedThisFrame)
             SetLocked(true);
 
         if (Cursor.lockState != CursorLockMode.Locked) return;

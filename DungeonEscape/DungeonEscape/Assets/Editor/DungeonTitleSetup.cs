@@ -1,0 +1,81 @@
+using System.Linq;
+using Unity.Cinemachine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+using UI = DungeonPauseMenuSetup;   // UI 만들기 도우미 (일시정지 메뉴와 같은 모양)
+
+// 메뉴 Dungeon → 시작 화면 만들기
+// 1) TitleCam: 방 1을 천천히 둘러보는 Cinemachine 카메라 (우선순위가 높아서 시작 화면 동안 이 카메라가 보임)
+// 2) HUD 아래 TitleScreen: 어두운 막 + 제목 + 시작 / 설정 / 종료
+// 3) 시작 화면 동안 숨길 HUD(체력바·쿨타임·조준점·방 정보) 연결 → 씬 저장
+// 여러 번 눌러도 같은 결과
+public static class DungeonTitleSetup
+{
+    [MenuItem("Dungeon/시작 화면 만들기")]
+    static void Run()
+    {
+        UI.InitResources();
+        var scene = EditorSceneManager.GetActiveScene();
+        GameObject[] roots = scene.GetRootGameObjects();
+
+        // ── 1) 둘러보는 카메라
+        GameObject cam = roots.FirstOrDefault(g => g.name == "TitleCam");
+        if (cam != null) Object.DestroyImmediate(cam);
+        cam = new GameObject("TitleCam");
+        var cc = cam.AddComponent<CinemachineCamera>();
+        cc.Priority = new PrioritySettings { Enabled = true, Value = 20 };   // 플레이어 카메라(0)보다 높음
+        cc.Lens.FieldOfView = 60f;
+        var orbit = cam.AddComponent<TitleCameraOrbit>();
+        cam.transform.position = orbit.center + new Vector3(0f, orbit.height, orbit.radius);
+        cam.transform.LookAt(orbit.center);
+
+        // ── 2) 화면
+        GameObject hud = roots.First(g => g.name == "HUD");
+        Transform old = hud.transform.Find("TitleScreen");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+
+        RectTransform holder = UI.NewRect("TitleScreen", hud.transform);   // 항상 켜짐 (스크립트)
+        UI.Stretch(holder);
+        Transform pause = hud.transform.Find("PauseMenu");
+        if (pause != null) holder.SetSiblingIndex(pause.GetSiblingIndex());  // 일시정지(설정창)보다 아래에 그려짐
+        else holder.SetAsLastSibling();
+
+        RectTransform root = UI.NewRect("Title", holder);
+        UI.Stretch(root);
+        root.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.35f);   // 글자가 잘 보이게 살짝 어둡게
+
+        Text title = UI.Label("GameTitle", root, "3D 던전 탈출!", 96, new Vector2(0, 230), new Vector2(1200, 140), Color.white, true);
+        title.fontStyle = FontStyle.Bold;
+        var o = title.gameObject.AddComponent<Outline>();
+        o.effectColor = new Color(0.55f, 0.25f, 0.05f, 1f);          // 주황빛 테두리
+        o.effectDistance = new Vector2(4, -4);
+        UI.Label("Subtitle", root, "감옥의 파수꾼을 쓰러뜨리고 빠져나가라", 30, new Vector2(0, 140), new Vector2(1000, 50),
+                 UI.Orange, true);
+
+        Button start = UI.MakeButton("Start", root, "시작", new Vector2(0, -20), new Vector2(340, 70));
+        Button settings = UI.MakeButton("Settings", root, "설정", new Vector2(0, -110), new Vector2(340, 70));
+        Button quit = UI.MakeButton("Quit", root, "종료", new Vector2(0, -200), new Vector2(340, 70));
+
+        // ── 3) 연결
+        var ts = holder.gameObject.AddComponent<TitleScreen>();
+        ts.root = root.gameObject;
+        ts.startButton = start; ts.settingsButton = settings; ts.quitButton = quit;
+        ts.titleCamera = cam;
+        GameObject player = roots.First(g => g.name == "Player");
+        ts.playerLook = player.GetComponent<PlayerLook>();
+        ts.pauseMenu = pause != null ? pause.GetComponent<PauseMenu>() : null;
+        if (ts.pauseMenu == null) Debug.LogWarning("시작 화면: PauseMenu가 없습니다. 먼저 Dungeon → 소리 연결(또는 일시정지·설정 메뉴 만들기)을 눌러 주세요.");
+
+        // 시작 화면 동안 숨길 HUD: 체력·쿨타임·조준점·방 정보 (덮개·일시정지·보스바·피격 표시는 그대로)
+        string[] keep = { "TitleScreen", "PauseMenu", "Overlay", "Vignette", "BossBar" };
+        ts.hideWhileShowing = hud.transform.Cast<Transform>()
+                                 .Where(t => !keep.Contains(t.name))
+                                 .Select(t => t.gameObject).ToArray();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log($"시작 화면을 만들고 씬을 저장했습니다. (숨길 HUD {ts.hideWhileShowing.Length}개)");
+    }
+}

@@ -81,7 +81,14 @@ public class GameManager : MonoBehaviour
     {
         if (State == GameState.Playing)
         {
-            if (playerHealth.IsDead)
+            if (TitleScreen.IsShowing)
+            {
+                // 시작 화면: 세상은 움직이되(횃불·카메라) 플레이어 조작은 끔
+                IsPaused = false;
+                Time.timeScale = 1f;
+                SetPlayerControl(false);
+            }
+            else if (playerHealth.IsDead)
             {
                 // 죽음 → 조작만 끄고 1초 쓰러지는 모습을 보여 준 뒤 게임 오버
                 if (deathTime < 0f)
@@ -108,7 +115,7 @@ public class GameManager : MonoBehaviour
         // 끝 화면에서 클릭: 게임 오버 = 이 방 처음부터, 탈출 = 처음부터
         if (State != GameState.Playing && Mouse.current.leftButton.wasPressedThisFrame &&
             Time.unscaledTime - endTime > clickDelay)
-            GotoRoom(State == GameState.GameOver ? CurrentRoom : 1);
+            GotoRoom(State == GameState.GameOver ? CurrentRoom : 1, State == GameState.Escaped);   // 탈출 뒤엔 시작 화면
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // 개발용 키 (정식 빌드에서는 이 코드가 아예 빠짐): R = 이 방 처음부터, 2·3·4 = 그 방 입구로
@@ -186,8 +193,9 @@ public class GameManager : MonoBehaviour
     }
 
     // 그 방 입구부터 다시 (씬을 다시 불러오면 체력·몬스터·문이 모두 처음 상태)
-    public void GotoRoom(int number)
+    public void GotoRoom(int number, bool showTitle = false)
     {
+        TitleScreen.ShowOnNextLoad = showTitle;
         startRoom = Mathf.Clamp(number, 1, 4);
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);

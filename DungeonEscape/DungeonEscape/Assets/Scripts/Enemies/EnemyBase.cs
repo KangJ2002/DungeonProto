@@ -102,6 +102,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         if (state == EnemyState.Idle) state = EnemyState.Chase;
     }
 
+    // 플레이어를 알아챌 수 있는지 (시작 화면 동안은 못 알아챔)
+    protected bool CanDetect(float range)
+    {
+        return !TitleScreen.IsShowing && DistanceToPlayer() <= range;
+    }
+
     protected float DistanceToPlayer()
     {
         Vector3 d = player.position - transform.position;
