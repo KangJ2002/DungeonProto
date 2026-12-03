@@ -18,12 +18,11 @@ public class GameOverlay : MonoBehaviour
             Show("게임 오버", "클릭: 이 방 처음부터", true);
         else if (gm.State == GameManager.GameState.Escaped)
         {
-            // 결과: 걸린 시간, 죽은 횟수, 쓰러뜨린 몬스터, 등급
+            // 결과: 걸린 시간, 죽은 횟수, 등급
             float t = GameManager.PlayTime;
             string result = string.Join("\n",
                 $"걸린 시간  {(int)(t / 60)}분 {(int)(t % 60):00}초",
                 $"죽은 횟수  {GameManager.Deaths}번",
-                $"쓰러뜨린 몬스터  {GameManager.Kills}마리",
                 "",
                 "클릭: 시작 화면으로");
             sub.verticalOverflow = VerticalWrapMode.Overflow;   // 여러 줄이 잘리지 않게

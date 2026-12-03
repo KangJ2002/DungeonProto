@@ -278,7 +278,7 @@
   1. 타격감 HitFeedback: 피해 숫자(보통 흰·약점 노랑 크게·막힘 회색/"막힘"), 조준점 X(처치 빨강·약점 노랑), 히트스톱 0.03/0.06초(GameManager가 HitFeedback.HitStopUntil 동안 timeScale 0.05), 맞은 몬스터 0.3m 밀림(EnemyBase.Knockback, 방패에 막히면 없음)
   2. 길 안내 ObjectiveUI(GameManager.Start에서 Create): 화면 위 가운데 목표 문구(사용자 선택, 남은 수 포함, 보스바 있으면 아래로), 금색 화살표 + 거리(열쇠·출구 문·다음 방 입구·탈출), 입장 카드 "방 N — 이름" + "체크포인트 저장"(방 이름 마법사의 서재/창고/무기고 = 제안). **오른쪽 위 RoomStatus는 사용자가 임시라고 해서 실행 중 끔**
   3. 시작 화면에 "게임 방법" 창(조작 + 규칙) — DungeonTitleSetup에 포함
-  4. 탈출 결과 화면: 걸린 시간(GameManager.playTime, 시작 화면·일시정지 제외), 죽은 횟수, 처치 수(GameManager.CountKill), 등급 S/A/B/C(제안 기준: S 8분·0회, A 12분·2회 이하, B 18분 또는 5회 이하)
+  4. 탈출 결과 화면: 걸린 시간(GameManager.playTime, 시작 화면·일시정지 제외), 죽은 횟수, 등급 S/A/B/C(제안 기준: S 8분·0회, A 12분·2회 이하, B 18분 또는 5회 이하)
   5. 화면 전환 ScreenFader(DontDestroyOnLoad 캔버스, sortingOrder 1000): 켤 때 검은 화면에서 밝아짐, GotoRoom = 0.4초 어두워짐 → 불러오기 → 0.6초 밝아짐
 - **테스트 대기 중인 메뉴 순서**: 소리 연결 → 시작 화면 만들기 → 보스 등장 연출 만들기 → E8 장식 배치 (그다음 E7 밸런스 재플레이)
 - 남은 일 목록(2026-11-29 사용자에게 안내): 백업(git), 21-B 증빙 문서, 빌드 테스트, 정리(파일명 오타), 방 확장 설계 → LevelBuilder·NavMesh·조명 → 20-B 장식, unity_guide.md 갱신, 보고서(에셋 출처)

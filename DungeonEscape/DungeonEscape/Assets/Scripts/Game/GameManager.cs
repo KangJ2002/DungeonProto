@@ -36,15 +36,10 @@ public class GameManager : MonoBehaviour
     // 플레이 기록 (에디터에서만, Logs/Editor.log에 [기록]으로 남김 → 밸런스 조정용)
     static float runStartTime = -1f;  // 방 1부터 시작한 시각 (실제 시간)
     static int deathCount;
-    static int killCount;             // 쓰러뜨린 몬스터 수 (탈출 결과 화면)
     static float playTime;            // 실제로 플레이한 시간 (시작 화면·일시정지는 빼고)
 
     public static int Deaths => deathCount;
-    public static int Kills => killCount;
     public static float PlayTime => playTime;
-
-    // 몬스터가 쓰러질 때 EnemyBase가 부름
-    public static void CountKill() { killCount++; }
 
     // 탈출 등급 (제안 기준): S = 8분 안 + 안 죽음, A = 12분 안 + 2번 이하, B = 18분 안 또는 5번 이하, 그 밖 C
     public static string Grade()
@@ -74,7 +69,6 @@ public class GameManager : MonoBehaviour
         {
             runStartTime = Time.realtimeSinceStartup;   // 처음부터 시작하면 기록도 처음부터
             deathCount = 0;
-            killCount = 0;
             playTime = 0f;
         }
         Record($"시작 (방 {start})");
