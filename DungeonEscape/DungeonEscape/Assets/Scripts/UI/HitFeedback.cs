@@ -19,6 +19,15 @@ public class HitFeedback : MonoBehaviour
     public static float HitStopUntil { get; private set; }
     public const float HitStopScale = 0.05f;
 
+    // Play를 누를 때마다 static 값 지우기 (Domain Reload를 꺼 둬서 지난 판 값이 남음)
+    // 안 지우면: 지난 판의 "멈칫 끝 시각"이 남아 새 판이 몇 분 동안 슬로모션이 됨
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics()
+    {
+        HitStopUntil = 0f;
+        instance = null;
+    }
+
     class Number { public Text text; public Vector3 world; public float t; }
     readonly List<Number> numbers = new List<Number>();
     const float NumberLife = 0.8f;

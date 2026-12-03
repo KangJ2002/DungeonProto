@@ -32,7 +32,7 @@ public class ObjectiveUI : MonoBehaviour
         GameObject hud = GameObject.Find("HUD");
         if (hud == null) return;
         Transform roomStatus = hud.transform.Find("RoomStatus");
-        if (roomStatus != null) roomStatus.gameObject.SetActive(false);   // 임시 방 정보 끄기
+        if (roomStatus != null) Destroy(roomStatus.gameObject);   // 임시 방 정보 없애기 (끄기만 하면 시작 버튼이 다시 켬)
 
         var go = new GameObject("Objective", typeof(RectTransform));
         go.transform.SetParent(hud.transform, false);

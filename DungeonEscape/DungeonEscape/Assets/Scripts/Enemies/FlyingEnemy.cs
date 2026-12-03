@@ -185,7 +185,8 @@ public class FlyingEnemy : EnemyBase
 
     protected override void Knockback(Vector3 direction)
     {
-        transform.position += KnockbackStep(direction);
+        Vector3 step = KnockbackStep(direction);
+        if (!IsBlocked(step)) transform.position += step;   // 벽 쪽이면 밀지 않음 (벽 속으로 들어가지 않게)
     }
 
     protected override void OnDeath(DamageInfo info)

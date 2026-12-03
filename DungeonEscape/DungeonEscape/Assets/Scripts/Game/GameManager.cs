@@ -78,8 +78,8 @@ public class GameManager : MonoBehaviour
             playTime = 0f;
         }
         Record($"시작 (방 {start})");
-        AudioManager.PlayMusic(MusicId.Dungeon);
-        ObjectiveUI.Create();                          // 목표 문구·방향 화살표·입장 카드 (코드로 만듦)       // 보스방에서 다시 시작해도 보스가 깨기 전엔 던전 음악
+        AudioManager.PlayMusic(MusicId.Dungeon);       // 보스방에서 다시 시작해도 보스가 깨기 전엔 던전 음악
+        ObjectiveUI.Create();                          // 목표 문구·방향 화살표·입장 카드 (코드로 만듦)
 
         // 시작 방보다 앞의 방은 "이미 깸"
         foreach (RoomManager r in RoomManager.All)
@@ -115,6 +115,7 @@ public class GameManager : MonoBehaviour
                 // 죽음 → 조작만 끄고 1초 쓰러지는 모습을 보여 준 뒤 게임 오버
                 if (deathTime < 0f)
                 {
+                    Time.timeScale = 1f;               // 멈칫(히트스톱) 중에 죽어도 쓰러지는 모습은 보통 속도로
                     deathTime = Time.time;
                     SetPlayerControl(false);
                 }

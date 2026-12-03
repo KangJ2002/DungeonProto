@@ -97,7 +97,7 @@ public static class DungeonTitleSetup
         if (ts.pauseMenu == null) Debug.LogWarning("시작 화면: PauseMenu가 없습니다. 먼저 Dungeon → 소리 연결(또는 일시정지·설정 메뉴 만들기)을 눌러 주세요.");
 
         // 시작 화면 동안 숨길 HUD: 체력·쿨타임·조준점·방 정보 (덮개·일시정지·보스바·피격 표시는 그대로)
-        string[] keep = { "TitleScreen", "PauseMenu", "Overlay", "Vignette", "BossBar" };
+        string[] keep = { "TitleScreen", "PauseMenu", "Overlay", "Vignette", "BossBar", "RoomStatus" };   // RoomStatus는 길 안내가 없앰
         ts.hideWhileShowing = hud.transform.Cast<Transform>()
                                  .Where(t => !keep.Contains(t.name))
                                  .Select(t => t.gameObject).ToArray();
