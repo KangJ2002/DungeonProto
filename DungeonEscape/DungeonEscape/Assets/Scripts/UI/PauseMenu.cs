@@ -12,7 +12,7 @@ public class PauseMenu : MonoBehaviour
     public static bool IsOpen { get; private set; }
 
     [Header("창")]
-    public GameObject root;            // 메뉴 전체 (어두운 배경)
+    public GameObject root;            // 메뉴 화면 전체 (어두운 배경). 이 스크립트는 그 바깥의 항상 켜진 오브젝트에 붙음
     public GameObject mainPanel;       // 계속하기 / 설정 / 게임 종료
     public GameObject settingsPanel;   // 설정
     public GameObject confirmPanel;    // 정말 종료할까요?

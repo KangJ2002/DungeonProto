@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 메뉴 Dungeon → 일시정지·설정 메뉴 만들기
-// HUD 캔버스 아래에 PauseMenu(어두운 배경 + 메인 / 설정 / 종료 확인 창)를 만들고 PauseMenu 스크립트에 연결
+// HUD 캔버스 아래에 PauseMenu(항상 켜짐, 스크립트) → Menu(어두운 배경 + 메인 / 설정 / 종료 확인 창)를 만들고 연결
 // 여러 번 눌러도 같은 결과 (있던 PauseMenu는 지우고 새로 만듦)
 public static class DungeonPauseMenuSetup
 {
@@ -29,11 +29,13 @@ public static class DungeonPauseMenuSetup
         Transform old = hud.transform.Find("PauseMenu");
         if (old != null) Object.DestroyImmediate(old.gameObject);
 
-        // 전체 화면을 덮는 어두운 배경 (맨 위에 그려지도록 마지막 자식)
-        RectTransform root = NewRect("PauseMenu", hud.transform);
+        // 바깥(항상 켜짐, 스크립트가 ESC를 받음) + 안쪽 Menu(전체 화면을 덮는 어두운 배경, 열고 닫음)
+        RectTransform holder = NewRect("PauseMenu", hud.transform);
+        Stretch(holder);
+        holder.SetAsLastSibling();                 // 다른 HUD보다 위에 그려짐
+        RectTransform root = NewRect("Menu", holder);
         Stretch(root);
         root.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
-        root.SetAsLastSibling();
 
         // ── 메인 창
         RectTransform main = Panel("MainPanel", root, new Vector2(420, 420));
@@ -57,7 +59,7 @@ public static class DungeonPauseMenuSetup
         Button no = MakeButton("No", conf, "아니오", new Vector2(105, -55), new Vector2(180, 56));
 
         // ── 스크립트 연결
-        PauseMenu pm = root.gameObject.AddComponent<PauseMenu>();
+        PauseMenu pm = holder.gameObject.AddComponent<PauseMenu>();
         pm.root = root.gameObject;
         pm.mainPanel = main.gameObject;
         pm.settingsPanel = set.gameObject;
@@ -70,7 +72,7 @@ public static class DungeonPauseMenuSetup
         pm.playerLook = player.GetComponent<PlayerLook>();
         pm.playerHealth = player.GetComponent<PlayerHealth>();
 
-        // 메뉴는 켜 둔 채 저장 (PauseMenu.Awake가 실행되어 버튼을 연결한 뒤 스스로 숨김)
+        // Menu는 켜 둔 채 저장해도 됨 (PauseMenu.Awake가 버튼을 연결한 뒤 Menu를 숨김)
         set.gameObject.SetActive(false);
         conf.gameObject.SetActive(false);
 
