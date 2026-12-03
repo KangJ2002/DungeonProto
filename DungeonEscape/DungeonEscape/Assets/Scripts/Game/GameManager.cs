@@ -220,10 +220,10 @@ public class GameManager : MonoBehaviour
     // 그 방 입구부터 다시 (씬을 다시 불러오면 체력·몬스터·문이 모두 처음 상태)
     public void GotoRoom(int number, bool showTitle = false)
     {
+        if (ScreenFader.IsBusy) return;                 // 이미 전환 중이면 무시 (두 번 클릭)
         TitleScreen.ShowOnNextLoad = showTitle;
         startRoom = Mathf.Clamp(number, 1, 4);
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        ScreenFader.LoadScene(SceneManager.GetActiveScene().name);   // 어두워진 뒤 다시 불러오고 밝아짐
     }
 
     // 플레이어 순간 옮기기 (CharacterController는 잠깐 꺼야 위치를 바꿀 수 있음)
