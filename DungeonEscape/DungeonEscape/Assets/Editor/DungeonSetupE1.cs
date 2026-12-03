@@ -73,11 +73,7 @@ public static class DungeonSetupE1
         }
 
         // ── 4) NavMesh 다시 굽기
-        int humanoid = 0;
-        int bossAgent = FindAgentType("Boss");
-        BakeSurface(level, humanoid, "Humanoid");
-        if (bossAgent != int.MinValue) BakeSurface(level, bossAgent, "Boss");
-        else Debug.LogWarning("E1: Navigation에 'Boss' 에이전트가 없어 보스용 NavMesh를 굽지 못했습니다.");
+        BakeAll(level);
 
         // 옛 NavMesh 파일 정리
         AssetDatabase.DeleteAsset(NavDir + "/NavMesh-Room1.asset");
@@ -119,6 +115,15 @@ public static class DungeonSetupE1
         obs.center = new Vector3(0f, 1.6f, 0f);
         obs.size = new Vector3(2.5f, 3.2f, 1f);
         obs.carving = true;
+    }
+
+    // NavMesh 두 개(일반 = 해골, Boss = 보스) 굽기 (E8 장식 배치에서도 씀)
+    public static void BakeAll(GameObject level)
+    {
+        BakeSurface(level, 0, "Humanoid");
+        int bossAgent = FindAgentType("Boss");
+        if (bossAgent != int.MinValue) BakeSurface(level, bossAgent, "Boss");
+        else Debug.LogWarning("Navigation에 'Boss' 에이전트가 없어 보스용 NavMesh를 굽지 못했습니다.");
     }
 
     static int FindAgentType(string name)

@@ -76,6 +76,8 @@ public static class DungeonSetupE7
             EditorUtility.SetDirty(bc);
         }
 
+        DungeonSetupE8.Run();          // 던전을 다시 만들면 장식이 지워지므로 다시 놓기 (NavMesh도 다시 구움)
+
         var scene = EditorSceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
