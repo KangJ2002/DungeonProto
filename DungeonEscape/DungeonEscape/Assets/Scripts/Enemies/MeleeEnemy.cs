@@ -86,6 +86,7 @@ public class MeleeEnemy : EnemyBase
         agent.isStopped = true;
         agent.velocity = Vector3.zero;
         animator.SetTrigger("Attack");
+        AudioManager.Play(SoundId.MeleeWindup, transform.position);
         OnAttackStarted();
     }
 
@@ -119,6 +120,7 @@ public class MeleeEnemy : EnemyBase
     void Strike()
     {
         struck = true;
+        AudioManager.Play(SoundId.MeleeSwing, transform.position + transform.forward);
         Vector3 to = player.position - transform.position;
         float height = Mathf.Abs(to.y);
         to.y = 0f;

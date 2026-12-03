@@ -28,6 +28,16 @@ public class GateDoor : MonoBehaviour
         transform.position = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
     }
 
-    public void Open()  { isOpen = true; }
-    public void Close() { isOpen = false; }
+    // 상태가 바뀔 때만 소리 (이미 열려 있는데 또 열기 → 소리 없음)
+    public void Open()
+    {
+        if (!isOpen) AudioManager.Play(SoundId.DoorOpen, transform.position);
+        isOpen = true;
+    }
+
+    public void Close()
+    {
+        if (isOpen) AudioManager.Play(SoundId.DoorClose, transform.position);
+        isOpen = false;
+    }
 }

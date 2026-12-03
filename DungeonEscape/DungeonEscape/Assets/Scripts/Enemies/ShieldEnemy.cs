@@ -24,6 +24,7 @@ public class ShieldEnemy : MeleeEnemy
         if (Vector3.Angle(transform.forward, from) > blockHalfAngle) return info.amount;
 
         animator.SetTrigger("BlockHit");   // 방패로 받아내는 동작
+        AudioManager.Play(SoundId.ShieldBlock, transform.position + Vector3.up * 1.2f);
         return Mathf.Max(1, Mathf.RoundToInt(info.amount * blockDamageRatio));   // 최소 1
     }
 

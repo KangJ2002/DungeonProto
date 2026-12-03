@@ -34,7 +34,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
         Current = Mathf.Max(0, Current - info.amount);
 
-        Damaged?.Invoke();                            // 등록된 함수들 부르기 (없으면 건너뜀)
+        Damaged?.Invoke();
+        AudioManager.Play2D(IsDead ? SoundId.PlayerDeath : SoundId.PlayerHurt);                            // 등록된 함수들 부르기 (없으면 건너뜀)
         if (impulseSource != null)
             impulseSource.GenerateImpulse();          // 카메라 흔들기
 

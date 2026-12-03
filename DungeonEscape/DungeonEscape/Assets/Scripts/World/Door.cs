@@ -27,6 +27,7 @@ public class Door : MonoBehaviour
             Vector3.Distance(player.position, transform.position) < openDistance)
         {
             opening = true;
+            AudioManager.Play(SoundId.DoorOpen, transform.position);
             if (lockVisual != null) lockVisual.SetActive(false);
         }
 

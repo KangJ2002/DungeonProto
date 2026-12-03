@@ -75,6 +75,8 @@ public class FlyingEnemy : EnemyBase
         if (bar != null) bar.gameObject.SetActive(true);
     }
 
+    protected override SoundId DeathSound => SoundId.WispDeath;   // 뼈 소리 대신 빛이 꺼지는 소리
+
     protected override void UpdateIdle()
     {
         Bob();
@@ -173,6 +175,7 @@ public class FlyingEnemy : EnemyBase
 
     void Shoot()
     {
+        AudioManager.Play(SoundId.EnemyCast, transform.position);
         Vector3 target = player.position + Vector3.up * 0.9f;
         Vector3 dir = (target - transform.position).normalized;
         GameObject orb = PoolManager.Instance.enemyOrb.Get(transform.position, Quaternion.LookRotation(dir));

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // 일시정지 메뉴 (ESC)
 // - ESC: 메뉴 열기 / 닫기. 설정·종료 확인 창이 열려 있으면 한 단계 뒤로
 // - 계속하기 / 설정 / 게임 종료("정말 종료할까요?" 확인)
-// - 설정: 마우스 감도, 화면 밝기 (바꾸면 바로 적용 + 자동 저장), 기본값으로, 뒤로
+// - 설정: 마우스 감도, 화면 밝기, 효과음·음악 크기 (바꾸면 바로 적용 + 자동 저장), 기본값으로, 뒤로
 // 메뉴가 열려 있는 동안 마우스가 풀리고, GameManager가 그걸 보고 세상을 멈춘다.
 public class PauseMenu : MonoBehaviour
 {
@@ -31,6 +31,10 @@ public class PauseMenu : MonoBehaviour
     public Text sensitivityValue;
     public Slider brightnessSlider;
     public Text brightnessValue;
+    public Slider sfxSlider;
+    public Text sfxValue;
+    public Slider musicSlider;
+    public Text musicValue;
 
     [Header("연결")]
     public PlayerLook playerLook;
@@ -54,6 +58,13 @@ public class PauseMenu : MonoBehaviour
         brightnessSlider.minValue = GameSettings.MinBrightness;
         brightnessSlider.maxValue = GameSettings.MaxBrightness;
         sensitivitySlider.onValueChanged.AddListener(v => { GameSettings.SetSensitivity(v); RefreshLabels(); });
+        sfxSlider.minValue = 0f; sfxSlider.maxValue = 1f;
+        musicSlider.minValue = 0f; musicSlider.maxValue = 1f;
+        sfxSlider.onValueChanged.AddListener(v => { GameSettings.SetSfxVolume(v); RefreshLabels(); });
+        musicSlider.onValueChanged.AddListener(v => { GameSettings.SetMusicVolume(v); RefreshLabels(); });
+        // 모든 버튼: 누르면 딸깍 소리
+        foreach (Button b in GetComponentsInChildren<Button>(true))
+            b.onClick.AddListener(() => AudioManager.Play2D(SoundId.UIClick));
         brightnessSlider.onValueChanged.AddListener(v => { GameSettings.SetBrightness(v); RefreshLabels(); });
         RefreshSliders();
 
@@ -74,6 +85,7 @@ public class PauseMenu : MonoBehaviour
     void Open()
     {
         IsOpen = true;
+        AudioManager.Play2D(SoundId.UIClick);
         root.SetActive(true);
         Show(mainPanel);
         RefreshSliders();
@@ -109,6 +121,8 @@ public class PauseMenu : MonoBehaviour
     {
         sensitivitySlider.SetValueWithoutNotify(GameSettings.Sensitivity);
         brightnessSlider.SetValueWithoutNotify(GameSettings.Brightness);
+        sfxSlider.SetValueWithoutNotify(GameSettings.SfxVolume);
+        musicSlider.SetValueWithoutNotify(GameSettings.MusicVolume);
         RefreshLabels();
     }
 
@@ -116,5 +130,7 @@ public class PauseMenu : MonoBehaviour
     {
         sensitivityValue.text = $"{GameSettings.Sensitivity:0.0}배";
         brightnessValue.text = GameSettings.Brightness >= 0f ? $"+{GameSettings.Brightness:0.0}" : $"{GameSettings.Brightness:0.0}";
+        sfxValue.text = $"{Mathf.RoundToInt(GameSettings.SfxVolume * 100)}%";
+        musicValue.text = $"{Mathf.RoundToInt(GameSettings.MusicVolume * 100)}%";
     }
 }

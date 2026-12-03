@@ -233,7 +233,7 @@
   - 1.25배 실측: 문 구멍 폭 2.5 × 높이 3.2, 기둥 2.0, 벽 두께 1.875, 벽 횃불 불꽃은 원점에서 위 1.0·앞 0.76
 - **작업 방식**: 지금은 노트북에서 remote-control로 진행, **실제 Unity 작업은 데스크톱**. 사용자에게 Unity 단계를 하나씩 안내하고 "완료" 보고를 받으며 진행 중. Unity 프로젝트 위치: `C:/DungeonProto/DungeonEscape` (권장). 에셋 zip은 데스크톱 바탕화면에 받아 둠
 
-### 7-1. Unity 진행 상황 (2026-11-29 기준: 0~19단계 + 20-A + 21-A + 정리 완료, 방 확장 명세 확정 → 다음 = E1)
+### 7-1. Unity 진행 상황 (2026-12-03 기준: 0~21-A + 방 확장 E1~E7 + 일시정지·설정 메뉴 + 소리(임시) 코드 완료)
 - 교수님께 중간 진행 상태 제출 완료 (2026-11-28). 10-B 완료.
 - 10-B에서 정한 것: `EnemyOrbData`(speed 10, damage 10, range 40; 지름은 프리팹 0.5 + Hit Radius 0.25), 프리팹 EnemyOrb(Hit Mask Environment+Player)·EnemyOrbHit(보라 `A050FF`), 풀 `enemyOrb`(15)·`enemyOrbHit`(10), GroundEnemy에 orbData·firePoint(0,1.3,0.6)·environmentMask, 시작 타이머 0~interval×0.5 무작위, `EnemyHealthBar`(World Space Canvas, 항상 보임, 빨강 `E03030`, localScale 방식, 2.2m 위, 1m×0.12m). Test 과녁은 12단계에서 지움
 - 12단계 완료: Room1Manager(Enemies 아래 EnemyBase 셈, Key 켜기), KeyPickup(Trigger 1.2), Door(Update+MoveTowards, KayKit door 모델 -1.25,0.26), GameManager(Playing/GameOver/Escaped, 떨어지면 Y<-10 게임오버, timeScale 0, 일시정지=커서 잠금 풀림, 1/클릭 0.5초/R 개발용, 씬 다시 불러오기 → Build Profiles 등록), RoomStatusUI·GameOverlay(Legacy Text). Test 과녁 삭제. 기존 스크립트는 안 고침(상태를 읽어 감)
@@ -262,6 +262,15 @@
 - **git 백업 (2026-11-29)**: 저장소 `C:\DungeonProto` (main, 첫 커밋 dc6626a, 720파일, .git 15MB). .gitignore = Library/Temp/Logs/UserSettings/Build/편집기 파일, 이 저장소만 core.autocrlf=false (Unity 줄바꿈 그대로). 원격(GitHub) 아직 없음 — GitHub Desktop이 설치돼 있어 Publish(Private) 방법을 안내함. 사용자 순서 결정: **백업 → … → 스킬 증빙 문서는 맨 마지막(8번쯤)**. 단계마다 커밋 권장
 - **정리 완료 (2026-11-29)**: 파일명 PlayerAnimator.cs·BossRoomTrigger.cs로 수정(git mv, meta 유지), 스크립트 주석에서 ★ 단계 표시·지난 계획 주석 제거(코드 동일 확인), FireballData.fireDelay 삭제, 안 쓰는 것 삭제(TargetDummy, 머티리얼 7개, SampleScene·SampleSceneProfile, TutorialInfo·Readme). 빌드 테스트는 사용자가 필요 없다고 함. **앞으로 안내하는 코드에는 ★ 단계 표시를 넣지 않거나, 넣으면 다음 정리 때 지운다**
 - **방 확장 명세 확정 (2026-11-29)**: `C:\DungeonProto\spec_expansion.md`. 방 1(20×30) → 방 2(30×30, 빠른 해골·가시) → 방 3(30×40, 단상·방패병·전부) → 복도 C 물약 → 보스방, 한 줄, 모든 방 "다 잡으면 열쇠", 입구 문 닫힘 + 체크포인트(죽으면 이 방 처음부터, 체력 가득, 클릭만), 물약 +40, 방 1도 LevelBuilder로 새로. 몬스터 체력 조금 더(빠른 60, 방패 140), 나머지 수치는 플레이 후 조정. 만드는 순서 E1~E8 (E8 = 20-B 장식), 그다음 안내서·보고서·증빙(맨 끝)
+- **방 확장 진행 (2026-11-29~30, 모두 Editor 메뉴 `Dungeon/...`로 자동화)**
+  - E1 LevelBuilder 방 목록 방식, E2 RoomManager(방마다)·RoomEntryTrigger·체크포인트(GameManager.GotoRoom, 개발용 R·2·3·4)·HealthPotion·HUD(방 N)·게임 오버 "클릭: 이 방 처음부터"(1 키 삭제), E3 빠른 해골 MeleeEnemy(Skeleton_Minion+Blade, Melee_1H_Attack_Chop의 MeleeHit 이벤트 58%, 공격 속도는 AttackSpeed 파라미터 = 0.62/windup), E4 바닥 가시 SpikeTrap(직접 만든 Spikes.obj, phase 0/0.5로 번갈아, 경고 2.5·솟음 2·내려감 3.5초, 깜빡임 1.5회/초), E5 방패병 ShieldEnemy(Rogue+Axe+Shield, 앞 ±60° 파이어볼 20%만, 상체 레이어 Shield, 1초 90° 회전), E6(LevelBuilder에 통합) 방 3 단상·계단(경사로 충돌)
+  - 문 갇힘 문제: 복도에 NoMonsterZone(NavMeshModifierVolume Not Walkable, **Environment 레이어여야 굽기에 들어감**) + 입구 밖으로 되돌아 나가면 문 다시 열기(RoomManager·BossRoomTrigger)
+  - 딱 붙어 쏘기: PlayerAttack 조준점이 1.5m 안·화면과 어긋나면 화면 정면, Projectile 첫 프레임 OverlapSphere
+  - **E7 밸런스 (사용자 결정 2026-11-30)**: 첫 플레이 1분 57초·죽음 0 → 목표 **8~10분**. 방 길이 약 3배(방1 20×90, 방2 30×90, 방3 30×120, 보스 30×30; 30m 구역마다 몬스터 한 무리, 방1 9·방2 12·방3 16), 수치 중간 강화(몬스터 체력 1.5배·피해 1.3배, 파이어볼 0.55초·범위 7초·순간이동 4초, 플레이어 공격 애니 Speed 1.7), 보스 체력 1000 + 소환 도깨비불 3/4 + 빠른 해골 1/2(전부 잡아야 보호막 깨짐). 배치표는 Editor/DungeonSetupE7.cs. 플레이 기록 `[기록]`이 Editor.log에 남음(GameManager.Record, 에디터 전용)
+  - 카메라 어깨 (1.0, 0.3, 0), 조준점 흰색+검은 테두리 30 굵게
+  - **E7 재플레이(밸런스 확인)는 아직 안 함**
+- **일시정지·설정 메뉴 (2026-12-03, 사용자 결정)**: ESC = 메뉴 열기/닫기(설정·확인 창에선 한 단계 뒤로), 계속하기/설정/게임 종료(확인 후 종료), 설정 = 마우스 감도(0.3~3배)·화면 밝기(Post Exposure -1~+1.5)·효과음·음악(0~1), PlayerPrefs 자동 저장. PauseMenu는 항상 켜진 바깥 오브젝트에, 화면은 자식 Menu. PlayerLook은 ESC 처리 안 함(메뉴가 닫혀 있을 때만 클릭으로 다시 잠금). 메뉴 Dungeon/일시정지·설정 메뉴 만들기
+- **소리 (2026-12-03, 사용자 결정)**: 내 공격·몬스터·보스·환경/UI 효과음 전부 + 배경음악 2곡(던전·보스, 보스 깨면 끔) + 설정창 효과음·음악 따로. Kenney 다운로드는 사이트가 브라우저 확인 링크를 요구해 자동 다운로드가 보안 규칙에 막힘 → **임시 소리를 `tools/gensounds.py`로 합성**(Assets/Audio/Generated, 파일 이름 = SoundId). 진짜 소리는 나중에 사용자가 Kenney 팩을 받아 `Assets/Audio/Custom`에 같은 이름으로 넣고 메뉴 `Dungeon/소리 연결` 다시. 코드: Audio/SoundId·SoundLibrary·AudioManager(DontDestroyOnLoad, 목소리 24개 풀, 음악 2개 교차)·LoopSound(횃불). **메뉴 `Dungeon/소리 연결`은 아직 안 누름, 테스트 안 함**
 - 남은 일 목록(2026-11-29 사용자에게 안내): 백업(git), 21-B 증빙 문서, 빌드 테스트, 정리(파일명 오타), 방 확장 설계 → LevelBuilder·NavMesh·조명 → 20-B 장식, unity_guide.md 갱신, 보고서(에셋 출처)
 - 11단계 안내에서 정한 것 (제안): 도깨비불마다 Point Light 하나(33FFE0, 세기 3, 거리 9), 위치 (0,4,-9), 날 수 있는 범위는 컴포넌트 칸(roomCenter, roomHalfSize (9,14), maxY 4.55), 벽은 SphereCast 후 X·Z 따로 미끄러짐, 체력바 0.8 위 폭 60
 - 안내 방식: 단계마다 클릭 위치·코드 전체·확인 체크리스트·"잘 안 될 때" 표. 스크립트는 **파일 전체를 바꿔 넣게** 안내 (사용자가 저장을 잊은 적 있음 → "저장" 강조)

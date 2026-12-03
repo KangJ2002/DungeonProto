@@ -17,7 +17,7 @@ public static class DungeonPauseMenuSetup
     static readonly Color Orange = new Color(1f, 0.63f, 0.24f);   // 주황 (HUD 쿨타임 테두리와 같은 색)
 
     [MenuItem("Dungeon/일시정지·설정 메뉴 만들기")]
-    static void Run()
+    public static void Run()
     {
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
@@ -45,12 +45,14 @@ public static class DungeonPauseMenuSetup
         Button quit = MakeButton("Quit", main, "게임 종료", new Vector2(0, -120));
 
         // ── 설정 창
-        RectTransform set = Panel("SettingsPanel", root, new Vector2(620, 440));
-        Label("Title", set, "설정", 40, new Vector2(0, 160), new Vector2(560, 60), Color.white, true);
-        Slider sens = SliderRow("Sensitivity", set, "마우스 감도", new Vector2(0, 60), out Text sensValue);
-        Slider bright = SliderRow("Brightness", set, "화면 밝기", new Vector2(0, -30), out Text brightValue);
-        Button reset = MakeButton("Reset", set, "기본값으로", new Vector2(-130, -150), new Vector2(220, 56));
-        Button back = MakeButton("Back", set, "뒤로", new Vector2(130, -150), new Vector2(220, 56));
+        RectTransform set = Panel("SettingsPanel", root, new Vector2(620, 580));
+        Label("Title", set, "설정", 40, new Vector2(0, 230), new Vector2(560, 60), Color.white, true);
+        Slider sens = SliderRow("Sensitivity", set, "마우스 감도", new Vector2(0, 140), out Text sensValue);
+        Slider bright = SliderRow("Brightness", set, "화면 밝기", new Vector2(0, 65), out Text brightValue);
+        Slider sfx = SliderRow("Sfx", set, "효과음", new Vector2(0, -10), out Text sfxValue);
+        Slider music = SliderRow("Music", set, "음악", new Vector2(0, -85), out Text musicValue);
+        Button reset = MakeButton("Reset", set, "기본값으로", new Vector2(-130, -210), new Vector2(220, 56));
+        Button back = MakeButton("Back", set, "뒤로", new Vector2(130, -210), new Vector2(220, 56));
 
         // ── 종료 확인 창
         RectTransform conf = Panel("ConfirmPanel", root, new Vector2(460, 240));
@@ -68,6 +70,8 @@ public static class DungeonPauseMenuSetup
         pm.resetButton = reset; pm.backButton = back; pm.quitYesButton = yes; pm.quitNoButton = no;
         pm.sensitivitySlider = sens; pm.sensitivityValue = sensValue;
         pm.brightnessSlider = bright; pm.brightnessValue = brightValue;
+        pm.sfxSlider = sfx; pm.sfxValue = sfxValue;
+        pm.musicSlider = music; pm.musicValue = musicValue;
         GameObject player = scene.GetRootGameObjects().First(g => g.name == "Player");
         pm.playerLook = player.GetComponent<PlayerLook>();
         pm.playerHealth = player.GetComponent<PlayerHealth>();

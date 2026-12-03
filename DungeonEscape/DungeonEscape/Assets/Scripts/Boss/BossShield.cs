@@ -30,6 +30,7 @@ public class BossShield : MonoBehaviour, IDamageable
 
     public void Show()
     {
+        AudioManager.Play(SoundId.ShieldUp, transform.position);
         IsActive = true;
         rend.enabled = true;
         col.enabled = true;
@@ -39,6 +40,7 @@ public class BossShield : MonoBehaviour, IDamageable
 
     public void Break()
     {
+        AudioManager.Play(SoundId.ShieldBreak, transform.position);
         Hide();
         GameObject fx = PoolManager.Instance.shieldBreak.Get(transform.position, Quaternion.identity);
         fx.GetComponent<PooledEffect>().SetColor(bossLight.color);   // 지금 보스 빛 색으로
@@ -53,6 +55,7 @@ public class BossShield : MonoBehaviour, IDamageable
 
     public void TakeDamage(DamageInfo info)
     {
+        AudioManager.Play(SoundId.ShieldHit, info.point);
         hitGlow = 0.3f;
     }
 

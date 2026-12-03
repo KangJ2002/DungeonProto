@@ -160,6 +160,7 @@ public class BossController : MonoBehaviour, IDamageable
     {
         if (state != BossState.Sleep) return;
         SetState(BossState.Wake);
+        AudioManager.Play(SoundId.BossWake, transform.position);
         PlayAnim("Wake");                     // 바닥에서 일어나기
     }
 
@@ -233,6 +234,7 @@ public class BossController : MonoBehaviour, IDamageable
         if (p == BossPattern.Blast)
         {
             blastWarn = CastFloorBlast();
+            AudioManager.Play(SoundId.BossBlastWarn, transform.position);
             SetState(BossState.Attack);
             PlayAnim("Blast");                // 팔을 들어 올리는 동작
         }
@@ -335,6 +337,7 @@ public class BossController : MonoBehaviour, IDamageable
         shieldBlastAnim = false;
         SetState(BossState.Summon);
         animator.SetFloat("Speed", 0f);       // 소환 동작이 끝나면 대기 자세로
+        AudioManager.Play(SoundId.BossSummon, transform.position);
         PlayAnim("Summon");                   // 소환 동작 (끝나면 Animator가 Locomotion으로)
     }
 
@@ -349,6 +352,7 @@ public class BossController : MonoBehaviour, IDamageable
         if (shieldBlastTimer <= 0f)
         {
             blastWarn = CastFloorBlast();
+            AudioManager.Play(SoundId.BossBlastWarn, transform.position);
             castTimer = 0f;
             shieldBlastTimer = blastWarn + AttackInterval * data.shieldBlastIntervalMult;
             PlayAnim("Blast");
@@ -383,6 +387,7 @@ public class BossController : MonoBehaviour, IDamageable
     {
         phase = 2;
         if (roarImpulse != null) roarImpulse.GenerateImpulse();
+        AudioManager.Play(SoundId.BossRoar, transform.position);
         SetState(BossState.Roar);
         PlayAnim("Roar");
     }
@@ -438,6 +443,7 @@ public class BossController : MonoBehaviour, IDamageable
 
     void FireFan(bool shiftHalf)
     {
+        AudioManager.Play(SoundId.BossFan, transform.position + Vector3.up * 3f);
         int count = phase == 2 ? data.fanCount2 : data.fanCount;
         Vector3 origin = transform.position + Vector3.up * 2.8f + transform.forward * 1f;
         Vector3 chest = player.position + Vector3.up * 0.9f;
@@ -476,6 +482,7 @@ public class BossController : MonoBehaviour, IDamageable
         {
             amount *= data.weakDamageMult;
             PoolManager.Instance.weakSpark.Get(weakPos, Quaternion.identity);
+            AudioManager.Play(SoundId.WeakHit, weakPos);
             Debug.Log($"약점 명중! {amount} 피해");
         }
 
@@ -522,6 +529,7 @@ public class BossController : MonoBehaviour, IDamageable
 
         // 애니메이션·길찾기·몸통 판정 끄고, 뼈 물리 켜고, 맞은 방향으로 밀기
         ragdoll.Activate(info.point, info.direction, data.ragdollForce);
+        AudioManager.Play(SoundId.BossDeath, transform.position);
 
         GameManager.Instance.OnBossDefeated();
     }

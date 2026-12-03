@@ -7,6 +7,7 @@ public class Projectile : MonoBehaviour
     [Header("맞는 판정")]
     public float hitRadius = 0.3f;
     public LayerMask hitMask;
+    public SoundId hitSound = SoundId.None;   // 맞았을 때 소리 (파이어볼 / 적 마법구)
     public bool isPlayerFireball = true;
 
     Vector3 direction;
@@ -77,6 +78,7 @@ public class Projectile : MonoBehaviour
     // 맞았을 때: 피해 주기 + 맞은 효과 + 풀로 돌아가기
     void HitTarget(Collider col, Vector3 point)
     {
+        AudioManager.Play(hitSound, point);
         IDamageable target = col.GetComponentInParent<IDamageable>();
         if (target != null)
         {

@@ -19,6 +19,8 @@ public class PlayerController : MonoBehaviour
     PlayerLook look;
     float velocityY;
     float teleportTimer;
+    bool wasGrounded = true;    // 지난 프레임에 땅에 있었는지 (착지 소리용)
+    float stepTimer;            // 다음 발소리까지
 
     public Vector3 HorizontalVelocity { get; private set; }
     public bool IsGrounded { get; private set; }
@@ -64,12 +66,25 @@ public class PlayerController : MonoBehaviour
         if (controller.isGrounded && velocityY < 0f)
             velocityY = -2f;
         if (controller.isGrounded && actions.Player.Jump.WasPressedThisFrame())
+        {
             velocityY = Mathf.Sqrt(2f * data.gravity * data.jumpHeight);
+            AudioManager.Play(SoundId.Jump, transform.position);
+        }
         velocityY -= data.gravity * Time.deltaTime;
 
         // 5) 실제로 움직이기
         controller.Move((move + Vector3.up * velocityY) * Time.deltaTime);
         IsGrounded = controller.isGrounded;
+
+        // 소리: 세게 떨어져 땅에 닿으면 착지 소리, 땅에서 움직이면 0.32초마다 발소리
+        if (IsGrounded && !wasGrounded && velocityY < -6f) AudioManager.Play(SoundId.Land, transform.position);
+        wasGrounded = IsGrounded;
+        if (IsGrounded && move.sqrMagnitude > 1f)
+        {
+            stepTimer -= Time.deltaTime;
+            if (stepTimer <= 0f) { stepTimer = 0.32f; AudioManager.Play(SoundId.Footstep, transform.position); }
+        }
+        else stepTimer = 0.1f;
 
         // 6) 몸은 좌우 각도만 따라 돎
         transform.rotation = yawRot;
@@ -98,6 +113,7 @@ public class PlayerController : MonoBehaviour
         controller.enabled = true;
 
         teleportTimer = data.teleportCooldown;
+        AudioManager.Play(SoundId.Teleport, transform.position);
 
         SpawnFlash(start);
         SpawnFlash(transform.position);

@@ -25,7 +25,8 @@ public class SpikeTrap : MonoBehaviour
     PlayerHealth playerHealth;
     Material warnMat;
     float timer;
-    bool hitThisRise;                 // 이번에 솟았을 때 이미 때렸는지
+    bool hitThisRise;
+    bool wasWarning, wasUp;           // 지난 프레임 상태 (소리를 한 번만 내려고)                 // 이번에 솟았을 때 이미 때렸는지
 
     void Start()
     {
@@ -45,6 +46,13 @@ public class SpikeTrap : MonoBehaviour
 
         // 1) 가시 높이: 솟는 구간이면 위로, 아니면 아래로 (빠르게)
         bool up = t >= upStart;
+
+        // 소리: 경고가 시작될 때, 솟는 순간
+        bool warning = t >= warnStart && !up;
+        if (warning && !wasWarning) AudioManager.Play(SoundId.SpikeWarn, transform.position);
+        if (up && !wasUp) AudioManager.Play(SoundId.SpikeUp, transform.position);
+        wasWarning = warning;
+        wasUp = up;
         float targetY = up ? RaisedY : LoweredY;
         Vector3 lp = spikes.localPosition;
         lp.y = Mathf.MoveTowards(lp.y, targetY, (RaisedY - LoweredY) / MoveTime * Time.deltaTime);

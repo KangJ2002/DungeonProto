@@ -92,7 +92,8 @@ public class FloorBlast : MonoBehaviour
             target.TakeDamage(new DamageInfo { amount = damage, point = p, direction = Vector3.up });
         }
 
-        PoolManager.Instance.floorBlastBoom.Get(c, Quaternion.identity);   // 빨강 + 보라 불꽃
+        PoolManager.Instance.floorBlastBoom.Get(c, Quaternion.identity);
+        AudioManager.Play(SoundId.BossBlastBoom, c);   // 빨강 + 보라 불꽃
     }
 
     void SetAlpha(float a)

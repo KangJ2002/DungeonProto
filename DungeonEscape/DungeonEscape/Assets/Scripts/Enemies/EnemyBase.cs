@@ -67,6 +67,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     // 맞았지만 살아 있을 때 (물려받는 스크립트가 필요하면 내용을 채움. 예: 움찔 애니)
     protected virtual void OnHit(DamageInfo info) { }
 
+    // 죽을 때 소리 (해골 = 뼈가 우르르, 도깨비불은 바꿈)
+    protected virtual SoundId DeathSound => SoundId.BoneDeath;
+
     // 실제로 받을 피해 (방패병은 앞에서 온 파이어볼을 20%로 줄임). 0 이하면 아무 일도 없음
     protected virtual int ModifyDamage(DamageInfo info) { return info.amount; }
 
@@ -78,6 +81,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
         health = Mathf.Max(0, health - amount);
         StartFlash();
+        AudioManager.Play(health > 0 ? SoundId.EnemyHurt : DeathSound, transform.position + Vector3.up);
 
         if (health <= 0)
         {

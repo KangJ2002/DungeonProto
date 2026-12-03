@@ -30,6 +30,7 @@ public class KeyPickup : MonoBehaviour
         if (!other.CompareTag("Player")) return;   // 플레이어만
 
         room.PickUpKey();
+        AudioManager.Play2D(SoundId.KeyPickup);
         gameObject.SetActive(false);               // 열쇠 사라짐
     }
 }

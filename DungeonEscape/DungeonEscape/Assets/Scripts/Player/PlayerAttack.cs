@@ -132,6 +132,7 @@ public class PlayerAttack : MonoBehaviour
 
         PoolManager pools = PoolManager.Instance;
         GameObject ball = pools.fireball.Get(origin, Quaternion.LookRotation(dir));
+        AudioManager.Play(SoundId.FireballCast, origin);
         ball.GetComponent<Projectile>().Launch(dir, fireData.speed, fireData.damage, fireData.range,
                                                pools.fireballHit);
     }
@@ -216,6 +217,7 @@ public class PlayerAttack : MonoBehaviour
         }
 
         aoeTimer = aoeData.cooldown;
+        AudioManager.Play(SoundId.AoeBlast, center);
         PoolManager.Instance.aoeBlast.Get(center + Vector3.up * 1f, Quaternion.identity);
     }
 

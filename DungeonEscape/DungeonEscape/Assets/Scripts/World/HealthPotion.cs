@@ -30,6 +30,7 @@ public class HealthPotion : MonoBehaviour
         if (health == null || health.IsDead || health.Current >= health.Max) return;
 
         health.Heal(healAmount);
+        AudioManager.Play2D(SoundId.PotionPickup);
         gameObject.SetActive(false);
     }
 }

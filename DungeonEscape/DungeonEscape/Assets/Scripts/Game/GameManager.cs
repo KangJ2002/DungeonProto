@@ -57,6 +57,7 @@ public class GameManager : MonoBehaviour
             deathCount = 0;
         }
         Record($"시작 (방 {start})");
+        AudioManager.PlayMusic(MusicId.Dungeon);       // 보스방에서 다시 시작해도 보스가 깨기 전엔 던전 음악
 
         // 시작 방보다 앞의 방은 "이미 깸"
         foreach (RoomManager r in RoomManager.All)
@@ -131,12 +132,14 @@ public class GameManager : MonoBehaviour
     {
         CurrentRoom = 4;
         Record($"보스방 입장 (체력 {playerHealth.Current})");
+        AudioManager.PlayMusic(MusicId.Boss);
     }
 
     // BossController가 죽을 때 부름
     public void OnBossDefeated()
     {
         exitDoor.Open();
+        AudioManager.PlayMusic(MusicId.None);          // 보스가 쓰러지면 음악이 잦아듦
     }
 
     // EscapeTrigger가 부름
@@ -145,6 +148,7 @@ public class GameManager : MonoBehaviour
         if (State != GameState.Playing) return;
         State = GameState.Escaped;
         Record($"탈출 성공! 총 죽은 횟수 {deathCount}");
+        AudioManager.Play2D(SoundId.Escape);
         EndGame();
     }
 
@@ -152,6 +156,7 @@ public class GameManager : MonoBehaviour
     {
         deathCount++;
         Record($"죽음 (방 {CurrentRoom}, {deathCount}번째)");
+        AudioManager.Play2D(SoundId.GameOver);
         State = GameState.GameOver;
         EndGame();
     }

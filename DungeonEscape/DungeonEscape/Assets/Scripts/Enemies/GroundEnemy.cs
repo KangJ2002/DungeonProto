@@ -176,6 +176,7 @@ public class GroundEnemy : EnemyBase
     // 쏘는 순간의 플레이어 가슴으로 직선
     void Shoot()
     {
+        AudioManager.Play(SoundId.EnemyCast, firePoint.position);
         Vector3 target = player.position + Vector3.up * 0.9f;
         Vector3 dir = (target - firePoint.position).normalized;
 
