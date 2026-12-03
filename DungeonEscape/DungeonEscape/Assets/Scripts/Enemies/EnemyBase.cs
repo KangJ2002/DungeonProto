@@ -103,6 +103,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         if (health <= 0)
         {
             state = EnemyState.Dead;
+            if (info.amount < 9999) GameManager.CountKill();   // 보스가 소환체를 없앤 것은 안 셈
             OnDeath(info);
             return;
         }
