@@ -25,8 +25,10 @@ public class GameOverlay : MonoBehaviour
                 $"죽은 횟수  {GameManager.Deaths}번",
                 "",
                 "클릭: 시작 화면으로");
-            sub.verticalOverflow = VerticalWrapMode.Overflow;   // 여러 줄이 잘리지 않게
             Show($"탈출 성공!  등급 {GameManager.Grade()}", result, false);
+            // 여러 줄: 가운데 정렬이면 위로도 넘쳐서 제목과 겹침 → 칸 위쪽부터 아래로 쓰기
+            sub.verticalOverflow = VerticalWrapMode.Overflow;
+            sub.alignment = TextAnchor.UpperCenter;
         }
         else if (gm.IsPaused && !PauseMenu.IsOpen)
             Show("일시정지", "화면을 클릭하면 계속", false);   // 창 밖을 눌러 마우스가 풀렸을 때
@@ -37,6 +39,7 @@ public class GameOverlay : MonoBehaviour
     void Show(string titleText, string subText, bool showDevHint)
     {
         panel.SetActive(true);
+        sub.alignment = TextAnchor.MiddleCenter;   // 기본은 한 줄 가운데 (탈출 화면만 위에서 정렬을 바꿈)
         title.text = titleText;
         sub.text = subText;
 
