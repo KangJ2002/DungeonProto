@@ -280,6 +280,12 @@
   3. 시작 화면에 "게임 방법" 창(조작 + 규칙) — DungeonTitleSetup에 포함
   4. 탈출 결과 화면: 걸린 시간(GameManager.playTime, 시작 화면·일시정지 제외), 죽은 횟수, 등급 S/A/B/C(제안 기준: S 8분·0회, A 12분·2회 이하, B 18분 또는 5회 이하)
   5. 화면 전환 ScreenFader(DontDestroyOnLoad 캔버스, sortingOrder 1000): 켤 때 검은 화면에서 밝아짐, GotoRoom = 0.4초 어두워짐 → 불러오기 → 0.6초 밝아짐
+- **동굴 던전으로 개편 (2026-12-07, 사용자 결정)**: 직선 감옥 → **휘어진 동굴**. 구역마다 좌우로 번갈아 반타원처럼 휨(구역1 왼쪽 14m, 2 오른쪽 16m, 3 왼쪽 18m), 30m 칸마다 넓은 동굴 방(반폭 11/13/14) ↔ 좁은 목(반폭 4.5), 구역 사이 곧은 통로, 끝은 **둥근 보스 동굴(반지름 16, 가운데 z -337)** + 출구 통로. **열쇠·구역 사이 문 없음, 막힘 없이 자유 진행**(구역 다 잡으면 물약만), 체크포인트 4곳 그대로, 길 안내 그대로(화살표는 동굴 길을 따라 20m 앞을 가리킴), 배치 고정, 목표 8~10분 유지. 보스 동굴 입구·출구는 **바위 문**(Kenney gate-rock, GateDoor 그대로)
+  - 에셋(CC0): **Kenney Modular Cave Kit**(벽·바닥·종유석·바위 문, 색은 **푸른 회색 variation-a**, 1.25배) + **KayKit Forest Nature Pack FREE**(바위 기둥·벽가 바위·자갈). 원본 zip은 `downloads/`(git 제외), 쓰는 것만 `Assets/Models/Cave`·`Assets/Models/Rocks`. 천장은 직접 만든 둥근 바위 메시(`Models/Generated/CaveCeiling.asset`, 어두운 색, 충돌 있음)
+  - 코드: `LevelBuilder.cs` = 모양 계산만(CenterX/HalfWidth/CeilingAt/Inside/Forward/ZonePoint), 메뉴 **`Dungeon/동굴 던전 만들기`**(Editor/DungeonCaveSetup.cs + DungeonCaveLayout(몬스터 표) + DungeonCaveDecor(장식))가 전부 다시 만듦(시작 화면 포함, NavMesh 굽기, 저장). 옛 E1·E2·E4·E7·E8 메뉴 삭제. 벽은 테두리 선을 3.6m마다 따라 Kenney 벽(폭 5m)을 세움 + 충돌 상자, 기둥은 바위(충돌 0.6배), 횃불은 바닥에 세운 TorchStand 프리팹(KayKit torch + 기존 빛)
+  - 장식 테마: 구역1 서재 / 2 창고 / 3 무기고(단상 칸 제외), 깃발 없음. 구역 이름(제안): 동굴 입구의 서재 / 버려진 창고 / 해골들의 무기고. 방 3 단상 = 솟은 바위(높이 2.5, 길이 10) + KayKit 계단 경사로 4m
+  - BossController 장판 위치 검사를 원형으로, roomHalfSize = 반지름 16. 게임 오버 문구 "이 구역 처음부터"
+  - **아직 Unity에서 한 번도 안 돌림** → 메뉴 실행 후 로그·모습 확인 필요
 - **테스트 대기 중인 메뉴 순서**: 소리 연결 → 시작 화면 만들기 → 보스 등장 연출 만들기 → E8 장식 배치 (그다음 E7 밸런스 재플레이)
 - 남은 일 목록(2026-11-29 사용자에게 안내): 백업(git), 21-B 증빙 문서, 빌드 테스트, 정리(파일명 오타), 방 확장 설계 → LevelBuilder·NavMesh·조명 → 20-B 장식, unity_guide.md 갱신, 보고서(에셋 출처)
 - 11단계 안내에서 정한 것 (제안): 도깨비불마다 Point Light 하나(33FFE0, 세기 3, 거리 9), 위치 (0,4,-9), 날 수 있는 범위는 컴포넌트 칸(roomCenter, roomHalfSize (9,14), maxY 4.55), 벽은 SphereCast 후 X·Z 따로 미끄러짐, 체력바 0.8 위 폭 60

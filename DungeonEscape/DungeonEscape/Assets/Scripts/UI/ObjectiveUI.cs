@@ -2,14 +2,15 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 길 안내 (목표 문구 + 방향 화살표 + 방 입장 카드)
-// - 화면 위 가운데: 지금 할 일 한 줄 ("몬스터를 모두 처치하라 (남은 수 5)" → "열쇠를 주워라" → "열쇠로 문을 열어라" ...)
-// - 방향 화살표: 열쇠·문·다음 방 입구를 가리킴. 화면 안이면 그 위에 떠 있고, 밖이면 화면 테두리에 붙어 방향을 가리킴 + 거리(m)
-// - 입장 카드: 방에 들어가면 "방 2 — 창고" + "체크포인트 저장"이 크게 떴다 사라짐 (= 체크포인트 알림)
+// - 화면 위 가운데: 지금 할 일 한 줄 ("동굴 깊은 곳으로 나아가라 (이 구역 몬스터 5)" → "감옥의 파수꾼을 쓰러뜨려라" → "출구로 탈출하라")
+// - 방향 화살표: 다음 구역 입구·보스 동굴 입구·출구를 가리킴. 화면 안이면 그 위에 떠 있고, 밖이면 화면 테두리에 붙어 방향을 가리킴 + 거리(m)
+//   (열쇠 없이 이어진 동굴이라 몬스터를 다 잡지 않아도 지나갈 수 있음)
+// - 입장 카드: 구역에 들어가면 "구역 2 — 버려진 창고" + "체크포인트 저장"이 크게 떴다 사라짐 (= 체크포인트 알림)
 // - 오른쪽 위 임시 방 정보(RoomStatus)는 끔
 // GameManager가 시작할 때 Create()로 HUD 아래에 코드로 만든다 (씬 설정이 필요 없음)
 public class ObjectiveUI : MonoBehaviour
 {
-    static readonly string[] RoomNames = { "", "마법사의 서재", "창고", "무기고" };
+    static readonly string[] RoomNames = { "", "동굴 입구의 서재", "버려진 창고", "해골들의 무기고" };
     static readonly Color Gold = new Color(1f, 0.82f, 0.3f);
 
     Text objective;
@@ -25,6 +26,7 @@ public class ObjectiveUI : MonoBehaviour
     BossController boss;
     BossRoomTrigger bossTrigger;
     GameObject bossBar;
+    Transform guide;          // 화살표가 실제로 가리키는 점: 목표까지 동굴 길을 따라 20m 앞
     Font font;
 
     public static void Create()
@@ -54,6 +56,9 @@ public class ObjectiveUI : MonoBehaviour
         bossBar = bb != null ? bb.gameObject : null;
 
         // 목표 문구 (위 가운데)
+        guide = new GameObject("GuidePoint").transform;   // 보이지 않는 점 (화살표용)
+        guide.SetParent(transform, false);
+
         objective = MakeText("Goal", transform, 28, Color.white, new Vector2(0.5f, 1f), new Vector2(0, -36), new Vector2(1000, 44));
 
         // 화살표 + 거리
@@ -92,7 +97,7 @@ public class ObjectiveUI : MonoBehaviour
             if (boss != null && boss.IsAlive)
             {
                 bool entered = boss.State != BossState.Sleep;
-                goal = entered ? "감옥의 파수꾼을 쓰러뜨려라" : "보스방으로 들어가라";
+                goal = entered ? "감옥의 파수꾼을 쓰러뜨려라" : "보스 동굴로 들어가라";
                 if (!entered && bossTrigger != null) target = bossTrigger.entranceDoor.transform;
             }
             else
@@ -107,55 +112,30 @@ public class ObjectiveUI : MonoBehaviour
             if (room == null) { ShowArrow(null); return; }
             AnnounceRoomOnEnter(room, n);
 
-            if (!room.Entered)
-            {
-                goal = "앞으로 나아가라";
-                if (room.entranceDoor != null) target = room.entranceDoor.transform;
-            }
-            else if (!room.Cleared)
-            {
-                goal = $"몬스터를 모두 처치하라  (남은 수 {room.RemainingEnemies})";
-            }
-            else if (!room.HasKey)
-            {
-                goal = "열쇠를 주워라";
-                if (room.key != null && room.key.activeInHierarchy) target = room.key.transform;
-            }
-            else
-            {
-                // 열쇠 있음: 이 방 출구 문 → (문이 열렸으면) 다음 방 입구
-                Door exit = FindExitDoor(room);
-                bool opened = exit != null && exit.transform.position.y > 0.5f;
-                if (!opened)
-                {
-                    goal = "열쇠로 문을 열어라";
-                    if (exit != null) target = exit.transform;
-                }
-                else
-                {
-                    goal = "앞으로 나아가라";
-                    RoomManager next = RoomManager.Get(n + 1);
-                    if (next != null && next.entranceDoor != null) target = next.entranceDoor.transform;
-                    else if (bossTrigger != null) target = bossTrigger.entranceDoor.transform;
-                }
-            }
+            // 다음 목표 지점: 다음 구역의 시작 위치, 구역 3 다음은 보스 동굴 입구
+            RoomManager next = RoomManager.Get(n + 1);
+            if (next != null && next.spawnPoint != null) target = next.spawnPoint;
+            else if (bossTrigger != null) target = bossTrigger.entranceDoor.transform;
+
+            int alive = room.Entered ? room.RemainingEnemies : 0;
+            goal = alive > 0 ? $"동굴 깊은 곳으로 나아가라  (이 구역 몬스터 {alive})" : "동굴 깊은 곳으로 나아가라";
         }
 
         objective.text = goal;
         // 보스 체력바가 위에 있으면 그 아래로
         bool barShown = bossBar != null && bossBar.activeInHierarchy;
         objective.rectTransform.anchoredPosition = new Vector2(0, barShown ? -150 : -36);
-        ShowArrow(target);
+        ShowArrow(AlongCave(target), target);
         UpdateCard();
     }
 
-    // 방에 들어가면 입장 카드 (방이 바뀔 때 한 번)
+    // 구역에 들어가면 입장 카드 (구역이 바뀔 때 한 번)
     void AnnounceRoomOnEnter(RoomManager room, int n)
     {
         if (room.Entered && announcedRoom != n)
         {
             announcedRoom = n;
-            cardTitle.text = $"방 {n} — {RoomNames[Mathf.Clamp(n, 0, RoomNames.Length - 1)]}";
+            cardTitle.text = $"구역 {n} — {RoomNames[Mathf.Clamp(n, 0, RoomNames.Length - 1)]}";
             cardTimer = 0f;
         }
     }
@@ -170,15 +150,21 @@ public class ObjectiveUI : MonoBehaviour
         if (cardTimer > 3.1f) { card.alpha = 0f; cardTimer = -1f; }
     }
 
-    Door FindExitDoor(RoomManager room)
+    // 동굴이 휘어 있어서 먼 목표를 곧장 가리키면 바위벽을 가리킴
+    // → 목표가 20m보다 멀면, 동굴 길 가운데를 따라 20m 앞 지점을 대신 가리킨다
+    Transform AlongCave(Transform target)
     {
-        foreach (Door d in FindObjectsByType<Door>(FindObjectsSortMode.None))
-            if (d.room == room) return d;
-        return null;
+        if (target == null) return null;
+        float goalZ = target.position.z;
+        if (player.position.z - goalZ <= 20f) return target;
+        float z = player.position.z - 20f;
+        guide.position = new Vector3(LevelBuilder.CenterX(z), 0f, z);
+        return guide;
     }
 
     // 화살표: 화면 안이면 대상 위에 떠서 아래를 가리키고, 밖이면 테두리에서 그쪽을 가리킴
-    void ShowArrow(Transform target)
+    // goal = 거리를 잴 진짜 목표 (없으면 target)
+    void ShowArrow(Transform target, Transform goal = null)
     {
         bool on = target != null;
         arrow.gameObject.SetActive(on);
@@ -212,7 +198,9 @@ public class ObjectiveUI : MonoBehaviour
         arrow.position = pos;
         arrow.localRotation = Quaternion.Euler(0f, 0f, angle);
 
-        float meters = Vector3.Distance(player.position, target.position);
+        if (goal == null) goal = target;
+        // 거리: 동굴 길을 따라 대략 (앞뒤 거리 + 옆 거리)
+        float meters = Mathf.Abs(player.position.z - goal.position.z) + Mathf.Abs(player.position.x - goal.position.x) * 0.5f;
         distance.text = $"{meters:0}m";
         distance.rectTransform.position = pos + new Vector2(0, inside ? 36f : -36f);
     }

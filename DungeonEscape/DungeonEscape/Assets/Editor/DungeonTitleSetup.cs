@@ -14,7 +14,7 @@ using UI = DungeonPauseMenuSetup;   // UI 만들기 도우미 (일시정지 메�
 public static class DungeonTitleSetup
 {
     [MenuItem("Dungeon/시작 화면 만들기")]
-    static void Run()
+    public static void Run()
     {
         UI.InitResources();
         var scene = EditorSceneManager.GetActiveScene();
@@ -75,13 +75,13 @@ public static class DungeonTitleSetup
             25, new Vector2(-270, 20), new Vector2(480, 330), Color.white, false, TextAnchor.UpperLeft);
         UI.Label("RulesHead", how, "규칙", 30, new Vector2(270, 195), new Vector2(460, 44), UI.Orange, true);
         UI.Label("Rules", how, string.Join("\n",
-            "• 방의 몬스터를 모두 쓰러뜨리면 열쇠가 나타난다",
-            "• 열쇠를 들고 문으로 가면 다음 방으로",
-            "• 방에 들어가면 체크포인트. 죽으면 그 방 처음부터",
+            "• 동굴 깊은 곳으로 나아가 감옥의 파수꾼을 쓰러뜨려라",
+            "• 금색 화살표가 갈 길을 알려 준다",
+            "• 구역에 들어가면 체크포인트. 죽으면 그 구역 처음부터",
             "• 빨간 바닥은 곧 터지거나 가시가 솟는다 — 피하라",
             "• 방패병은 정면 공격을 막는다 — 옆·뒤를 노려라",
             "• 보스가 노랗게 빛나면 눈·가슴을 맞혀라 (2배)",
-            "• 빨간 물약: 체력 +40"),
+            "• 구역의 몬스터를 다 잡으면 빨간 물약 (체력 +40)"),
             23, new Vector2(270, 20), new Vector2(500, 330), Color.white, false, TextAnchor.UpperLeft);
         Button howBack = UI.MakeButton("Back", how, "뒤로", new Vector2(0, -255), new Vector2(240, 60));
 

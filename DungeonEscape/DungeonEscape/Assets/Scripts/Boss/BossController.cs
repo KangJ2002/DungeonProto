@@ -31,8 +31,8 @@ public class BossController : MonoBehaviour, IDamageable
     public LayerMask weakPointMask;
 
     [Header("방")]
-    public Vector3 roomCenter = new Vector3(0f, 0f, -136f);
-    public float roomHalfSize = 15f;
+    public Vector3 roomCenter = new Vector3(0f, 0f, -337f);
+    public float roomHalfSize = 16f;      // 둥근 보스 동굴의 반지름
 
     [Header("확인용 (보기만 하세요)")]
     [SerializeField] BossState state = BossState.Sleep;
@@ -427,8 +427,9 @@ public class BossController : MonoBehaviour, IDamageable
             Vector2 r = Random.insideUnitCircle * data.blastRandomRange;
             Vector3 p = Ground(player.position) + new Vector3(r.x, 0f, r.y);
 
-            if (Mathf.Abs(p.x - roomCenter.x) > roomHalfSize - 1f) continue;
-            if (Mathf.Abs(p.z - roomCenter.z) > roomHalfSize - 1f) continue;
+            // 둥근 보스 동굴 안쪽(벽에서 2m 이상)만
+            Vector2 fromCenter = new Vector2(p.x - roomCenter.x, p.z - roomCenter.z);
+            if (fromCenter.magnitude > roomHalfSize - 2f) continue;
 
             found = p;
             bool farEnough = true;

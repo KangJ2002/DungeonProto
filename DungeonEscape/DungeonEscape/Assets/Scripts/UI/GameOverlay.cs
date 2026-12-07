@@ -15,7 +15,7 @@ public class GameOverlay : MonoBehaviour
         if (TitleScreen.IsShowing) { panel.SetActive(false); return; }
 
         if (gm.State == GameManager.GameState.GameOver)
-            Show("게임 오버", "클릭: 이 방 처음부터", true);
+            Show("게임 오버", "클릭: 이 구역 처음부터", true);
         else if (gm.State == GameManager.GameState.Escaped)
         {
             // 결과: 걸린 시간, 죽은 횟수, 등급
