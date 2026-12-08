@@ -29,6 +29,8 @@ public class HitFeedback : MonoBehaviour
     }
 
     class Number { public Text text; public Vector3 world; public float t; }
+    const int MaxNumbers = 24;          // 한꺼번에 보이는 숫자 최대 (넘으면 가장 오래된 것을 다시 씀)
+    static float lastStopAt = -1f;
     readonly List<Number> numbers = new List<Number>();
     const float NumberLife = 0.8f;
 
@@ -51,6 +53,9 @@ public class HitFeedback : MonoBehaviour
         }
         instance.ShowMarker(kind);
 
+        // 멈칫: 0.15초에 한 번까지 (여러 발이 한꺼번에 맞으면 계속 멈춰서 슬로모션이 되지 않게)
+        if (Time.unscaledTime - lastStopAt < 0.15f) return;
+        lastStopAt = Time.unscaledTime;
         float stop = (big || kind == HitKind.Kill || kind == HitKind.Weak) ? 0.06f : 0.03f;
         HitStopUntil = Mathf.Max(HitStopUntil, Time.unscaledTime + stop);
     }
@@ -65,6 +70,7 @@ public class HitFeedback : MonoBehaviour
         var rt = (RectTransform)go.transform;
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
         rt.offsetMin = rt.offsetMax = Vector2.zero;
+        go.AddComponent<Canvas>();     // 숫자가 매 프레임 움직여도 HUD 전체를 다시 그리지 않게 (따로 그림)
         Transform pause = hud.transform.Find("TitleScreen");
         if (pause == null) pause = hud.transform.Find("PauseMenu");
         if (pause != null) go.transform.SetSiblingIndex(pause.GetSiblingIndex());   // 메뉴 화면보다 아래
@@ -109,6 +115,11 @@ public class HitFeedback : MonoBehaviour
     {
         // 쉬고 있는 글자를 다시 쓰거나, 없으면 새로 (풀과 같은 생각)
         Number n = numbers.Find(x => !x.text.gameObject.activeSelf);
+        if (n == null && numbers.Count >= MaxNumbers)
+        {
+            n = numbers[0];
+            foreach (Number x in numbers) if (x.t > n.t) n = x;     // 가장 오래된 것
+        }
         if (n == null)
         {
             RectTransform rt = NewRect("Damage", transform);

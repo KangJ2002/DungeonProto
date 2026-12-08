@@ -6,7 +6,7 @@ public class BossData : ScriptableObject
 {
     [Header("기본")]
     public string bossName = "감옥의 파수꾼";
-    public int maxHealth = 1000;
+    public int maxHealth = 5000;
     public float moveSpeed = 2f;
     public float bodyRadius = 1.2f;
     public float stopDistance = 2f;

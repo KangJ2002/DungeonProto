@@ -13,9 +13,9 @@ public static class Upgrades
     // ── 수치 ──
     public const int MaxStack = 3;              // 겹치는 강화의 최대 단계
     public const float MultiShotGap = 0.12f;    // 연발: 발 사이 간격
-    public const float MultiShotDamage = 0.7f;  //       두 번째 발부터 피해 비율
+    public const float MultiShotDamage = 0.5f;  //       두 번째 발부터 피해 비율
     public const float SpreadAngle = 10f;       // 갈래: 옆으로 벌어지는 각도 (한 칸)
-    public const float SpreadDamage = 0.5f;     //       옆 파이어볼 피해 비율
+    public const float SpreadDamage = 0.35f;    //       옆 파이어볼 피해 비율
     public const int PierceCount = 2;           // 관통: 뚫고 더 맞히는 몬스터 수
     public const float BurnTime = 3f;           // 화상: 타는 시간
     public const float BurnTick = 0.5f;         //       피해 간격
@@ -25,7 +25,7 @@ public static class Upgrades
     public const float FieldTick = 0.5f;        //         피해 간격
     public const int FieldDamage = 5;           //         한 번 피해
     public const float ChainRange = 6f;         // 연쇄 번개: 튀는 거리
-    public const float ChainDamage = 0.4f;      //            피해 비율 (파이어볼 피해 × 0.4)
+    public const float ChainDamage = 0.3f;      //            피해 비율 (파이어볼 피해 × 0.3)
     public const float HomingAngle = 30f;       // 유도: 앞쪽 이 각도 안의 몬스터만 따라감
     public const float HomingRange = 20f;       //       찾는 거리
     public const float HomingTurn = 90f;        //       1초에 꺾이는 각도 (약하게)
@@ -34,8 +34,8 @@ public static class Upgrades
     public static int ExtraShots => Level(UpgradeId.MultiShot);              // 연발: 더 나가는 발 수 (1단계 = 2연발)
     public static int SpreadBalls => Level(UpgradeId.Spread) + 1;            // 갈래: 한 번에 나가는 수 (1단계 = 2갈래)
     public static int ChainTargets => Level(UpgradeId.Chain) + 1;            // 번개: 튀는 몬스터 수 (1단계 = 2마리)
-    public static int BurnDamage => BurnDamageAt(Level(UpgradeId.Burn));     // 화상: 한 번 피해 (3 / 5 / 7)
-    static int BurnDamageAt(int level) => 1 + 2 * level;
+    public static int BurnDamage => BurnDamageAt(Level(UpgradeId.Burn));     // 화상: 한 번 피해 (2 / 4 / 6)
+    static int BurnDamageAt(int level) => 2 * level;
 
     static readonly Dictionary<UpgradeId, int> levels = new Dictionary<UpgradeId, int>();   // 강화 → 단계
     static readonly List<UpgradeId> order = new List<UpgradeId>();                          // 얻은 순서 (목록 표시용)
@@ -119,9 +119,9 @@ public static class Upgrades
     {
         switch (id)
         {
-            case UpgradeId.MultiShot: return Loc.F("한 번에 파이어볼 {0}발이 연달아 나간다 (두 번째부터 피해 70%)", level + 1);
-            case UpgradeId.Spread:    return Loc.F("파이어볼이 {0}갈래로 나간다 (옆 파이어볼 피해 50%)", level + 1);
-            case UpgradeId.Chain:     return Loc.F("파이어볼이 맞으면 근처 몬스터 {0}마리에게 번개가 튄다 (피해 40%)", level + 1);
+            case UpgradeId.MultiShot: return Loc.F("한 번에 파이어볼 {0}발이 연달아 나간다 (두 번째부터 피해 50%)", level + 1);
+            case UpgradeId.Spread:    return Loc.F("파이어볼이 {0}갈래로 나간다 (옆 파이어볼 피해 35%)", level + 1);
+            case UpgradeId.Chain:     return Loc.F("파이어볼이 맞으면 근처 몬스터 {0}마리에게 번개가 튄다 (피해 30%)", level + 1);
             case UpgradeId.Burn:      return Loc.F("파이어볼에 맞은 몬스터가 3초 동안 불에 탄다 (0.5초마다 {0})", BurnDamageAt(level));
             case UpgradeId.Pierce:    return Loc.T("몬스터를 뚫고 뒤의 몬스터를 2마리까지 더 맞힌다");
             case UpgradeId.Explode:   return Loc.T("파이어볼이 맞은 곳이 작게 터져 주변 몬스터도 맞힌다 (피해 50%)");

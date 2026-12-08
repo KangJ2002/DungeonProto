@@ -11,6 +11,13 @@ public class FlashLight : MonoBehaviour
 
     Light lt;
     float timer;
+    bool counted;                      // 지금 켜진 조명 수에 들어가 있는지
+
+    // 동시에 켜진 번쩍 조명 수 (강화로 효과가 수십 개 겹치면 느려지므로 8개까지만 켬)
+    const int MaxLit = 8;
+    static int lit;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetCount() { lit = 0; }
 
     void Awake()
     {
@@ -20,16 +27,27 @@ public class FlashLight : MonoBehaviour
     void OnEnable()
     {
         timer = 0f;
-        lt.enabled = true;
+        counted = lit < MaxLit;
+        if (counted) lit++;
+        lt.enabled = counted;
         lt.intensity = peakIntensity;
+    }
+
+    void OnDisable() { TurnOff(); }
+
+    void TurnOff()
+    {
+        if (counted) { lit--; counted = false; }
+        if (lt != null) lt.enabled = false;
     }
 
     void Update()
     {
+        if (!counted) return;
         timer += Time.deltaTime;
         float k = Mathf.Clamp01(timer / duration);       // 0 → 1
         lt.intensity = peakIntensity * (1f - k) * (1f - k);   // 처음엔 빨리, 끝엔 천천히 어두워짐
-        if (k >= 1f) lt.enabled = false;                 // 다 꺼지면 조명 계산에서 빠짐
+        if (k >= 1f) TurnOff();                          // 다 꺼지면 조명 계산에서 빠짐
     }
 
     // 효과 색을 코드로 바꿀 때 빛 색도 같이 (PooledEffect.SetColor가 부름)

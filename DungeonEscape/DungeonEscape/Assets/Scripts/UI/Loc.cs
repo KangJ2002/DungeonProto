@@ -237,13 +237,13 @@ public static class Loc
         { "연쇄 번개", "Chain Lightning" },
         { "연쇄 번개 {0}단계", "Chain Lightning Lv.{0}" },
         { "유도 파이어볼", "Homing Fireball" },
-        { "한 번에 파이어볼 {0}발이 연달아 나간다 (두 번째부터 피해 70%)", "Fires {0} fireballs in a row (70% damage after the first)" },
-        { "파이어볼이 {0}갈래로 나간다 (옆 파이어볼 피해 50%)", "Fireballs split into {0} ways (side fireballs deal 50%)" },
+        { "한 번에 파이어볼 {0}발이 연달아 나간다 (두 번째부터 피해 50%)", "Fires {0} fireballs in a row (50% damage after the first)" },
+        { "파이어볼이 {0}갈래로 나간다 (옆 파이어볼 피해 35%)", "Fireballs split into {0} ways (side fireballs deal 35%)" },
         { "몬스터를 뚫고 뒤의 몬스터를 2마리까지 더 맞힌다", "Passes through monsters and hits up to 2 more behind" },
         { "파이어볼에 맞은 몬스터가 3초 동안 불에 탄다 (0.5초마다 {0})", "Monsters hit by a fireball burn for 3 seconds ({0} every 0.5s)" },
         { "파이어볼이 맞은 곳이 작게 터져 주변 몬스터도 맞힌다 (피해 50%)", "Fireballs explode on impact and hit nearby monsters (50% damage)" },
         { "범위 폭발 자리에 3초 동안 불이 남는다 (0.5초마다 5)", "Area Blast leaves fire for 3 seconds (5 every 0.5s)" },
-        { "파이어볼이 맞으면 근처 몬스터 {0}마리에게 번개가 튄다 (피해 40%)", "Fireball hits arc lightning to {0} nearby monsters (40% damage)" },
+        { "파이어볼이 맞으면 근처 몬스터 {0}마리에게 번개가 튄다 (피해 30%)", "Fireball hits arc lightning to {0} nearby monsters (30% damage)" },
         { "파이어볼이 조준선 근처 몬스터 쪽으로 살짝 휘어 날아간다", "Fireballs curve slightly toward monsters near your aim" },
 
         // 오른쪽 위 방 정보 (지금은 꺼 둠)

@@ -18,6 +18,9 @@ public class RoomManager : MonoBehaviour
     [Header("방")]
     public int roomNumber = 1;
 
+    // 구역마다 몬스터 체력 배율 (난이도 배율과 곱함). [0]은 안 씀, 구역 1·2·3
+    static readonly float[] AreaHealth = { 1f, 1f, 1.3f, 1.6f };
+
     [Header("연결")]
     public Transform enemiesParent;    // 이 방 몬스터들의 부모
     public GameObject key;             // 이 방 열쇠 (처음엔 꺼 둠)
@@ -49,6 +52,8 @@ public class RoomManager : MonoBehaviour
         all.Add(this);
         enemies = enemiesParent != null ? enemiesParent.GetComponentsInChildren<EnemyBase>() : new EnemyBase[0];
         RemainingEnemies = enemies.Length;
+        float areaMult = AreaHealth[Mathf.Clamp(roomNumber, 0, AreaHealth.Length - 1)];
+        foreach (EnemyBase e in enemies) e.SetAreaHealth(areaMult);
         if (key != null) key.SetActive(false);
         if (potion != null) potion.SetActive(false);
         player = GameObject.FindWithTag("Player").transform;

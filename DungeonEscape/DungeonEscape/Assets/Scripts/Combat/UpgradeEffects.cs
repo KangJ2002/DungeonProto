@@ -36,7 +36,7 @@ public static class UpgradeEffects
     // ── 터지는 파이어볼: 맞은 곳에 작은 폭발 ──
     public static void Explode(Vector3 point, int amount, IDamageable exclude)
     {
-        DamageAround(point, Upgrades.ExplodeRadius, 0f, amount, exclude, false);
+        DamageAround(point, Upgrades.ExplodeRadius, 0f, amount, exclude, true);
         GameObject fx = PoolManager.Instance.aoeBlast.Get(point, Quaternion.identity);
         fx.transform.localScale = Vector3.one * (Upgrades.ExplodeRadius / 3f);   // 범위 폭발(반지름 3)보다 작게
         AudioManager.Play(SoundId.AoeBlast, point, 0.5f);
@@ -71,13 +71,18 @@ public static class UpgradeEffects
         {
             DrawBolt(from, found[i].pos);
             Vector3 dir = (found[i].pos - from).normalized;
-            found[i].t.TakeDamage(new DamageInfo { amount = amount, point = found[i].pos, direction = dir });
+            found[i].t.TakeDamage(new DamageInfo { amount = amount, point = found[i].pos, direction = dir, quiet = true });
         }
     }
 
-    // 지그재그 번개 선 (0.15초 뒤 사라짐)
+    // 지그재그 번개 선 (0.15초 뒤 사라짐). 한 프레임에 6줄까지만 그림 (피해는 그대로)
+    const int MaxBoltsPerFrame = 6;
+    static int boltFrame = -1, boltsThisFrame;
+
     static void DrawBolt(Vector3 a, Vector3 b)
     {
+        if (boltFrame != Time.frameCount) { boltFrame = Time.frameCount; boltsThisFrame = 0; }
+        if (++boltsThisFrame > MaxBoltsPerFrame) return;
         var go = new GameObject("ChainBolt");
         var lr = go.AddComponent<LineRenderer>();
         lr.sharedMaterial = LineMaterial;

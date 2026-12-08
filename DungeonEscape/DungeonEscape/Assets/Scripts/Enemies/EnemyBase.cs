@@ -26,6 +26,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     bool navFixTried;
     Vector3 home;                            // 처음 놓인 자리 (돌아갈 곳)
     int baseMaxHealth;                       // 데이터에 적힌 체력 (난이도 배율을 곱하기 전)
+    float areaMult = 1f;                     // 구역 배율 (뒤 구역일수록 튼튼함, RoomManager가 넣어 줌)
     bool provoked;                           // 한 번이라도 맞았으면 true → 제자리로 안 돌아가고 끝까지 쫓아옴
 
     // 맞으면 하얗게 번쩍
@@ -64,7 +65,17 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     // 난이도에 따른 최대 체력 (GameSettings의 난이도 표). 난이도를 안 타게 하려면 물려받는 쪽에서 false로
     protected virtual bool ScalesWithDifficulty => true;
     int ScaledMaxHealth() =>
-        ScalesWithDifficulty ? Mathf.RoundToInt(baseMaxHealth * GameSettings.EnemyHealthMult) : baseMaxHealth;
+        Mathf.RoundToInt(baseMaxHealth * areaMult * (ScalesWithDifficulty ? GameSettings.EnemyHealthMult : 1f));
+
+    // 구역 배율 넣기 (RoomManager.Awake). 체력이 아직 안 정해졌으면 기억만 해 둠
+    public void SetAreaHealth(float mult)
+    {
+        areaMult = mult;
+        if (baseMaxHealth <= 0) return;
+        float ratio = health / (float)MaxHealth;
+        MaxHealth = ScaledMaxHealth();
+        health = Mathf.Max(1, Mathf.RoundToInt(MaxHealth * ratio));
+    }
 
     // 게임 중에 난이도를 바꾸면: 남은 체력 비율은 그대로 두고 최대 체력만 바꿈
     void OnDifficultyChanged()
