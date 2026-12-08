@@ -38,10 +38,31 @@ public static class Loc
         {
             string[] lines = korean.Split('\n');
             for (int i = 0; i < lines.Length; i++)
+            {
                 if (English.TryGetValue(lines[i], out string line)) lines[i] = line;
+                else ReportMissing(lines[i]);
+            }
             return string.Join("\n", lines);
         }
+        ReportMissing(korean);
         return korean;
+    }
+
+    // 표에 없는 한국어가 영어 화면에 나오면 로그에 한 번 남김 (에디터에서만) → 나중에 표에 추가
+    static readonly HashSet<string> reported = new HashSet<string>();
+    static void ReportMissing(string text)
+    {
+#if UNITY_EDITOR
+        if (!HasKorean(text) || !reported.Add(text)) return;
+        Debug.LogWarning("[번역 없음] " + text);
+#endif
+    }
+
+    static bool HasKorean(string s)
+    {
+        foreach (char c in s)
+            if (c >= '\uAC00' && c <= '\uD7A3') return true;
+        return false;
     }
 
     // 번역 + 빈칸 채우기:  Loc.F("죽은 횟수  {0}번", 3) → "Deaths  3"
@@ -69,7 +90,18 @@ public static class Loc
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         foreach (Text t in Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
             if (Has(t.text)) LocalizedText.Attach(t, t.text);
+            else if (HasKorean(t.text)) ReportMissingInScene(t);
+        }
+    }
+
+    // 씬에 있는데 표에 없는 한국어 글자 → 로그에 (에디터에서만)
+    static void ReportMissingInScene(Text t)
+    {
+#if UNITY_EDITOR
+        if (reported.Add(t.text)) Debug.LogWarning($"[번역 없음] 씬 글자 '{t.name}': {t.text}");
+#endif
     }
 
     // ───── 번역 표 (한국어 → 영어) ─────
@@ -150,5 +182,19 @@ public static class Loc
         { "죽은 횟수  {0}번", "Deaths  {0}" },
         { "클릭: 시작 화면으로", "Click: back to the title screen" },
         { "R: (테스트) 이 방 처음부터", "R: (test) restart this room" },
+        { "1 또는 클릭: 처음부터", "1 or click: start over" },
+
+        // 오른쪽 위 방 정보 (지금은 꺼 둠)
+        { "방 4 — 보스", "Room 4 — Boss" },
+        { "방 {0}\n남은 몬스터: {1}\n열쇠: {2}", "Room {0}\nMonsters left: {1}\nKey: {2}" },
+        { "보유!", "Got it!" },
+        { "문 앞에 나타남", "At the door" },
+        { "없음", "None" },
+
+        // 옛 게임 방법 (동굴 던전 만들기 전 씬에 남아 있는 줄)
+        { "• 방의 몬스터를 모두 쓰러뜨리면 열쇠가 나타난다", "• Defeat every monster in a room to make the key appear" },
+        { "• 열쇠를 들고 문으로 가면 다음 방으로", "• Take the key to the door to reach the next room" },
+        { "• 방에 들어가면 체크포인트. 죽으면 그 방 처음부터", "• Entering a room saves a checkpoint. If you die, you restart that room" },
+        { "• 빨간 물약: 체력 +40", "• Red potion: +40 HP" },
     };
 }

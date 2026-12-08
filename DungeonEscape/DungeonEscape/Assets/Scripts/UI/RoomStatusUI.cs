@@ -13,13 +13,13 @@ public class RoomStatusUI : MonoBehaviour
         int n = GameManager.Instance.CurrentRoom;
         if (n == 4)
         {
-            text.text = "방 4 — 보스";
+            text.text = Loc.T("방 4 — 보스");
             return;
         }
 
         RoomManager r = RoomManager.Get(n);
         if (r == null) { text.text = ""; return; }
-        string keyState = r.HasKey ? "보유!" : (r.KeySpawned ? "문 앞에 나타남" : "없음");
-        text.text = $"방 {n}\n남은 몬스터: {r.RemainingEnemies}\n열쇠: {keyState}";
+        string keyState = Loc.T(r.HasKey ? "보유!" : (r.KeySpawned ? "문 앞에 나타남" : "없음"));
+        text.text = Loc.F("방 {0}\n남은 몬스터: {1}\n열쇠: {2}", n, r.RemainingEnemies, keyState);
     }
 }
