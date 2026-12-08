@@ -176,8 +176,7 @@ public class FlyingEnemy : EnemyBase
     void Shoot()
     {
         AudioManager.Play(SoundId.EnemyCast, transform.position);
-        Vector3 target = player.position + Vector3.up * 0.9f;
-        Vector3 dir = (target - transform.position).normalized;
+        Vector3 dir = EnemyAim.Direction(transform.position, player, orbData.speed);
         GameObject orb = PoolManager.Instance.enemyOrb.Get(transform.position, Quaternion.LookRotation(dir));
         orb.GetComponent<Projectile>().Launch(dir, orbData.speed, orbData.damage, orbData.range,
                                               PoolManager.Instance.enemyOrbHit);

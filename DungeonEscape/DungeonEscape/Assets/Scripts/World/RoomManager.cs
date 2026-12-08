@@ -19,7 +19,7 @@ public class RoomManager : MonoBehaviour
     public int roomNumber = 1;
 
     // 구역마다 몬스터 체력 배율 (난이도 배율과 곱함). [0]은 안 씀, 구역 1·2·3
-    static readonly float[] AreaHealth = { 1f, 1f, 1.3f, 1.6f };
+    static readonly float[] AreaHealth = { 1f, 1f, 1.5f, 2f };
 
     [Header("연결")]
     public Transform enemiesParent;    // 이 방 몬스터들의 부모

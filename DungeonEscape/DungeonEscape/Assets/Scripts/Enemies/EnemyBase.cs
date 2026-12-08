@@ -50,9 +50,43 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         for (int i = 0; i < renderers.Length; i++)
         {
             Material m = renderers[i].material;
+            if (Tint != Color.white) m.color *= Tint;      // 종류마다 몸 색 (자폭 = 붉게, 강령술사 = 보라 ...)
             originalColors[i] = m.color;
             originalEmissions[i] = m.HasProperty("_EmissionColor") ? m.GetColor("_EmissionColor") : Color.black;
         }
+    }
+
+    // 몸 색 (흰색 = 모델 색 그대로). 새 몬스터 종류가 바꿈
+    protected virtual Color Tint => Color.white;
+
+    // 몸에 작은 조명 달기 (종류 구별용)
+    protected Light AddGlow(Color color, float intensity, float range, float height)
+    {
+        var go = new GameObject("Glow");
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = Vector3.up * height;
+        var l = go.AddComponent<Light>();
+        l.type = LightType.Point;
+        l.color = color;
+        l.intensity = intensity;
+        l.range = range;
+        l.shadows = LightShadows.None;
+        return l;
+    }
+
+    // 예고선·빛줄기용 선 재질 (플레이어 범위 폭발 원의 재질을 빌림)
+    protected static Material LineMaterial()
+    {
+        if (UpgradeEffects.LineMaterial == null)
+            UpgradeEffects.LineMaterial = new Material(Shader.Find("Sprites/Default"));
+        return UpgradeEffects.LineMaterial;
+    }
+
+    // 체력 회복 (강령술사가 부름). 최대 체력을 넘지 않음
+    public void Heal(int amount)
+    {
+        if (!IsAlive || amount <= 0) return;
+        health = Mathf.Min(MaxHealth, health + amount);
     }
 
     protected void SetupHealth(int max)

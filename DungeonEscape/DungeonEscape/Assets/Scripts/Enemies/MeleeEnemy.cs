@@ -111,7 +111,7 @@ public class MeleeEnemy : EnemyBase
     }
 
     // MeleeAnimEventRelay가 부름 (공격 클립에서 칼을 내려치는 순간)
-    public void OnStrikeEvent()
+    public virtual void OnStrikeEvent()
     {
         if (state == EnemyState.Attack && !struck) Strike();
     }

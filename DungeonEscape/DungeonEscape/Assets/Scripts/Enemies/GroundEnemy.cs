@@ -32,6 +32,13 @@ public class GroundEnemy : EnemyBase
 
     Vector3 lastPos;                      // 애니메이션용 이동 속도 계산
 
+    // 물려받는 몬스터(저격·강령술사)가 바꾸는 값 (기본 = 데이터 그대로)
+    protected virtual float DetectRange => data.detectRange;
+    protected virtual float KeepMin => data.keepMin;
+    protected virtual float KeepMax => data.keepMax;
+    protected virtual float AttackInterval => data.attackInterval;
+    protected virtual bool HoldStill => false;   // true면 게걸음을 멈춤 (저격 조준 중)
+
     protected override void Awake()
     {
         base.Awake();
@@ -43,7 +50,7 @@ public class GroundEnemy : EnemyBase
 
         strafeDir = Random.value < 0.5f ? 1 : -1;
         strafeTimer = Random.Range(1.5f, 3f);
-        attackTimer = Random.Range(0f, data.attackInterval * 0.5f);
+        attackTimer = Random.Range(0f, AttackInterval * 0.5f);
         lastPos = transform.position;
     }
 
@@ -74,7 +81,7 @@ public class GroundEnemy : EnemyBase
 
     protected override void UpdateIdle()
     {
-        if (CanDetect(data.detectRange))
+        if (CanDetect(DetectRange))
             state = EnemyState.Chase;
     }
 
@@ -82,14 +89,14 @@ public class GroundEnemy : EnemyBase
     {
         float dist = DistanceToPlayer();
 
-        if (dist >= data.keepMin && dist <= data.keepMax)
+        if (dist >= KeepMin && dist <= KeepMax)
         {
             state = EnemyState.Attack;
             agent.ResetPath();
             return;
         }
 
-        if (dist > data.keepMax)
+        if (dist > KeepMax)
             agent.SetDestination(player.position);
         else
             agent.SetDestination(transform.position - DirectionToPlayer() * 3f);
@@ -99,7 +106,7 @@ public class GroundEnemy : EnemyBase
     {
         float dist = DistanceToPlayer();
 
-        if (dist < data.keepMin - 0.5f || dist > data.keepMax + 0.5f)
+        if (dist < KeepMin - 0.5f || dist > KeepMax + 0.5f)
         {
             state = EnemyState.Chase;
             return;
@@ -109,14 +116,15 @@ public class GroundEnemy : EnemyBase
         attackTimer += Time.deltaTime;
         if (!CanSeePlayer())
         {
-            attackTimer = Mathf.Min(attackTimer, data.attackInterval - data.losReactionTime);
+            attackTimer = Mathf.Min(attackTimer, AttackInterval - data.losReactionTime);
         }
-        else if (attackTimer >= data.attackInterval && !casting)
+        else if (attackTimer >= AttackInterval && !casting)
         {
             attackTimer = 0f;
             StartCast();        // 바로 쏘지 않고 공격 동작부터
         }
 
+        if (HoldStill) return;
         strafeTimer -= Time.deltaTime;
         if (strafeTimer <= 0f) FlipStrafe();
 
@@ -139,7 +147,7 @@ public class GroundEnemy : EnemyBase
     }
 
     // 공격 동작 시작 (상체 레이어의 Attack)
-    void StartCast()
+    protected virtual void StartCast()
     {
         casting = true;
         castTimer = 0f;
@@ -173,12 +181,11 @@ public class GroundEnemy : EnemyBase
         return !headBlocked || !chestBlocked;
     }
 
-    // 쏘는 순간의 플레이어 가슴으로 직선
+    // 앞을 내다보기 / 흩뿌리기 / 직선 중 하나로 (EnemyAim)
     void Shoot()
     {
         AudioManager.Play(SoundId.EnemyCast, firePoint.position);
-        Vector3 target = player.position + Vector3.up * 0.9f;
-        Vector3 dir = (target - firePoint.position).normalized;
+        Vector3 dir = EnemyAim.Direction(firePoint.position, player, orbData.speed);
 
         GameObject orb = PoolManager.Instance.enemyOrb.Get(firePoint.position, Quaternion.LookRotation(dir));
         orb.GetComponent<Projectile>().Launch(dir, orbData.speed, orbData.damage, orbData.range,

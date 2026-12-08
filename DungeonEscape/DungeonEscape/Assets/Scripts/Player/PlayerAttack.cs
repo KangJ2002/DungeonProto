@@ -36,7 +36,8 @@ public class PlayerAttack : MonoBehaviour
     Vector3 aoeTarget;
 
     public bool IsSwinging => swinging;
-    public float FireCooldownLeft => swinging ? fireData.cooldown - swingTimer : 0f;
+    public float FireCooldown => fireData.cooldown * Upgrades.CooldownMult;   // 강화 "빠른 손"이면 짧아짐
+    public float FireCooldownLeft => swinging ? FireCooldown - swingTimer : 0f;
     public float AoeCooldownLeft => aoeTimer;
 
     // "휘두르기 시작" 소식 → PlayerAnimator가 공격 애니를 튼다
@@ -96,7 +97,7 @@ public class PlayerAttack : MonoBehaviour
 
         if (!swinging) { StartSwing(); return; }
 
-        float timeLeft = fireData.cooldown - swingTimer;
+        float timeLeft = FireCooldown - swingTimer;
         if (timeLeft <= fireData.reserveWindow)
             queued = true;
     }
@@ -108,7 +109,7 @@ public class PlayerAttack : MonoBehaviour
 
         // 시간으로 발사하던 줄을 지움 → 이제 애니메이션의 FireStaff 이벤트가 OnFireEvent를 부름
 
-        if (swingTimer >= fireData.cooldown)
+        if (swingTimer >= FireCooldown)
         {
             if (!fired) OnFireEvent();       // 안전장치: 이벤트가 안 왔으면 여기서라도 발사
             swinging = false;
@@ -140,7 +141,7 @@ public class PlayerAttack : MonoBehaviour
         volleyTimer = Upgrades.MultiShotGap;
     }
 
-    // 한 번 쏘기 (갈래 강화면 여러 갈래). damageScale = 연발의 두 번째 발부터 0.7
+    // 한 번 쏘기 (갈래 강화면 여러 갈래). damageScale = 연발의 두 번째 발부터 줄어든 비율
     void FireVolley(float damageScale)
     {
         Vector3 origin = staffTip.position;
@@ -156,7 +157,7 @@ public class PlayerAttack : MonoBehaviour
         dir.Normalize();
 
         AudioManager.Play(SoundId.FireballCast, origin);
-        int damage = Mathf.CeilToInt(fireData.damage * damageScale);
+        int damage = Mathf.CeilToInt(fireData.damage * Upgrades.DamageMult * damageScale);
         LaunchBall(origin, dir, damage);              // 가운데 (조준한 곳)
 
         // 강화 "갈래": 옆 파이어볼을 오른쪽·왼쪽 번갈아 10°, 10°, 20° ... (2갈래 = 가운데 + 오른쪽 1)
@@ -178,7 +179,7 @@ public class PlayerAttack : MonoBehaviour
         GameObject ball = pools.fireball.Get(origin, Quaternion.LookRotation(dir));
         Projectile p = ball.GetComponent<Projectile>();
         p.Launch(dir, fireData.speed, damage, fireData.range, pools.fireballHit);
-        p.SetUpgrades(Upgrades.Has(UpgradeId.Pierce) ? Upgrades.PierceCount : 0,
+        p.SetUpgrades(Upgrades.PierceCount,
                       Upgrades.Has(UpgradeId.Burn), Upgrades.Has(UpgradeId.Explode), Upgrades.Has(UpgradeId.Chain),
                       Upgrades.Has(UpgradeId.Homing));
     }
@@ -255,7 +256,7 @@ public class PlayerAttack : MonoBehaviour
 
             target.TakeDamage(new DamageInfo
             {
-                amount = aoeData.damage,
+                amount = Mathf.CeilToInt(aoeData.damage * Upgrades.DamageMult),
                 point = col.bounds.center,
                 direction = dir,
                 isFireball = false

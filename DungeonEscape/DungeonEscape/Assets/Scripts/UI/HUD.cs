@@ -58,7 +58,7 @@ public class HUD : MonoBehaviour
         healthText.text = $"{health.Current} / {health.Max}";
 
         // 2) 쿨타임 3개 (각 스크립트가 알려 주는 남은 시간 / 전체 쿨타임)
-        fireballSlot.Set(attack.FireCooldownLeft, attack.fireData.cooldown);
+        fireballSlot.Set(attack.FireCooldownLeft, attack.FireCooldown);
         aoeSlot.Set(attack.AoeCooldownLeft, attack.aoeData.cooldown);
         teleportSlot.Set(controller.TeleportCooldownLeft, controller.data.teleportCooldown);
 

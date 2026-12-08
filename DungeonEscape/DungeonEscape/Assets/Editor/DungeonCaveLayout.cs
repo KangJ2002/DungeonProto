@@ -11,7 +11,8 @@ using L = LevelBuilder;
 // → 휘어진 동굴의 실제 위치로 바꿔서 놓는다 (LevelBuilder.ZonePoint)
 public static class DungeonCaveLayout
 {
-    enum Kind { Ranged, Fast, Shield, Wisp }
+    // Bomber = 자폭 해골, Sniper = 저격 해골, Necro = 강령술사 해골
+    enum Kind { Ranged, Fast, Shield, Wisp, Bomber, Sniper, Necro }
 
     struct Spawn
     {
@@ -35,21 +36,21 @@ public static class DungeonCaveLayout
             yield return new Spawn(kinds[i], zone, slots[i].x, kinds[i] == Kind.Wisp ? FlyY : 0f, slots[i].y);
     }
 
-    // 구역 1 (연습): 원거리 해골·도깨비불만 (3 / 3 / 3 = 9)
+    // 구역 1 (연습): 원거리 해골·도깨비불 + 마지막 무리에 자폭 해골 첫 등장 (3 / 3 / 4 = 10)
     static readonly Spawn[] Room1 = Group(0, Kind.Ranged, Kind.Ranged, Kind.Ranged)
         .Concat(Group(1, Kind.Ranged, Kind.Ranged, Kind.Wisp))
-        .Concat(Group(2, Kind.Ranged, Kind.Ranged, Kind.Wisp)).ToArray();
+        .Concat(Group(2, Kind.Bomber, Kind.Ranged, Kind.Ranged, Kind.Wisp)).ToArray();
 
-    // 구역 2: 빠른 해골 첫 등장 → 원거리와 섞임 (4 / 4 / 4 = 12)
+    // 구역 2: 빠른 해골 → 저격 해골 → 강령술사 첫 등장 (4 / 4 / 4 = 12)
     static readonly Spawn[] Room2 = Group(0, Kind.Fast, Kind.Fast, Kind.Fast, Kind.Fast)
-        .Concat(Group(1, Kind.Fast, Kind.Fast, Kind.Ranged, Kind.Ranged))
-        .Concat(Group(2, Kind.Fast, Kind.Fast, Kind.Ranged, Kind.Ranged)).ToArray();
+        .Concat(Group(1, Kind.Fast, Kind.Fast, Kind.Sniper, Kind.Ranged))
+        .Concat(Group(2, Kind.Bomber, Kind.Fast, Kind.Ranged, Kind.Necro)).ToArray();
 
     // 구역 3: 전부 섞임 (4 / 4 / 4 / 4 = 16). 바위 단상(칸 1·3)은 비워 둠 → 플레이어가 올라가 싸울 수 있음
     static readonly Spawn[] Room3 = Group(0, Kind.Shield, Kind.Shield, Kind.Fast, Kind.Fast)
-        .Concat(Group(1, Kind.Fast, Kind.Fast, Kind.Ranged, Kind.Ranged))
-        .Concat(Group(2, Kind.Shield, Kind.Fast, Kind.Ranged, Kind.Wisp))
-        .Concat(Group(3, Kind.Shield, Kind.Shield, Kind.Ranged, Kind.Ranged)).ToArray();
+        .Concat(Group(1, Kind.Fast, Kind.Bomber, Kind.Ranged, Kind.Sniper))
+        .Concat(Group(2, Kind.Shield, Kind.Fast, Kind.Necro, Kind.Wisp))
+        .Concat(Group(3, Kind.Shield, Kind.Bomber, Kind.Sniper, Kind.Necro)).ToArray();
 
     public static void PlaceAll()
     {
@@ -72,6 +73,9 @@ public static class DungeonCaveLayout
             { Kind.Fast,   AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/MeleeEnemy.prefab") },
             { Kind.Shield, AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/ShieldEnemy.prefab") },
             { Kind.Wisp,   AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/FlyingEnemy.prefab") },
+            { Kind.Bomber, AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/BomberEnemy.prefab") },
+            { Kind.Sniper, AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/SniperEnemy.prefab") },
+            { Kind.Necro,  AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NecromancerEnemy.prefab") },
         };
 
         // 도깨비불이 날 수 있는 상자 = 이 구역 전체 (벽은 도깨비불이 스스로 피함)
