@@ -70,7 +70,6 @@ public class GameManager : MonoBehaviour
             runStartTime = Time.realtimeSinceStartup;   // 처음부터 시작하면 기록도 처음부터
             deathCount = 0;
             playTime = 0f;
-            Upgrades.ResetRun();                        // 강화도 처음부터
         }
         Record($"시작 (방 {start})");
         AudioManager.PlayMusic(MusicId.Dungeon);       // 보스방에서 다시 시작해도 보스가 깨기 전엔 던전 음악
@@ -219,6 +218,7 @@ public class GameManager : MonoBehaviour
     {
         if (ScreenFader.IsBusy) return;                 // 이미 전환 중이면 무시 (두 번 클릭)
         TitleScreen.ShowOnNextLoad = showTitle;
+        if (showTitle) Upgrades.ResetRun();             // 시작 화면으로 = 새 판 → 강화도 처음부터 (죽어서 다시 할 때는 남음)
         startRoom = Mathf.Clamp(number, 1, 4);
         ScreenFader.LoadScene(SceneManager.GetActiveScene().name);   // 어두워진 뒤 다시 불러오고 밝아짐
     }

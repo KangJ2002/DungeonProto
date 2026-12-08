@@ -6,7 +6,8 @@ using UnityEngine;
 // - 들어온 뒤 이 방 몬스터를 다 잡으면: 열쇠 + 물약 등장
 // - 열쇠를 주우면 HasKey → 출구 문(Door)이 열린다
 // - 체크포인트로 더 뒤 방에서 시작하면, 앞 방들은 SkipAsCleared()로 "이미 깬 방" 처리
-// - 다 잡으면 마법서(강화 고르기)도 나옴. 고르지 않고 지나갔다가 뒤 구역에서 다시 시작해도 다시 나옴
+// - 칸(무리)마다: 그 무리를 다 잡으면 마지막으로 쓰러진 자리에 마법서(강화 고르기)
+//   고르지 않고 지나갔다가 뒤 구역에서 다시 시작해도 그 칸 가운데에 다시 나옴. 이미 고른 무리는 다시 안 나옴
 public class RoomManager : MonoBehaviour
 {
     // 씬에 있는 모든 방 (방 번호로 찾기용)
@@ -33,6 +34,16 @@ public class RoomManager : MonoBehaviour
     EnemyBase[] enemies;
     Transform player;
 
+    // 칸(무리)별 정보 — 몬스터가 처음 놓인 깊이(z)로 몇 번째 칸인지 정함
+    LevelBuilder.RoomInfo info;
+    int[] zoneOf;             // 몬스터마다 칸 번호
+    int[] zoneTotal;          // 칸마다 몬스터 수
+    int[] zoneAlive;          // 칸마다 살아 있는 수 (매 프레임 다시 셈)
+    bool[] zoneDone;          // 칸을 다 잡았는지
+    Vector3[] lastPos;        // 몬스터마다 살아 있을 때 마지막 위치
+    bool[] wasAlive;
+    Vector3[] lastDeath;      // 칸마다 마지막으로 쓰러진 자리 (마법서 자리)
+
     void Awake()
     {
         all.Add(this);
@@ -41,6 +52,28 @@ public class RoomManager : MonoBehaviour
         if (key != null) key.SetActive(false);
         if (potion != null) potion.SetActive(false);
         player = GameObject.FindWithTag("Player").transform;
+        SetupZones();
+    }
+
+    void SetupZones()
+    {
+        info = roomNumber == 1 ? LevelBuilder.Room1 : roomNumber == 2 ? LevelBuilder.Room2 : LevelBuilder.Room3;
+        int zones = LevelBuilder.ZoneCount(info);
+        zoneOf = new int[enemies.Length];
+        zoneTotal = new int[zones];
+        zoneAlive = new int[zones];
+        zoneDone = new bool[zones];
+        lastDeath = new Vector3[zones];
+        lastPos = new Vector3[enemies.Length];
+        wasAlive = new bool[enemies.Length];
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            Vector3 p = enemies[i].transform.position;
+            zoneOf[i] = Mathf.Clamp(Mathf.FloorToInt((info.zTop - p.z) / LevelBuilder.ZoneLen), 0, zones - 1);
+            zoneTotal[zoneOf[i]]++;
+            lastPos[i] = p;
+            wasAlive[i] = true;
+        }
     }
 
     void OnDestroy()
@@ -63,16 +96,42 @@ public class RoomManager : MonoBehaviour
         Entered = Cleared = KeySpawned = HasKey = true;
         RemainingEnemies = 0;
         if (enemiesParent != null) enemiesParent.gameObject.SetActive(false);
-        SpawnBook();                                   // 아직 강화를 안 골랐으면 마법서를 다시 둠
+
+        // 아직 강화를 안 고른 무리는 그 칸 가운데에 마법서를 다시 둠
+        for (int z = 0; z < zoneTotal.Length; z++)
+        {
+            zoneDone[z] = true;
+            if (zoneTotal[z] > 0) SpawnBook(z, LevelBuilder.ZonePoint(info, z, 0f, 0f, 0f));
+        }
     }
 
-    // 물약 옆(없으면 이 오브젝트 자리)에 마법서. 이 구역 강화를 이미 골랐으면 안 나옴
-    void SpawnBook()
+    // 마법서 (이 무리 강화를 이미 골랐으면 안 나옴)
+    void SpawnBook(int zone, Vector3 at)
     {
-        if (Upgrades.Claimed(roomNumber)) return;
-        Vector3 at = potion != null ? potion.transform.position - Vector3.right * 2.5f : transform.position;
+        int key = Upgrades.GroupKey(roomNumber, zone);
+        if (Upgrades.Claimed(key)) return;
         at.y = 0f;
-        UpgradeBook.Create(at, roomNumber);
+        UpgradeBook.Create(at, key);
+    }
+
+    // 칸마다 살아 있는 수를 세고, 방금 다 잡힌 칸에는 마법서
+    void UpdateZones()
+    {
+        System.Array.Clear(zoneAlive, 0, zoneAlive.Length);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            EnemyBase e = enemies[i];
+            bool alive = e != null && e.IsAlive;
+            if (alive) { zoneAlive[zoneOf[i]]++; lastPos[i] = e.transform.position; }
+            else if (wasAlive[i]) lastDeath[zoneOf[i]] = lastPos[i];   // 방금 쓰러짐 → 그 자리 기억
+            wasAlive[i] = alive;
+        }
+        for (int z = 0; z < zoneTotal.Length; z++)
+        {
+            if (zoneDone[z] || zoneTotal[z] == 0 || zoneAlive[z] > 0) continue;
+            zoneDone[z] = true;
+            SpawnBook(z, lastDeath[z]);
+        }
     }
 
     void Update()
@@ -87,6 +146,8 @@ public class RoomManager : MonoBehaviour
             Entered = false;
         }
 
+        UpdateZones();
+
         // 살아 있는 몬스터 세기 (죽고 사라진 것은 null)
         int alive = 0;
         foreach (EnemyBase e in enemies)
@@ -99,7 +160,6 @@ public class RoomManager : MonoBehaviour
             Cleared = KeySpawned = true;
             if (key != null) key.SetActive(true);
             if (potion != null) potion.SetActive(true);
-            SpawnBook();
         }
     }
 

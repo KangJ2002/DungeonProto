@@ -28,6 +28,9 @@ public class PlayerAttack : MonoBehaviour
     bool swinging, fired, queued;
     float swingTimer;
 
+    int volleysLeft;          // 연발: 아직 남은 발 수
+    float volleyTimer;        // 연발: 다음 발까지 남은 시간
+
     bool aoeAiming;
     float aoeTimer;
     Vector3 aoeTarget;
@@ -71,6 +74,18 @@ public class PlayerAttack : MonoBehaviour
 
         UpdateAoeAiming();
         UpdateSwing();
+        UpdateVolleys();
+    }
+
+    // 강화 "연발": 첫 발 뒤 0.12초마다 한 발씩 더 (그때의 조준 방향으로)
+    void UpdateVolleys()
+    {
+        if (volleysLeft <= 0) return;
+        volleyTimer -= Time.deltaTime;
+        if (volleyTimer > 0f) return;
+        volleysLeft--;
+        volleyTimer += Upgrades.MultiShotGap;
+        FireVolley(Upgrades.MultiShotDamage);
     }
 
     // ───────── 파이어볼 ─────────
@@ -120,6 +135,14 @@ public class PlayerAttack : MonoBehaviour
 
     void FireFireball()
     {
+        FireVolley(1f);
+        volleysLeft = Upgrades.ExtraShots;          // 연발 강화가 없으면 0
+        volleyTimer = Upgrades.MultiShotGap;
+    }
+
+    // 한 번 쏘기 (갈래 강화면 여러 갈래). damageScale = 연발의 두 번째 발부터 0.7
+    void FireVolley(float damageScale)
+    {
         Vector3 origin = staffTip.position;
         if (Physics.CheckSphere(origin, 0.05f, environmentMask))
             origin = transform.position + Vector3.up * 1.2f;
@@ -133,15 +156,16 @@ public class PlayerAttack : MonoBehaviour
         dir.Normalize();
 
         AudioManager.Play(SoundId.FireballCast, origin);
-        LaunchBall(origin, dir, fireData.damage);
+        int damage = Mathf.CeilToInt(fireData.damage * damageScale);
+        LaunchBall(origin, dir, damage);              // 가운데 (조준한 곳)
 
-        // 강화 "갈래": 양옆으로 약한 파이어볼 (옆으로 SpreadAngle만큼 돌림)
+        // 강화 "갈래": 옆 파이어볼을 오른쪽·왼쪽 번갈아 10°, 10°, 20° ... (2갈래 = 가운데 + 오른쪽 1)
         if (Upgrades.Has(UpgradeId.Spread))
         {
-            int sideDamage = Mathf.CeilToInt(fireData.damage * Upgrades.SpreadDamage);
-            for (int i = 0; i < Upgrades.SpreadCount; i++)
+            int sideDamage = Mathf.CeilToInt(damage * Upgrades.SpreadDamage);
+            for (int i = 0; i < Upgrades.SpreadBalls - 1; i++)
             {
-                float angle = (i % 2 == 0 ? -1f : 1f) * Upgrades.SpreadAngle * (i / 2 + 1);
+                float angle = (i % 2 == 0 ? 1f : -1f) * Upgrades.SpreadAngle * (i / 2 + 1);
                 LaunchBall(origin, Quaternion.AngleAxis(angle, Vector3.up) * dir, sideDamage);
             }
         }
@@ -155,7 +179,8 @@ public class PlayerAttack : MonoBehaviour
         Projectile p = ball.GetComponent<Projectile>();
         p.Launch(dir, fireData.speed, damage, fireData.range, pools.fireballHit);
         p.SetUpgrades(Upgrades.Has(UpgradeId.Pierce) ? Upgrades.PierceCount : 0,
-                      Upgrades.Has(UpgradeId.Burn), Upgrades.Has(UpgradeId.Explode), Upgrades.Has(UpgradeId.Chain));
+                      Upgrades.Has(UpgradeId.Burn), Upgrades.Has(UpgradeId.Explode), Upgrades.Has(UpgradeId.Chain),
+                      Upgrades.Has(UpgradeId.Homing));
     }
 
     // ───────── 범위 폭발 ─────────

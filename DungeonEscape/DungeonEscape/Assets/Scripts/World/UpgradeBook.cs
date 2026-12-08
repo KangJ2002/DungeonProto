@@ -1,17 +1,17 @@
 using UnityEngine;
 
-// 마법서: 구역을 다 잡으면 물약 옆에 나타남 (RoomManager가 Create로 만듦)
+// 마법서: 몬스터 무리를 다 잡으면 마지막으로 쓰러진 자리에 나타남 (RoomManager가 Create로 만듦)
 // 빙글빙글 돌며 둥둥 뜨고 금빛으로 빛남. 플레이어가 닿으면 카드 고르기 화면(UpgradeScreen)을 연다
 // 모델 파일 없이 상자 두 개(표지 + 종이)로 만든다
 public class UpgradeBook : MonoBehaviour
 {
-    int roomNumber;
+    int key;                 // 무리 번호 (Upgrades.GroupKey)
     Vector3 startPos;
     bool taken;
 
-    public static UpgradeBook Create(Vector3 position, int roomNumber)
+    public static UpgradeBook Create(Vector3 position, int key)
     {
-        var root = new GameObject("UpgradeBook_" + roomNumber);
+        var root = new GameObject("UpgradeBook_" + key);
         root.transform.position = position + Vector3.up * 0.9f;
 
         // 표지 (진한 빨강 + 은은한 주황 빛) 와 종이 (크림색)
@@ -35,7 +35,7 @@ public class UpgradeBook : MonoBehaviour
         root.AddComponent<Rigidbody>().isKinematic = true;
 
         var book = root.AddComponent<UpgradeBook>();
-        book.roomNumber = roomNumber;
+        book.key = key;
         return book;
     }
 
@@ -68,15 +68,16 @@ public class UpgradeBook : MonoBehaviour
         transform.position = startPos + Vector3.up * (Mathf.Sin(Time.time * 2f) * 0.15f);
     }
 
-    void OnTriggerEnter(Collider other)
+    // Stay: 마법서 여러 권이 겹쳐 있어도, 앞의 카드 화면이 닫힌 뒤 차례로 열림
+    void OnTriggerStay(Collider other)
     {
-        if (taken || !other.CompareTag("Player")) return;
+        if (taken || UpgradeScreen.IsOpen || !other.CompareTag("Player")) return;
         PlayerHealth health = other.GetComponent<PlayerHealth>();
         if (health != null && health.IsDead) return;
+        if (!UpgradeScreen.Open(key)) return;
 
         taken = true;
         AudioManager.Play2D(SoundId.PotionPickup);
-        UpgradeScreen.Open(roomNumber);
         Destroy(gameObject);
     }
 }

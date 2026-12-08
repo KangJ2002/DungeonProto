@@ -3,7 +3,7 @@ using UnityEngine;
 
 // 날아가는 마법구 (풀에서 꺼내 쓰고, 다 쓰면 풀로 돌려줌)
 // 파이어볼, 적 마법구·보스 탄막이 이 스크립트를 같이 씀.
-// 플레이어 파이어볼은 SetUpgrades로 강화(관통·화상·터짐·연쇄 번개)를 켤 수 있다
+// 플레이어 파이어볼은 SetUpgrades로 강화(관통·화상·터짐·연쇄 번개·유도)를 켤 수 있다
 public class Projectile : MonoBehaviour
 {
     [Header("맞는 판정")]
@@ -22,7 +22,9 @@ public class Projectile : MonoBehaviour
 
     // 강화 (Launch 때마다 모두 꺼짐 → 플레이어 파이어볼만 SetUpgrades로 켬)
     int pierceLeft;               // 앞으로 더 뚫을 수 있는 몬스터 수
-    bool burn, explode, chain;
+    bool burn, explode, chain, homing;
+    Collider homingTarget;        // 유도: 따라가는 몬스터
+    float homingScan;             // 유도: 다음에 몬스터를 다시 찾을 때까지 남은 시간
     readonly HashSet<IDamageable> pierced = new HashSet<IDamageable>();   // 이미 뚫고 지나간 몬스터
 
     PooledObject pooled;          // 돌아갈 풀 꼬리표
@@ -52,21 +54,57 @@ public class Projectile : MonoBehaviour
         traveled = 0f;
         firstFrame = true;
         pierceLeft = 0;
-        burn = explode = chain = false;
+        burn = explode = chain = homing = false;
+        homingTarget = null;
         pierced.Clear();
     }
 
     // 플레이어가 가진 강화를 켬 (PlayerAttack이 Launch 바로 뒤에 부름)
-    public void SetUpgrades(int pierce, bool burn, bool explode, bool chain)
+    public void SetUpgrades(int pierce, bool burn, bool explode, bool chain, bool homing)
     {
         pierceLeft = pierce;
         this.burn = burn;
         this.explode = explode;
         this.chain = chain;
+        this.homing = homing;
+        homingScan = 0f;
+    }
+
+    // 유도: 0.1초마다 앞쪽 HomingAngle 안에서 가장 정면에 가까운 몬스터를 찾고, 그쪽으로 조금씩 꺾음
+    void Steer()
+    {
+        homingScan -= Time.deltaTime;
+        if (homingScan <= 0f)
+        {
+            homingScan = 0.1f;
+            homingTarget = FindHomingTarget();
+        }
+        if (homingTarget == null || !homingTarget.enabled) return;
+
+        Vector3 to = homingTarget.bounds.center - transform.position;
+        if (to.sqrMagnitude < 0.01f) return;
+        direction = Vector3.RotateTowards(direction, to.normalized, Upgrades.HomingTurn * Mathf.Deg2Rad * Time.deltaTime, 0f);
+        transform.rotation = Quaternion.LookRotation(direction);
+    }
+
+    Collider FindHomingTarget()
+    {
+        Collider best = null;
+        float bestAngle = Upgrades.HomingAngle;
+        foreach (Collider c in Physics.OverlapSphere(transform.position, Upgrades.HomingRange, UpgradeEffects.EnemyMask, QueryTriggerInteraction.Ignore))
+        {
+            IDamageable t = c.GetComponentInParent<IDamageable>();
+            if (t == null || pierced.Contains(t)) continue;
+            if (t is EnemyBase e && !e.IsAlive) continue;
+            float angle = Vector3.Angle(direction, c.bounds.center - transform.position);
+            if (angle < bestAngle) { bestAngle = angle; best = c; }
+        }
+        return best;
     }
 
     void Update()
     {
+        if (homing) Steer();
         float step = speed * Time.deltaTime;
 
         // 처음 한 번: 나오자마자 이미 무언가의 몸 안이면(딱 붙어서 쐈을 때) 바로 맞음

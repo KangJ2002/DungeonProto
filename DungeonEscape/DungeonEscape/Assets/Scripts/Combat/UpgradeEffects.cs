@@ -9,7 +9,7 @@ public static class UpgradeEffects
     // 번개·불바다 테두리 선에 쓸 재질 (PlayerAttack이 범위 폭발 원의 재질을 넣어 줌)
     public static Material LineMaterial;
 
-    static int EnemyMask => LayerMask.GetMask("Enemy");
+    public static int EnemyMask => LayerMask.GetMask("Enemy");
 
     // 범위 안 몬스터들에게 피해. height > 0이면 위로 그만큼 기둥 모양 (나는 도깨비불도 맞게)
     // exclude = 빼 줄 대상 (이미 파이어볼에 맞은 몬스터), quiet = 화상·불바다처럼 작은 피해 (밀림·소리·멈칫 없음)
