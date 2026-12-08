@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using Unity.Cinemachine;
 
 public enum BossState { Sleep, Wake, Chase, Telegraph, Attack, Weak, Summon, Roar, Dead }
-public enum BossPattern { None, Blast, Fan }
+public enum BossPattern { None, Blast, Fan, Charge }
 
 // 보스: 감옥의 파수꾼
 // 판단(상태머신)은 코드가 하고, Animator는 보여 주기만 한다.
@@ -55,11 +55,22 @@ public class BossController : MonoBehaviour, IDamageable
     Transform player;
     CharacterController playerCC;
     PlayerHealth playerHealth;
+    PlayerController playerMove;
     float timer;
 
     BossPattern last1, last2;
     float blastWarn;
     bool secondFanFired;
+
+    // 돌진
+    Vector3 chargeDir;             // 달릴 방향 (예고할 때 정해지고 안 바뀜)
+    float chargeDistance;          // 달릴 거리
+    float chargeTraveled;          // 지금까지 달린 거리
+    bool chargeHitsWall;           // 끝에 벽이 있는지 → 있으면 부딪혀서 약점 노출
+    bool chargeHitPlayer;          // 이번 돌진에서 이미 플레이어를 쳤는지 (한 번만)
+    Vector3 lineStart, lineEnd;    // 바닥 예고선의 시작·끝
+    LineRenderer lineBack;         // 예고선 바탕 (흐린 빨강, 전체 길이)
+    LineRenderer lineFill;         // 예고선 차오르는 부분 (진한 빨강)
 
     readonly List<FlyingEnemy> summons = new List<FlyingEnemy>();
     readonly List<EnemyBase> meleeSummons = new List<EnemyBase>();   // 함께 소환한 빠른 해골
@@ -92,6 +103,7 @@ public class BossController : MonoBehaviour, IDamageable
         player = p.transform;
         playerCC = p.GetComponent<CharacterController>();
         playerHealth = p.GetComponent<PlayerHealth>();
+        playerMove = p.GetComponent<PlayerController>();
 
         health = data.maxHealth;
 
@@ -116,6 +128,9 @@ public class BossController : MonoBehaviour, IDamageable
         SetState(BossState.Sleep);
         PlayAnim("Sleep");                    // 바닥에 무너진 자세
         glow.Set(data.glowNormal, 0.15f);
+
+        lineBack = MakeChargeLine("ChargeLineBack", 0.25f);
+        lineFill = MakeChargeLine("ChargeLineFill", 0.6f);
     }
 
     void Update()
@@ -143,6 +158,8 @@ public class BossController : MonoBehaviour, IDamageable
     {
         state = next;
         timer = 0f;
+        animator.speed = 1f;                      // 돌진 때 빠르게 돌린 애니 속도를 원래대로
+        if (lineBack != null) { lineBack.enabled = false; lineFill.enabled = false; }   // 예고선 숨김
         if (agent.enabled)
         {
             agent.isStopped = next != BossState.Chase;
@@ -218,11 +235,13 @@ public class BossController : MonoBehaviour, IDamageable
             StartAttack(PickPattern());
     }
 
+    // 장판 / 탄막 / 돌진 중 무작위. 단, 같은 패턴 3번 연속은 안 됨 (다시 뽑기)
     BossPattern PickPattern()
     {
-        BossPattern p = Random.value < 0.5f ? BossPattern.Blast : BossPattern.Fan;
-        if (last1 == p && last2 == p)
-            p = (p == BossPattern.Blast) ? BossPattern.Fan : BossPattern.Blast;
+        BossPattern[] all = { BossPattern.Blast, BossPattern.Fan, BossPattern.Charge };
+        BossPattern p;
+        do p = all[Random.Range(0, all.Length)];
+        while (p == last1 && p == last2);
         last2 = last1;
         last1 = p;
         return p;
@@ -238,6 +257,13 @@ public class BossController : MonoBehaviour, IDamageable
             SetState(BossState.Attack);
             PlayAnim("Blast");                // 팔을 들어 올리는 동작
         }
+        else if (p == BossPattern.Charge)
+        {
+            SetState(BossState.Telegraph);
+            PlayAnim("Telegraph");            // 힘 모으기 (돌진 예고)
+            PrepareCharge();                  // 방향·거리를 정하고 바닥에 빨간 예고선
+            AudioManager.Play(SoundId.BossBlastWarn, transform.position);
+        }
         else
         {
             SetState(BossState.Telegraph);
@@ -250,8 +276,17 @@ public class BossController : MonoBehaviour, IDamageable
     {
         timer += Time.deltaTime;
         float k = Mathf.Clamp01(timer / TelegraphTime);
-        FacePlayer();
         glow.Set(GlowColor, 1f + 1.5f * k);   // 빛이 점점 강해짐
+
+        if (pattern == BossPattern.Charge)
+        {
+            // 방향은 이미 정해짐 (돌아보지 않음). 예고선이 보스 쪽에서 끝까지 차오름
+            SetLine(lineFill, lineStart, Vector3.Lerp(lineStart, lineEnd, k));
+            if (k >= 1f) StartCharge();
+            return;
+        }
+
+        FacePlayer();
 
         if (k >= 1f)
         {
@@ -267,6 +302,12 @@ public class BossController : MonoBehaviour, IDamageable
     {
         timer += Time.deltaTime;
         glow.Set(GlowColor, 1.3f);
+
+        if (pattern == BossPattern.Charge)
+        {
+            UpdateCharge();
+            return;
+        }
 
         if (pattern == BossPattern.Blast)
         {
@@ -398,6 +439,119 @@ public class BossController : MonoBehaviour, IDamageable
         float k = Mathf.Clamp01(timer / data.roarTime);
         glow.Set(GlowColor, 1f + 1.5f * Mathf.Sin(k * Mathf.PI));
         if (k >= 1f) GoChase(AttackInterval * 0.5f);
+    }
+
+    // ── 돌진 ──
+    // 1) 예고: 플레이어 쪽을 보고, 그 방향으로 최대 거리까지 길찾기 바닥 위에 선을 그어 봄
+    //    → 중간에 바닥이 끝나면(= 벽) 거기까지만 달리고, 부딪혔다고 기억
+    void PrepareCharge()
+    {
+        FacePlayer();
+        chargeDir = transform.forward;
+        chargeTraveled = 0f;
+        chargeHitPlayer = false;
+
+        Vector3 start = transform.position;
+        Vector3 end = start + chargeDir * data.chargeMaxDistance;
+        NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = NavMesh.AllAreas };
+        chargeHitsWall = NavMesh.Raycast(start, end, out NavMeshHit hit, filter);
+        chargeDistance = chargeHitsWall ? hit.distance : data.chargeMaxDistance;
+
+        // 선은 보스 가운데부터, 멈춘 뒤 보스 몸 앞쪽 끝까지
+        lineStart = start;
+        lineEnd = start + chargeDir * (chargeDistance + data.bodyRadius);
+        SetLine(lineBack, lineStart, lineEnd);
+        SetLine(lineFill, lineStart, lineStart);
+    }
+
+    // 2) 출발: 걷기 애니를 빠르게 돌리며 달림
+    void StartCharge()
+    {
+        SetState(BossState.Attack);
+        PlayAnim("Locomotion");
+        animator.SetFloat("Speed", 1f);
+        animator.speed = 2.5f;
+        AudioManager.Play(SoundId.BossRoar, transform.position);
+    }
+
+    // 3) 달리기: 정한 방향으로 곧게. 플레이어에 닿으면 한 번만 피해 + 밀어내기
+    void UpdateCharge()
+    {
+        float step = Mathf.Min(data.chargeSpeed * Time.deltaTime, chargeDistance - chargeTraveled);
+        agent.Move(chargeDir * step);         // 길찾기 바닥 밖으로는 못 나감
+        chargeTraveled += step;
+
+        if (!chargeHitPlayer) CheckChargeHit();
+
+        bool arrived = chargeTraveled >= chargeDistance - 0.01f;
+        bool tooLong = timer > chargeDistance / data.chargeSpeed + 0.5f;   // 무언가에 걸렸을 때 안전장치
+        if (arrived || tooLong) EndCharge();
+    }
+
+    void CheckChargeHit()
+    {
+        if (playerHealth.IsDead) return;
+        Vector3 d = player.position - transform.position;
+        if (Mathf.Abs(d.y) > 3f) return;      // 높이가 많이 다르면 안 맞음
+        d.y = 0f;
+        if (d.magnitude > data.bodyRadius + playerCC.radius + 0.3f) return;
+
+        chargeHitPlayer = true;
+        playerHealth.TakeDamage(new DamageInfo { amount = data.chargeDamage, point = player.position + Vector3.up, direction = chargeDir });
+
+        // 옆으로 튕겨 나가게 (앞으로만 밀면 보스에게 계속 밀려감): 보스 진행 방향의 옆 + 조금 앞
+        Vector3 side = Vector3.Cross(Vector3.up, chargeDir);
+        if (Vector3.Dot(d, side) < 0f) side = -side;
+        playerMove.Push(side + chargeDir * 0.5f, data.chargeKnockback, 0.3f);
+    }
+
+    // 4) 끝: 벽에 부딪혔으면 쿵(효과·소리·흔들림) → 돌아서서 약점 노출, 아니면 바로 추격
+    void EndCharge()
+    {
+        if (chargeHitsWall)
+        {
+            Vector3 front = Ground(transform.position + chargeDir * data.bodyRadius);
+            PoolManager.Instance.floorBlastBoom.Get(front, Quaternion.identity);
+            AudioManager.Play(SoundId.BossBlastBoom, front);
+            if (roarImpulse != null) roarImpulse.GenerateImpulseWithForce(0.5f);
+            FacePlayer();                     // 약점(눈·가슴)이 플레이어 쪽을 보게
+            StartWeak();
+        }
+        else
+        {
+            GoChase(AttackInterval);
+        }
+    }
+
+    // 바닥에 눕힌 빨간 띠(LineRenderer) 하나 만들기. 재질은 장판 테두리 것을 빌려 씀
+    LineRenderer MakeChargeLine(string name, float alpha)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(transform, false);
+        go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);   // 띠가 바닥에 눕도록 (위를 봄)
+
+        LineRenderer lr = go.AddComponent<LineRenderer>();
+        lr.useWorldSpace = true;
+        lr.alignment = LineAlignment.TransformZ;
+        lr.positionCount = 2;
+        lr.widthMultiplier = data.chargeLineWidth;
+        lr.numCapVertices = 4;
+        lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        lr.receiveShadows = false;
+        lr.sharedMaterial = PoolManager.Instance.floorBlast.prefab.GetComponent<FloorBlast>().ring.sharedMaterial;
+        Color c = new Color(1f, 0.165f, 0.102f, alpha);       // 장판 경고와 같은 빨강
+        lr.startColor = c;
+        lr.endColor = c;
+        lr.enabled = false;
+        return lr;
+    }
+
+    void SetLine(LineRenderer lr, Vector3 a, Vector3 b)
+    {
+        float y = transform.position.y + (lr == lineFill ? 0.06f : 0.04f);   // 두 띠가 겹쳐 깜빡이지 않게 높이를 조금 다르게
+        lr.SetPosition(0, new Vector3(a.x, y, a.z));
+        lr.SetPosition(1, new Vector3(b.x, y, b.z));
+        lr.enabled = true;
     }
 
     float CastFloorBlast()
@@ -601,7 +755,7 @@ public class BossController : MonoBehaviour, IDamageable
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-    // F1 = 지금 소환, F2 = 지금 약점 노출, F3 = 보스 체력 50%로 (75% 소환 건너뜀)
+    // F1 = 지금 소환, F2 = 지금 약점 노출, F3 = 보스 체력 50%로 (75% 소환 건너뜀), F4 = 지금 돌진
     void DebugKeys()
     {
         if (Keyboard.current == null) return;
@@ -611,6 +765,7 @@ public class BossController : MonoBehaviour, IDamageable
 
         if (Keyboard.current.f1Key.wasPressedThisFrame) StartSummon();
         if (Keyboard.current.f2Key.wasPressedThisFrame && state != BossState.Weak) StartWeak();
+        if (Keyboard.current.f4Key.wasPressedThisFrame && state == BossState.Chase) StartAttack(BossPattern.Charge);
         if (Keyboard.current.f3Key.wasPressedThisFrame && phase == 1)
         {
             summon1Done = true;

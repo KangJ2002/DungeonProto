@@ -52,6 +52,13 @@ public class BossData : ScriptableObject
     public float fanRange = 40f;
     public float fanRepeatDelay = 0.5f;
 
+    [Header("돌진")]
+    public float chargeSpeed = 14f;          // 돌진 빠르기 (초당 m)
+    public float chargeMaxDistance = 14f;    // 가장 멀리 달리는 거리 (이 안에 벽이 있으면 부딪힘)
+    public float chargeLineWidth = 2.4f;     // 바닥 예고선 폭 (보스 몸 폭)
+    public int chargeDamage = 25;
+    public float chargeKnockback = 3f;       // 맞으면 밀려나는 거리 (m)
+
     [Header("약점 노출")]
     public float weakTime = 3f;
     public int weakDamageMult = 2;

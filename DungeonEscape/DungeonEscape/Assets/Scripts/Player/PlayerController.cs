@@ -21,6 +21,8 @@ public class PlayerController : MonoBehaviour
     float teleportTimer;
     bool wasGrounded = true;    // 지난 프레임에 땅에 있었는지 (착지 소리용)
     float stepTimer;            // 다음 발소리까지
+    Vector3 pushVelocity;       // 밀려나는 빠르기 (보스 돌진에 맞았을 때), 점점 0으로 줄어듦
+    float pushSlowDown;         // 1초에 줄어드는 양
 
     public Vector3 HorizontalVelocity { get; private set; }
     public bool IsGrounded { get; private set; }
@@ -72,8 +74,9 @@ public class PlayerController : MonoBehaviour
         }
         velocityY -= data.gravity * Time.deltaTime;
 
-        // 5) 실제로 움직이기
-        controller.Move((move + Vector3.up * velocityY) * Time.deltaTime);
+        // 5) 실제로 움직이기 (밀려나는 중이면 그 빠르기도 더함)
+        pushVelocity = Vector3.MoveTowards(pushVelocity, Vector3.zero, pushSlowDown * Time.deltaTime);
+        controller.Move((move + pushVelocity + Vector3.up * velocityY) * Time.deltaTime);
         IsGrounded = controller.isGrounded;
 
         // 소리: 세게 떨어져 땅에 닿으면 착지 소리, 땅에서 움직이면 0.32초마다 발소리
@@ -88,6 +91,16 @@ public class PlayerController : MonoBehaviour
 
         // 6) 몸은 좌우 각도만 따라 돎
         transform.rotation = yawRot;
+    }
+
+    // 밀려나기: direction 쪽으로 distance(m)만큼, time(초) 동안 점점 느려지며 밀림
+    // 처음 빠르기 v로 시작해 일정하게 줄면 간 거리 = v × time ÷ 2 → v = 2 × distance ÷ time
+    public void Push(Vector3 direction, float distance, float time)
+    {
+        direction.y = 0f;
+        float speed = 2f * distance / time;
+        pushVelocity = direction.normalized * speed;
+        pushSlowDown = speed / time;
     }
 
     // 순간이동: 가려는 방향으로 "내 몸 모양(캡슐)"을 미리 쏴 보고,
