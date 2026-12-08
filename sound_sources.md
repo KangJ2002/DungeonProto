@@ -4,7 +4,7 @@
 - 게임 파일 위치: `DungeonEscape/DungeonEscape/Assets/Audio/Custom` (이름 = 효과 이름 SoundId)
 - 원본 zip은 `downloads/` (git에 안 올림)
 - 2026-12-08 추가 (모두 **CC0**): Kenney **Music Jingles** (https://kenney.nl/assets/music-jingles), rubberduck **80 CC0 creature SFX** (https://opengameart.org/content/80-cc0-creature-sfx), OpenGameArt **Fire crackling** (https://opengameart.org/content/fire-crackling), yd **Dungeon Ambience** (https://opengameart.org/content/dungeon-ambience). 만든 방법은 `tools/make_custom_sounds.py` (보스 목소리는 느리고 낮게, 크기 맞춤, 횃불은 이음매 없는 반복)
-- 아직 직접 합성한 소리: 배경음악 Music_Boss 1곡 (`tools/gensounds.py`, `Assets/Audio/Generated`)
+- 보스 음악: MintoDog **Heavy Dungeon** (OpenGameArt, **CC0**)
 
 | 게임 파일 | 팩 | 원본 파일 |
 |---|---|---|
@@ -64,3 +64,4 @@
 | SpikeWarn.ogg | Interface Sounds | scratch_004.ogg |
 | TorchLoop.ogg | Fire crackling | fire-1.ogg (반복 이음매 처리) |
 | Music_Dungeon.ogg | Dungeon Ambience | dungeon002.ogg (크기 키움) |
+| Music_Boss.ogg | Heavy Dungeon (MintoDog) | heavy_dungeon_bpm160.mp3 (크기 줄임) |

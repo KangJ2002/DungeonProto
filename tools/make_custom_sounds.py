@@ -33,6 +33,7 @@ PICKS = [
     ("SpikeWarn",     UI + "scratch_004.ogg", 1.0, 0.6),
     ("TorchLoop",     "opengameart/fire-1.ogg", 1.0, 0.7),
     ("Music_Dungeon", "opengameart/dungeon002.ogg", 1.0, 0.6),
+    ("Music_Boss",    "opengameart/heavy_dungeon_bpm160.mp3", 1.0, 0.45),   # 원래 소리가 커서 던전 음악과 비슷하게 줄임
 ]
 
 
