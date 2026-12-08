@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// 몬스터 상태 4가지
-public enum EnemyState { Idle, Chase, Attack, Dead }
+// 몬스터 상태 5가지 (Return = 너무 멀리 따라와서 제자리로 돌아가는 중)
+public enum EnemyState { Idle, Chase, Attack, Dead, Return }
 
 // 모든 몬스터의 공통 부분 (상태머신 뼈대, 체력, 맞으면 번쩍)
 public abstract class EnemyBase : MonoBehaviour, IDamageable
@@ -9,6 +9,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     [Header("확인용 (보기만 하세요)")]
     [SerializeField] protected EnemyState state = EnemyState.Idle;
     [SerializeField] int health;
+
+    [Header("제자리 (멀리 따라가지 않기)")]
+    public float leashRange = 35f;           // 플레이어가 내 제자리에서 이만큼 멀어지면 포기하고 돌아감
 
     public int Health => health;
     public int MaxHealth { get; private set; }
@@ -20,6 +23,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     // 길찾기 바닥 위에 있는지 확인용 (도깨비불처럼 없는 몬스터는 null)
     UnityEngine.AI.NavMeshAgent navAgent;
     bool navFixTried;
+    Vector3 home;                            // 처음 놓인 자리 (돌아갈 곳)
 
     // 맞으면 하얗게 번쩍
     Renderer[] renderers;
@@ -33,6 +37,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     {
         player = GameObject.FindWithTag("Player").transform;
         navAgent = GetComponent<UnityEngine.AI.NavMeshAgent>();
+        home = transform.position;
 
         renderers = GetComponentsInChildren<Renderer>();
         originalColors = new Color[renderers.Length];
@@ -62,8 +67,50 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             case EnemyState.Chase:  UpdateChase();  break;
             case EnemyState.Attack: UpdateAttack(); break;
             case EnemyState.Dead:   UpdateDead();   break;
+            case EnemyState.Return: UpdateReturn(); break;
         }
+        CheckLeash();
         UpdateFlash();
+    }
+
+    // 플레이어가 내 제자리에서 너무 멀어지면 추격을 그만두고 돌아감 (길찾기를 쓰는 해골만)
+    void CheckLeash()
+    {
+        if (navAgent == null || !navAgent.isOnNavMesh) return;
+        if (state != EnemyState.Chase && state != EnemyState.Attack) return;
+        if (FlatDistance(player.position, home) <= leashRange) return;
+
+        state = EnemyState.Return;
+        navAgent.isStopped = false;
+        navAgent.SetDestination(home);
+    }
+
+    // 제자리로 걸어가는 중: 도착하면 대기, 플레이어가 내 구역으로 돌아오면 다시 추격
+    void UpdateReturn()
+    {
+        if (FlatDistance(player.position, home) < leashRange * 0.7f)
+        {
+            state = EnemyState.Chase;
+            return;
+        }
+
+        // 가는 방향을 봄
+        Vector3 v = navAgent.desiredVelocity;
+        v.y = 0f;
+        if (v.sqrMagnitude > 0.01f)
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(v), 360f * Time.deltaTime);
+
+        if (!navAgent.pathPending && navAgent.remainingDistance < 1f)
+        {
+            navAgent.ResetPath();
+            state = EnemyState.Idle;
+        }
+    }
+
+    static float FlatDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f; b.y = 0f;
+        return Vector3.Distance(a, b);
     }
 
     // 길찾기 바닥 위에 있으면 true. 아니면 한 번만 가까운 바닥(4m 안)으로 옮겨 보고, 못 찾으면 로그를 남김

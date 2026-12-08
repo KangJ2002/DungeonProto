@@ -567,11 +567,10 @@ public static class DungeonCaveSetup
 
     // ───────────────────────── 몬스터 금지 구역 ─────────────────────────
 
-    // 구역 사이 통로와 출구 통로는 길찾기 바닥을 만들지 않음 → 몬스터는 자기 구역 밖으로 따라오지 못함
+    // 보스 동굴로 들어가는 통로와 출구 통로는 길찾기 바닥을 만들지 않음 → 해골은 보스 동굴에 못 들어옴
+    // (구역 1·2·3 사이는 막지 않음: 대신 몬스터가 제자리에서 leashRange보다 멀어지면 돌아감 = EnemyBase)
     static void BuildNoMonsterZones()
     {
-        NoMonsterZone(L.Room1.ZBottom, L.Room2.zTop);
-        NoMonsterZone(L.Room2.ZBottom, L.Room3.zTop);
         NoMonsterZone(L.Room3.ZBottom, L.Boss.zTop);
         NoMonsterZone(L.Boss.ZBottom, L.EndZ);
     }
