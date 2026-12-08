@@ -78,6 +78,46 @@ def save_ogg(x, path):
                     "-c:a", "libvorbis", "-q:a", "5", path], input=pcm, check=True)
 
 
+# ── 내 공격·방패 소리 (2026-12-08 사용자가 미리 듣기에서 고름) ──
+# 쏘기 A: 불꽃이 확 붙는 소리 / 맞기 A: 묵직한 퍽 + 불이 타닥 / 방패 B: 쇠에 부딪히는 쨍 소리
+SF = "kenney_sci-fi-sounds/Audio/"
+IM = "kenney_impact-sounds/Audio/"
+
+
+def cut(x, sec, fade_in, fade_out):
+    """앞에서 sec초만 자르고, 처음·끝을 부드럽게"""
+    x = x[:int(sec * SR)].copy()
+    a, b = int(fade_in * SR), int(fade_out * SR)
+    x[:a] *= np.linspace(0, 1, a, dtype=np.float32)
+    x[-b:] *= np.linspace(1, 0, b, dtype=np.float32)
+    return x
+
+
+def mix(*xs):
+    y = np.zeros(max(len(x) for x in xs), np.float32)
+    for x in xs:
+        y[:len(x)] += x
+    return y
+
+
+def attack_sounds():
+    """(이름, 소리, 최대 크기) 목록. 같은 종류 여러 개는 게임이 무작위로 골라 틀어서 덜 반복적으로 들림"""
+    fire = load(find("opengameart/fire-1.ogg"))
+    out = []
+    # 쏘기: 같은 불꽃 소리를 높이만 조금씩 다르게 3개
+    cast = load(find(SF + "thrusterFire_001.ogg"))
+    for i, rate in enumerate([1.0, 0.92, 1.08], 1):
+        out.append((f"FireballCast_{i}", cut(slow_down(cast, rate), 0.45, 0.03, 0.2), 0.8))
+    # 맞기: 퍽(부드러운 충돌) + 불 타닥 0.35초, 2개
+    for i, (impact, start) in enumerate([("impactSoft_heavy_001.ogg", 0.5), ("impactSoft_heavy_002.ogg", 1.5)], 1):
+        crackle = cut(fire[int(start * SR):], 0.35, 0.005, 0.2)
+        out.append((f"FireballHit_{i}", mix(load(find(IM + impact)) * 0.9, crackle * 0.7), 0.8))
+    # 방패에 막힘: 쇠 쨍 2개
+    for i, src in enumerate(["impactMetal_heavy_000.ogg", "impactMetal_heavy_001.ogg"], 1):
+        out.append((f"ShieldBlock_{i}", load(find(IM + src)), 0.95))
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, rel, rate, peak in PICKS:
@@ -91,6 +131,11 @@ def main():
         path = os.path.join(OUT, name + ".ogg")
         save_ogg(x, path)
         print(f"{name:14s} {len(x) / SR:6.2f}s  <- {rel} (x{rate})")
+
+    for name, x, peak in attack_sounds():
+        x = x / max(1e-6, np.abs(x).max()) * peak
+        save_ogg(x, os.path.join(OUT, name + ".ogg"))
+        print(f"{name:14s} {len(x) / SR:6.2f}s  (공격·방패)")
 
 
 if __name__ == "__main__":

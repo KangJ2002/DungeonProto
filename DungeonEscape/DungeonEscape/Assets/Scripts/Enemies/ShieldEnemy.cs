@@ -13,6 +13,9 @@ public class ShieldEnemy : MeleeEnemy
 
     const int ShieldLayer = 1;             // Animator의 두 번째 레이어 (방패 든 상체)
 
+    // 마지막으로 방패에 막힌 프레임 번호 → 파이어볼이 "지금 막혔는지" 보고 맞는 소리를 작게 냄
+    public static int BlockedFrame = -1;
+
     protected override int ModifyDamage(DamageInfo info)
     {
         if (!info.isFireball || state == EnemyState.Dead) return info.amount;
@@ -24,6 +27,7 @@ public class ShieldEnemy : MeleeEnemy
         if (Vector3.Angle(transform.forward, from) > blockHalfAngle) return info.amount;
 
         animator.SetTrigger("BlockHit");   // 방패로 받아내는 동작
+        BlockedFrame = Time.frameCount;
         AudioManager.Play(SoundId.ShieldBlock, transform.position + Vector3.up * 1.2f);
         return Mathf.Max(1, Mathf.RoundToInt(info.amount * blockDamageRatio));   // 최소 1
     }

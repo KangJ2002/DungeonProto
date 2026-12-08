@@ -78,7 +78,6 @@ public class Projectile : MonoBehaviour
     // 맞았을 때: 피해 주기 + 맞은 효과 + 풀로 돌아가기
     void HitTarget(Collider col, Vector3 point)
     {
-        AudioManager.Play(hitSound, point);
         IDamageable target = col.GetComponentInParent<IDamageable>();
         if (target != null)
         {
@@ -90,6 +89,10 @@ public class Projectile : MonoBehaviour
                 isFireball = isPlayerFireball
             });
         }
+
+        // 맞는 소리 (피해를 준 뒤에: 방패에 막혔으면 방패 소리가 잘 들리게 작게)
+        bool blocked = ShieldEnemy.BlockedFrame == Time.frameCount;
+        AudioManager.Play(hitSound, point, blocked ? 0.3f : 1f);
 
         if (hitEffectPool != null)
             hitEffectPool.Get(point, Quaternion.identity);

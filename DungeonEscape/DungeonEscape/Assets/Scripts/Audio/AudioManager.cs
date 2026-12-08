@@ -58,9 +58,9 @@ public class AudioManager : MonoBehaviour
     }
 
     // ── 효과음 ──
-    public static void Play(SoundId id, Vector3 position)
+    public static void Play(SoundId id, Vector3 position, float volumeScale = 1f)
     {
-        if (Instance != null) Instance.PlayVoice(id, position, false);
+        if (Instance != null) Instance.PlayVoice(id, position, false, volumeScale);
     }
 
     public static void Play2D(SoundId id)
@@ -68,7 +68,7 @@ public class AudioManager : MonoBehaviour
         if (Instance != null) Instance.PlayVoice(id, Vector3.zero, true);
     }
 
-    void PlayVoice(SoundId id, Vector3 position, bool force2D)
+    void PlayVoice(SoundId id, Vector3 position, bool force2D, float volumeScale = 1f)
     {
         if (id == SoundId.None || library == null) return;
         SoundLibrary.Entry e = library.Get(id);
@@ -82,7 +82,7 @@ public class AudioManager : MonoBehaviour
         s.spatialBlend = is3D ? 1f : 0f;                         // 1 = 3D (위치·거리), 0 = 2D
         s.maxDistance = e.maxDistance;
         s.clip = e.clips[Random.Range(0, e.clips.Length)];       // 여러 개 중 무작위
-        s.volume = e.volume * GameSettings.SfxVolume;            // 설정창 효과음 크기
+        s.volume = e.volume * volumeScale * GameSettings.SfxVolume;   // 설정창 효과음 크기 (× 이번만 배율)
         s.pitch = 1f + Random.Range(-e.pitchJitter, e.pitchJitter);
         s.Play();
     }
