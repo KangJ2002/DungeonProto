@@ -20,7 +20,7 @@ public static class Upgrades
 
     // 갈래: 2 → 3 → 4 → 5 → 6갈래. 옆 파이어볼 피해 45%
     public static int SpreadBalls => Level(UpgradeId.Spread) + 1;
-    public const float SpreadAngle = 10f;
+    public const float SpreadHalfAngle = 55f;   // 옆 파이어볼이 펴지는 한쪽 끝 각도 (양쪽 합쳐 110°, 갈래 수와 상관없음)
     public const float SpreadDamage = 0.45f;
 
     // 관통: 뚫고 더 맞히는 몬스터 2 → 3 → 4 → 5 → 6마리 (없으면 0)

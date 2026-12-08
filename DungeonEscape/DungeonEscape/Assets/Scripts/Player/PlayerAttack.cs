@@ -160,13 +160,19 @@ public class PlayerAttack : MonoBehaviour
         int damage = Mathf.CeilToInt(fireData.damage * Upgrades.DamageMult * damageScale);
         LaunchBall(origin, dir, damage);              // 가운데 (조준한 곳)
 
-        // 강화 "갈래": 옆 파이어볼을 오른쪽·왼쪽 번갈아 10°, 10°, 20° ... (2갈래 = 가운데 + 오른쪽 1)
+        // 강화 "갈래": 옆 파이어볼을 양쪽 55°(합쳐 110°) 안에 고르게 폄. 가운데는 조준한 곳 그대로
+        //   한쪽 자리 수 = 옆 파이어볼 수의 절반(올림), 칸 = 55° ÷ 자리 수. 남는 1발은 오른쪽
+        //   2갈래: 오른쪽 55° / 3갈래: ±55° / 4갈래: 오른쪽 27.5·55, 왼쪽 27.5 / 5갈래: ±27.5·±55
+        //   6갈래: 오른쪽 18.3·36.7·55, 왼쪽 18.3·36.7
         if (Upgrades.Has(UpgradeId.Spread))
         {
             int sideDamage = Mathf.CeilToInt(damage * Upgrades.SpreadDamage);
-            for (int i = 0; i < Upgrades.SpreadBalls - 1; i++)
+            int sides = Upgrades.SpreadBalls - 1;
+            int perSide = (sides + 1) / 2;
+            float step = Upgrades.SpreadHalfAngle / perSide;
+            for (int i = 0; i < sides; i++)
             {
-                float angle = (i % 2 == 0 ? 1f : -1f) * Upgrades.SpreadAngle * (i / 2 + 1);
+                float angle = (i % 2 == 0 ? 1f : -1f) * step * (i / 2 + 1);
                 LaunchBall(origin, Quaternion.AngleAxis(angle, Vector3.up) * dir, sideDamage);
             }
         }
