@@ -121,6 +121,8 @@ public class PauseMenu : MonoBehaviour
     {
         settingsOnlyBack = onBack;
         IsOpen = true;
+        mainPanel.SetActive(false);         // 다른 창이 사라지는 모습이 보이지 않게 바로 끔
+        confirmPanel.SetActive(false);
         root.SetActive(true);
         Show(settingsPanel);
         RefreshSliders();
@@ -198,7 +200,7 @@ public class PauseMenu : MonoBehaviour
         btn.name = "LanguageButton";
         btn.anchoredPosition = sliderRt.anchoredPosition;
         btn.sizeDelta = new Vector2(sliderRt.sizeDelta.x, 50f);
-        languageValue = btn.GetComponentInChildren<Text>();
+        languageValue = btn.GetComponentInChildren<Text>(true);   // true = 숨겨진 창 안에서도 찾음
         LocalizedText copied = languageValue.GetComponent<LocalizedText>();
         if (copied != null) DestroyImmediate(copied);     // 복사된 "기본값으로" 번역은 필요 없음
         btn.GetComponent<Button>().onClick.AddListener(ToggleLanguage);

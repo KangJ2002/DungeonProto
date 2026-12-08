@@ -134,7 +134,7 @@ public static class DungeonTitleSetup
     {
         Button b = UI.MakeButton(name, parent, text, Vector2.zero, new Vector2(360, 64));
         Left((RectTransform)b.transform, new Vector2(110, y), new Vector2(360, 64));
-        Text label = b.GetComponentInChildren<Text>();
+        Text label = b.GetComponentInChildren<Text>(true);
         label.alignment = TextAnchor.MiddleLeft;
         label.rectTransform.sizeDelta = new Vector2(320, 64);     // 왼쪽 여백 20
         label.rectTransform.anchoredPosition = new Vector2(10, 0);
