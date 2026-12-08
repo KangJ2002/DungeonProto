@@ -43,7 +43,7 @@ public class PauseMenu : MonoBehaviour
     public PlayerHealth playerHealth;
 
     Text languageValue;               // 언어 버튼의 글자 ("한국어" / "English")
-    Text difficultyValue;             // 난이도 버튼의 글자 ("보통" / "어려움")
+    Text difficultyValue;             // 난이도 버튼의 글자 (쉬움 / 보통 / 어려움 / 매우 어려움)
     GameObject currentPanel;          // 지금 보이는 창 (닫히는 중인 창과 헷갈리지 않게 따로 기억)
 
     void Awake()
@@ -179,7 +179,7 @@ public class PauseMenu : MonoBehaviour
     {
         sensitivityValue.text = Loc.F("{0:0.0}배", GameSettings.Sensitivity);
         if (languageValue != null) languageValue.text = Loc.Current == Language.Korean ? "한국어" : "English";
-        if (difficultyValue != null) difficultyValue.text = Loc.T(GameSettings.Hard ? "어려움" : "보통");
+        if (difficultyValue != null) difficultyValue.text = GameSettings.DifficultyName(GameSettings.CurrentDifficulty);
         brightnessValue.text = GameSettings.Brightness >= 0f ? $"+{GameSettings.Brightness:0.0}" : $"{GameSettings.Brightness:0.0}";
         sfxValue.text = $"{Mathf.RoundToInt(GameSettings.SfxVolume * 100)}%";
         musicValue.text = $"{Mathf.RoundToInt(GameSettings.MusicVolume * 100)}%";
@@ -234,9 +234,10 @@ public class PauseMenu : MonoBehaviour
         return value;
     }
 
+    // 누를 때마다 쉬움 → 보통 → 어려움 → 매우 어려움 → 쉬움
     void ToggleDifficulty()
     {
-        GameSettings.SetHard(!GameSettings.Hard);   // 지금 있는 몬스터·보스 체력도 바로 바뀜
+        GameSettings.SetDifficulty((Difficulty)(((int)GameSettings.CurrentDifficulty + 1) % 4));   // 지금 있는 몬스터·보스 체력도 바로 바뀜
         RefreshLabels();
     }
 

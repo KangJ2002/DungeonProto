@@ -127,7 +127,7 @@ public class ObjectiveUI : MonoBehaviour
         // 보스 체력바가 위에 있으면 그 아래로
         bool barShown = bossBar != null && bossBar.activeInHierarchy;
         objective.rectTransform.anchoredPosition = new Vector2(0, barShown ? -150 : -36);
-        ShowArrow(AlongCave(target), target);
+        ShowArrow(UpgradeBook.Nearest(player.position));   // 화살표는 마법서가 있을 때만 (가장 가까운 것)
         UpdateCard();
     }
 

@@ -32,7 +32,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     {
         if (IsDead) return;                           // 이미 죽었으면 무시
 
-        Current = Mathf.Max(0, Current - info.amount);
+        // 난이도 배율 (쉬움 0.6배 ~ 매우 어려움 1.7배), 최소 1
+        int amount = Mathf.Max(1, Mathf.RoundToInt(info.amount * GameSettings.EnemyDamageMult));
+        Current = Mathf.Max(0, Current - amount);
 
         Damaged?.Invoke();
         AudioManager.Play2D(IsDead ? SoundId.PlayerDeath : SoundId.PlayerHurt);                            // 등록된 함수들 부르기 (없으면 건너뜀)

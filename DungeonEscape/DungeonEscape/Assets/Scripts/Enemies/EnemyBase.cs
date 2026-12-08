@@ -61,7 +61,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         health = MaxHealth;
     }
 
-    // 난이도에 따른 최대 체력 (어려움 = 1.3배). 도깨비불처럼 난이도를 안 타는 몬스터는 그대로
+    // 난이도에 따른 최대 체력 (GameSettings의 난이도 표). 난이도를 안 타게 하려면 물려받는 쪽에서 false로
     protected virtual bool ScalesWithDifficulty => true;
     int ScaledMaxHealth() =>
         ScalesWithDifficulty ? Mathf.RoundToInt(baseMaxHealth * GameSettings.EnemyHealthMult) : baseMaxHealth;

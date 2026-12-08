@@ -5,6 +5,9 @@ using UnityEngine.Rendering.Universal;
 // 설정 값 (마우스 감도, 화면 밝기, 효과음·음악 크기, 난이도)
 // - 바꾸면 바로 적용되고 PlayerPrefs에 자동 저장 → 게임을 껐다 켜도 유지
 // - static: 씬을 다시 불러와도(방 처음부터) 값이 그대로
+
+public enum Difficulty { Easy, Normal, Hard, VeryHard }
+
 public static class GameSettings
 {
     // 기본값과 범위
@@ -16,17 +19,29 @@ public static class GameSettings
     const string KeyBrightness = "settings.brightness";
     const string KeySfx = "settings.sfx";
     const string KeyMusic = "settings.music";
-    const string KeyHard = "settings.difficulty";
+    const string KeyDifficulty = "settings.difficulty4";
 
-    // 어려움일 때 체력 배율 (몬스터가 주는 피해는 그대로)
-    public const float HardEnemyHealth = 1.3f;   // 해골들 (도깨비불은 제외)
-    public const float HardBossHealth = 1.5f;    // 보스
+    // ── 난이도 표 (데이터에 적힌 수치에 곱함) ──    쉬움   보통   어려움  매우 어려움
+    static readonly float[] EnemyHealthTable = { 0.7f, 1.2f, 1.6f, 2.2f };   // 몬스터 체력 (도깨비불 포함)
+    static readonly float[] EnemyDamageTable = { 0.6f, 1.0f, 1.3f, 1.7f };   // 플레이어가 받는 피해 (몬스터·보스·가시)
+    static readonly float[] BossHealthTable  = { 0.7f, 1.3f, 1.8f, 2.5f };   // 보스 체력
 
-    // 난이도: false = 보통(기본), true = 어려움
-    public static bool Hard { get; private set; }
-    public static float EnemyHealthMult => Hard ? HardEnemyHealth : 1f;
-    public static float BossHealthMult => Hard ? HardBossHealth : 1f;
+    public static Difficulty CurrentDifficulty { get; private set; } = Difficulty.Normal;
+    public static float EnemyHealthMult => EnemyHealthTable[(int)CurrentDifficulty];
+    public static float EnemyDamageMult => EnemyDamageTable[(int)CurrentDifficulty];
+    public static float BossHealthMult => BossHealthTable[(int)CurrentDifficulty];
     public static event System.Action DifficultyChanged;   // 바뀌면 지금 있는 몬스터·보스 체력도 같은 비율로 맞춤
+
+    public static string DifficultyName(Difficulty d)
+    {
+        switch (d)
+        {
+            case Difficulty.Easy:   return Loc.T("쉬움");
+            case Difficulty.Normal: return Loc.T("보통");
+            case Difficulty.Hard:   return Loc.T("어려움");
+            default:                return Loc.T("매우 어려움");
+        }
+    }
 
     // 마우스 감도 배율 (PlayerLook이 CameraData의 감도에 곱함)
     public static float Sensitivity { get; private set; } = DefaultSensitivity;
@@ -46,7 +61,7 @@ public static class GameSettings
         Brightness = PlayerPrefs.GetFloat(KeyBrightness, DefaultBrightness);
         SfxVolume = PlayerPrefs.GetFloat(KeySfx, DefaultVolume);
         MusicVolume = PlayerPrefs.GetFloat(KeyMusic, DefaultVolume);
-        Hard = PlayerPrefs.GetInt(KeyHard, 0) == 1;
+        CurrentDifficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(KeyDifficulty, (int)Difficulty.Normal), 0, 3);
         FindVolume();
         ApplyBrightness();
     }
@@ -81,11 +96,11 @@ public static class GameSettings
     }
 
     // 난이도 바꾸기 ("기본값으로"는 난이도를 건드리지 않음, 언어처럼)
-    public static void SetHard(bool hard)
+    public static void SetDifficulty(Difficulty d)
     {
-        if (Hard == hard) return;
-        Hard = hard;
-        PlayerPrefs.SetInt(KeyHard, hard ? 1 : 0);
+        if (CurrentDifficulty == d) return;
+        CurrentDifficulty = d;
+        PlayerPrefs.SetInt(KeyDifficulty, (int)d);
         PlayerPrefs.Save();
         DifficultyChanged?.Invoke();
     }

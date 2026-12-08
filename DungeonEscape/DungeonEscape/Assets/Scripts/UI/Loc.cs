@@ -183,6 +183,8 @@ public static class Loc
         { "음악", "Music" },
         { "언어", "Language" },
         { "난이도", "Difficulty" },
+        { "쉬움", "Easy" },
+        { "매우 어려움", "Very Hard" },
         { "보통", "Normal" },
         { "어려움", "Hard" },
         { "기본값으로", "Defaults" },

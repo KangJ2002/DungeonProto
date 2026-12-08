@@ -5,6 +5,25 @@ using UnityEngine;
 // 모델 파일 없이 상자 두 개(표지 + 종이)로 만든다
 public class UpgradeBook : MonoBehaviour
 {
+    // 씬에 있는 마법서들 (길 안내 화살표가 가장 가까운 것을 가리킴)
+    static readonly System.Collections.Generic.List<UpgradeBook> all = new System.Collections.Generic.List<UpgradeBook>();
+
+    public static Transform Nearest(Vector3 from)
+    {
+        UpgradeBook best = null;
+        float bestD = float.MaxValue;
+        foreach (UpgradeBook b in all)
+        {
+            if (b == null || b.taken) continue;
+            float d = (b.transform.position - from).sqrMagnitude;
+            if (d < bestD) { bestD = d; best = b; }
+        }
+        return best != null ? best.transform : null;
+    }
+
+    void OnEnable()  { all.Add(this); }
+    void OnDisable() { all.Remove(this); }
+
     int key;                 // 무리 번호 (Upgrades.GroupKey)
     Vector3 startPos;
     bool taken;

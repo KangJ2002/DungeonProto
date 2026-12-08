@@ -45,7 +45,7 @@ public class BossController : MonoBehaviour, IDamageable
 
     public BossState State => state;
     public int Health => health;
-    public int MaxHealth => Mathf.RoundToInt(data.maxHealth * GameSettings.BossHealthMult);   // 어려움 = 1.5배
+    public int MaxHealth => Mathf.RoundToInt(data.maxHealth * GameSettings.BossHealthMult);   // 난이도 표의 보스 체력 배율
     public int Phase => phase;
     public bool IsAlive => health > 0;
     public bool ShowBar => state != BossState.Sleep && state != BossState.Dead;
