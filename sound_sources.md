@@ -3,7 +3,8 @@
 - Kenney 효과음 팩 4개, 모두 **CC0** (출처 표시 의무 없음, 상업·수정 자유): RPG Audio, Impact Sounds, Interface Sounds, Sci-Fi Sounds — https://kenney.nl
 - 게임 파일 위치: `DungeonEscape/DungeonEscape/Assets/Audio/Custom` (이름 = 효과 이름 SoundId)
 - 원본 zip은 `downloads/` (git에 안 올림)
-- 이 표에 없는 효과음(PlayerDeath, BossWake, BossBlastWarn, BossSummon, BossRoar, BossDeath, SpikeWarn, GameOver, Escape, TorchLoop)과 배경음악 2곡은 `tools/gensounds.py`로 직접 합성한 소리 (`Assets/Audio/Generated`)
+- 2026-12-08 추가 (모두 **CC0**): Kenney **Music Jingles** (https://kenney.nl/assets/music-jingles), rubberduck **80 CC0 creature SFX** (https://opengameart.org/content/80-cc0-creature-sfx), OpenGameArt **Fire crackling** (https://opengameart.org/content/fire-crackling), yd **Dungeon Ambience** (https://opengameart.org/content/dungeon-ambience). 만든 방법은 `tools/make_custom_sounds.py` (보스 목소리는 느리고 낮게, 크기 맞춤, 횃불은 이음매 없는 반복)
+- 아직 직접 합성한 소리: 배경음악 Music_Boss 1곡 (`tools/gensounds.py`, `Assets/Audio/Generated`)
 
 | 게임 파일 | 팩 | 원본 파일 |
 |---|---|---|
@@ -52,3 +53,14 @@
 | PotionPickup.ogg | Interface Sounds | glass_001.ogg |
 | SpikeUp.ogg | RPG Audio | drawKnife2.ogg |
 | UIClick.ogg | Interface Sounds | click_001.ogg |
+| BossWake.ogg | 80 CC0 creature SFX | monster_04.ogg (0.8배 느리게) |
+| BossRoar.ogg | 80 CC0 creature SFX | monster_07.ogg (0.75배) |
+| BossSummon.ogg | 80 CC0 creature SFX | howl.ogg (0.8배) |
+| BossDeath.ogg | 80 CC0 creature SFX | roar_02.ogg (0.65배) |
+| PlayerDeath.ogg | 80 CC0 creature SFX | hurt_03.ogg |
+| GameOver.ogg | Music Jingles | jingles_STEEL01.ogg |
+| Escape.ogg | Music Jingles | jingles_STEEL02.ogg |
+| BossBlastWarn.ogg | Interface Sounds | error_006.ogg |
+| SpikeWarn.ogg | Interface Sounds | scratch_004.ogg |
+| TorchLoop.ogg | Fire crackling | fire-1.ogg (반복 이음매 처리) |
+| Music_Dungeon.ogg | Dungeon Ambience | dungeon002.ogg (크기 키움) |
