@@ -10,8 +10,9 @@ public enum Language { Korean, English }
 // - 표에 없는 문장은 한국어 그대로 나온다 (빠뜨려도 오류 없음)
 // - 여러 줄 글은 통째로 없으면 줄마다 따로 찾는다
 // - 고른 언어는 PlayerPrefs에 저장 (기본은 한국어)
-// - 씬을 불러올 때마다 씬 안의 글자(Text) 중 표에 있는 것에 LocalizedText를 자동으로 붙인다
-//   → 메뉴·시작 화면을 다시 만들지 않아도 번역됨
+// - LocalizeScene(): 씬 안의 모든 글자(Text)를 찾아, 표에 있는 것에 LocalizedText를 붙이고 지금 언어로 다시 씀
+//   씬을 불러올 때, 시작 화면·일시정지 메뉴가 켜질 때, 언어를 바꿀 때마다 부른다
+//   → 메뉴·시작 화면을 다시 만들지 않아도 번역됨. 알림 하나가 빠지거나 오류가 나도 다른 글자는 그대로 바뀜
 public static class Loc
 {
     const string Key = "settings.language";
@@ -25,7 +26,26 @@ public static class Loc
         Current = lang;
         PlayerPrefs.SetInt(Key, (int)lang);
         PlayerPrefs.Save();
-        Changed?.Invoke();
+
+        LocalizeScene();                               // 씬의 모든 글자를 직접 다시 씀
+
+        // 그 밖에 언어를 기다리는 곳 (로고 그림 등). 하나가 오류가 나도 나머지는 계속
+        if (Changed == null) return;
+        foreach (System.Action a in Changed.GetInvocationList())
+        {
+            try { a(); }
+            catch (System.Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    // 영어 문장 (표에 없으면 한국어 그대로) — 지금 언어와 상관없이
+    public static string ToEnglish(string korean)
+    {
+        Language keep = Current;
+        Current = Language.English;
+        string en = T(korean);
+        Current = keep;
+        return en;
     }
 
     // 번역: 한국어 문장 → 지금 언어의 문장
@@ -87,13 +107,26 @@ public static class Loc
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => LocalizeScene();
+
+    // 씬의 모든 글자(꺼진 것 포함): 번역이 붙어 있으면 다시 쓰고, 표에 있는 한국어면 번역을 붙임
+    public static void LocalizeScene()
     {
+        int count = 0;
         foreach (Text t in Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            if (Has(t.text)) LocalizedText.Attach(t, t.text);
-            else if (HasKorean(t.text)) ReportMissingInScene(t);
+            try
+            {
+                LocalizedText lt = t.GetComponent<LocalizedText>();
+                if (lt != null) { lt.Refresh(); count++; }
+                else if (Has(t.text)) { LocalizedText.Attach(t, t.text); count++; }
+                else if (HasKorean(t.text)) ReportMissingInScene(t);
+            }
+            catch (System.Exception e) { Debug.LogException(e); }
         }
+#if UNITY_EDITOR
+        Debug.Log($"[언어] {Current}: 글자 {count}개 번역 연결");
+#endif
     }
 
     // 씬에 있는데 표에 없는 한국어 글자 → 로그에 (에디터에서만)

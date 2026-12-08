@@ -77,6 +77,7 @@ public class PauseMenu : MonoBehaviour
             panel.AddComponent<PanelPop>();
         brightnessSlider.onValueChanged.AddListener(v => { GameSettings.SetBrightness(v); RefreshLabels(); });
         RefreshSliders();
+        Loc.LocalizeScene();              // 메뉴 글자들을 지금 언어로 (씬 불러옴 알림이 늦거나 빠져도)
 
         root.SetActive(false);
     }
