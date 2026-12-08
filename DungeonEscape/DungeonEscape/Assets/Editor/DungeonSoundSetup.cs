@@ -20,14 +20,14 @@ public static class DungeonSoundSetup
     // 소리마다: 크기, 2D인지(어디서나 같은 크기), 들리는 최대 거리 (제안 값)
     static readonly Dictionary<SoundId, (float vol, bool is2D, float dist)> Table = new Dictionary<SoundId, (float, bool, float)>
     {
-        { SoundId.FireballCast, (0.6f, false, 30f) }, { SoundId.FireballHit, (0.8f, false, 35f) },
+        { SoundId.FireballCast, (0.6f, false, 30f) }, { SoundId.FireballHit, (1f, false, 60f) },
         { SoundId.AoeBlast, (1f, false, 45f) },       { SoundId.Teleport, (0.7f, false, 30f) },
         { SoundId.Jump, (0.4f, false, 15f) },         { SoundId.Land, (0.5f, false, 15f) },
         { SoundId.Footstep, (0.25f, false, 10f) },    { SoundId.PlayerHurt, (0.8f, true, 0f) },
         { SoundId.PlayerDeath, (1f, true, 0f) },
         { SoundId.EnemyCast, (0.6f, false, 30f) },    { SoundId.EnemyOrbHit, (0.6f, false, 30f) },
         { SoundId.MeleeWindup, (0.5f, false, 20f) },  { SoundId.MeleeSwing, (0.7f, false, 20f) },
-        { SoundId.ShieldBlock, (0.8f, false, 30f) },  { SoundId.EnemyHurt, (0.6f, false, 30f) },
+        { SoundId.ShieldBlock, (1f, false, 50f) },  { SoundId.EnemyHurt, (0.6f, false, 30f) },
         { SoundId.BoneDeath, (0.8f, false, 35f) },    { SoundId.WispDeath, (0.7f, false, 30f) },
         { SoundId.BossWake, (1f, false, 50f) },       { SoundId.BossBlastWarn, (0.8f, false, 50f) },
         { SoundId.BossBlastBoom, (0.9f, false, 50f) },{ SoundId.BossFan, (0.8f, false, 50f) },

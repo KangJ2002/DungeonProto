@@ -26,10 +26,10 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 2af4d306e1e27714d952cc562f711656, type: 3}
     - {fileID: 8300000, guid: c5a590ca413889f4b833ad3535534b4d, type: 3}
-    volume: 0.8
+    volume: 1
     pitchJitter: 0.06
     is3D: 1
-    maxDistance: 35
+    maxDistance: 60
   - id: 3
     clips:
     - {fileID: 8300000, guid: 2ac89a2cd1b23914186e90344974d9f6, type: 3}
@@ -120,10 +120,10 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 48d4bfc4c755d4f438aacdb77080ce85, type: 3}
     - {fileID: 8300000, guid: e397560fd770ac44fb269d5ce91d6967, type: 3}
-    volume: 0.8
+    volume: 1
     pitchJitter: 0.06
     is3D: 1
-    maxDistance: 30
+    maxDistance: 50
   - id: 15
     clips:
     - {fileID: 8300000, guid: 8d8ed343e843d29489a08e8203293e95, type: 3}

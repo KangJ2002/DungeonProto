@@ -100,6 +100,12 @@ def mix(*xs):
     return y
 
 
+def louder(x, drive=3.0):
+    """큰 소리는 살짝 누르고 작은 소리는 키워서, 최대 크기는 같아도 더 크게 들리게"""
+    x = x / max(1e-6, np.abs(x).max())
+    return np.tanh(x * drive).astype(np.float32)
+
+
 def attack_sounds():
     """(이름, 소리, 최대 크기) 목록. 같은 종류 여러 개는 게임이 무작위로 골라 틀어서 덜 반복적으로 들림"""
     fire = load(find("opengameart/fire-1.ogg"))
@@ -111,10 +117,10 @@ def attack_sounds():
     # 맞기: 퍽(부드러운 충돌) + 불 타닥 0.35초, 2개
     for i, (impact, start) in enumerate([("impactSoft_heavy_001.ogg", 0.5), ("impactSoft_heavy_002.ogg", 1.5)], 1):
         crackle = cut(fire[int(start * SR):], 0.35, 0.005, 0.2)
-        out.append((f"FireballHit_{i}", mix(load(find(IM + impact)) * 0.9, crackle * 0.7), 0.8))
+        out.append((f"FireballHit_{i}", louder(mix(load(find(IM + impact)) * 0.9, crackle * 0.7)), 0.95))
     # 방패에 막힘: 쇠 쨍 2개
     for i, src in enumerate(["impactMetal_heavy_000.ogg", "impactMetal_heavy_001.ogg"], 1):
-        out.append((f"ShieldBlock_{i}", load(find(IM + src)), 0.95))
+        out.append((f"ShieldBlock_{i}", louder(load(find(IM + src)), 2.0), 0.95))
     return out
 
 
