@@ -19,7 +19,10 @@ public class TitleScreen : MonoBehaviour
     static void ResetStatics() { ShowOnNextLoad = true; IsShowing = false; }
 
     [Header("화면")]
-    public GameObject root;            // 제목 + 버튼 화면
+    public GameObject root;            // 로고 + 버튼 화면
+    public Image logo;                 // 게임 로고 그림 (언어에 따라 바뀜)
+    public Sprite logoKorean;
+    public Sprite logoEnglish;
     public GameObject[] hideWhileShowing;   // 시작 화면 동안 숨길 HUD (체력바, 쿨타임, 조준점 등)
 
     [Header("버튼")]
@@ -47,15 +50,27 @@ public class TitleScreen : MonoBehaviour
             pauseMenu.OpenSettingsOnly(() => root.SetActive(true));   // 설정창의 "뒤로" → 다시 시작 화면
         });
         quitButton.onClick.AddListener(QuitGame);
-        howToButton.onClick.AddListener(() => { root.SetActive(false); howToPanel.SetActive(true); });
-        howToBackButton.onClick.AddListener(() => { howToPanel.SetActive(false); root.SetActive(true); });
+        howToButton.onClick.AddListener(() => { root.SetActive(false); PanelPop.Show(howToPanel, true); });
+        howToBackButton.onClick.AddListener(() => { PanelPop.Show(howToPanel, false); root.SetActive(true); });
         howToPanel.SetActive(false);
+        howToPanel.AddComponent<PanelPop>();                     // 게임 방법 창이 부드럽게 열리고 닫힘
         foreach (Button b in new[] { startButton, howToButton, howToBackButton, settingsButton, quitButton })
             b.onClick.AddListener(() => AudioManager.Play2D(SoundId.UIClick));
+        MenuButtonFx.AddTo(startButton, howToButton, howToBackButton, settingsButton, quitButton);   // 마우스 올리면 커짐
 
         IsShowing = ShowOnNextLoad;
         ShowOnNextLoad = false;
         SetShowing(IsShowing);
+    }
+
+    // 로고: 지금 언어에 맞는 그림 (그림을 아직 안 넣었으면 건너뜀)
+    void OnEnable()  { Loc.Changed += UpdateLogo; UpdateLogo(); }
+    void OnDisable() { Loc.Changed -= UpdateLogo; }
+
+    void UpdateLogo()
+    {
+        if (logo == null || logoKorean == null || logoEnglish == null) return;
+        logo.sprite = Loc.Current == Language.Korean ? logoKorean : logoEnglish;
     }
 
     void SetShowing(bool show)

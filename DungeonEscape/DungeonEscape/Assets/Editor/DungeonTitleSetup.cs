@@ -8,7 +8,8 @@ using UI = DungeonPauseMenuSetup;   // UI 만들기 도우미 (일시정지 메�
 
 // 메뉴 Dungeon → 시작 화면 만들기
 // 1) TitleCam: 방 1을 천천히 둘러보는 Cinemachine 카메라 (우선순위가 높아서 시작 화면 동안 이 카메라가 보임)
-// 2) HUD 아래 TitleScreen: 어두운 막 + 제목 + 시작 / 설정 / 종료
+// 2) HUD 아래 TitleScreen: 왼쪽이 어두운 막 + 왼쪽 정렬 로고(그림, 한국어·영어) + 부제목 + 시작 / 게임 방법 / 설정 / 종료
+//    로고·그라데이션 그림은 tools/genlogo.py가 Assets/UI/Title에 만든 것
 // 3) 시작 화면 동안 숨길 HUD(체력바·쿨타임·조준점·방 정보) 연결 → 씬 저장
 // 여러 번 눌러도 같은 결과
 public static class DungeonTitleSetup
@@ -27,9 +28,9 @@ public static class DungeonTitleSetup
         var cc = cam.AddComponent<CinemachineCamera>();
         cc.Priority = new PrioritySettings { Enabled = true, Value = 20 };   // 플레이어 카메라(0)보다 높음
         cc.Lens.FieldOfView = 60f;
-        var orbit = cam.AddComponent<TitleCameraOrbit>();
-        cam.transform.position = orbit.center + new Vector3(0f, orbit.height, orbit.radius);
-        cam.transform.LookAt(orbit.center);
+        var orbit = cam.AddComponent<TitleCameraOrbit>();     // 자리는 동굴 던전 만들기가 동굴 모양에 맞춰 다시 정함
+        cam.transform.position = orbit.viewPoint;
+        cam.transform.LookAt(orbit.lookAt);
 
         // ── 2) 화면
         GameObject hud = roots.First(g => g.name == "HUD");
@@ -44,20 +45,28 @@ public static class DungeonTitleSetup
 
         RectTransform root = UI.NewRect("Title", holder);
         UI.Stretch(root);
-        root.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.35f);   // 글자가 잘 보이게 살짝 어둡게
+        // 왼쪽은 어둡고 오른쪽으로 갈수록 투명한 막 → 메뉴 글자는 잘 보이고 오른쪽 동굴 풍경은 그대로
+        var shade = root.gameObject.AddComponent<Image>();
+        shade.sprite = LoadSprite(TitleDir + "title_shade.png");
+        if (shade.sprite == null) shade.color = new Color(0f, 0f, 0f, 0.35f);
 
-        Text title = UI.Label("GameTitle", root, "3D 던전 탈출!", 96, new Vector2(0, 230), new Vector2(1200, 140), Color.white, true);
-        title.fontStyle = FontStyle.Bold;
-        var o = title.gameObject.AddComponent<Outline>();
-        o.effectColor = new Color(0.55f, 0.25f, 0.05f, 1f);          // 주황빛 테두리
-        o.effectDistance = new Vector2(4, -4);
-        UI.Label("Subtitle", root, "감옥의 파수꾼을 쓰러뜨리고 빠져나가라", 30, new Vector2(0, 140), new Vector2(1000, 50),
-                 UI.Orange, true);
+        // 로고 그림 (왼쪽 위). 언어에 따라 TitleScreen이 한국어·영어 그림으로 바꿈
+        Sprite logoKo = LoadSprite(TitleDir + "logo_ko.png");
+        Sprite logoEn = LoadSprite(TitleDir + "logo_en.png");
+        RectTransform logoRt = Left(UI.NewRect("Logo", root), new Vector2(90, 250), new Vector2(720, 330));
+        var logo = logoRt.gameObject.AddComponent<Image>();
+        logo.sprite = logoKo;
+        logo.preserveAspect = true;          // 그림 비율 그대로
+        logo.raycastTarget = false;
 
-        Button start = UI.MakeButton("Start", root, "시작", new Vector2(0, -10), new Vector2(340, 66));
-        Button howTo = UI.MakeButton("HowTo", root, "게임 방법", new Vector2(0, -90), new Vector2(340, 66));
-        Button settings = UI.MakeButton("Settings", root, "설정", new Vector2(0, -170), new Vector2(340, 66));
-        Button quit = UI.MakeButton("Quit", root, "종료", new Vector2(0, -250), new Vector2(340, 66));
+        Text sub = UI.Label("Subtitle", root, "감옥의 파수꾼을 쓰러뜨리고 빠져나가라", 30, Vector2.zero, Vector2.zero, UI.Orange, false);
+        Left(sub.rectTransform, new Vector2(110, 60), new Vector2(760, 46));
+
+        // 버튼: 왼쪽에 세로로, 글자도 왼쪽 정렬
+        Button start = MenuButton("Start", root, "시작", -40);
+        Button howTo = MenuButton("HowTo", root, "게임 방법", -120);
+        Button settings = MenuButton("Settings", root, "설정", -200);
+        Button quit = MenuButton("Quit", root, "종료", -280);
 
         // 게임 방법 창: 왼쪽 조작법, 오른쪽 규칙
         RectTransform how = UI.Panel("HowToPanel", holder, new Vector2(1100, 640));
@@ -88,6 +97,7 @@ public static class DungeonTitleSetup
         // ── 3) 연결
         var ts = holder.gameObject.AddComponent<TitleScreen>();
         ts.root = root.gameObject;
+        ts.logo = logo; ts.logoKorean = logoKo; ts.logoEnglish = logoEn;
         ts.startButton = start; ts.settingsButton = settings; ts.quitButton = quit;
         ts.howToButton = howTo; ts.howToBackButton = howBack; ts.howToPanel = how.gameObject;
         ts.titleCamera = cam;
@@ -105,5 +115,45 @@ public static class DungeonTitleSetup
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         Debug.Log($"시작 화면을 만들고 씬을 저장했습니다. (숨길 HUD {ts.hideWhileShowing.Length}개)");
+    }
+
+    const string TitleDir = "Assets/UI/Title/";
+
+    // 왼쪽 가운데를 기준으로 놓기 (pos.x = 화면 왼쪽 끝에서 오른쪽으로, pos.y = 화면 가운데에서 위로)
+    static RectTransform Left(RectTransform rt, Vector2 pos, Vector2 size)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.pivot = new Vector2(0f, 0.5f);       // 커질 때도 왼쪽 끝은 그대로
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        return rt;
+    }
+
+    // 왼쪽 메뉴 버튼 하나: 일시정지 메뉴와 같은 버튼을 만들고 왼쪽에 붙임, 글자는 왼쪽 정렬
+    static Button MenuButton(string name, Transform parent, string text, float y)
+    {
+        Button b = UI.MakeButton(name, parent, text, Vector2.zero, new Vector2(360, 64));
+        Left((RectTransform)b.transform, new Vector2(110, y), new Vector2(360, 64));
+        Text label = b.GetComponentInChildren<Text>();
+        label.alignment = TextAnchor.MiddleLeft;
+        label.rectTransform.sizeDelta = new Vector2(320, 64);     // 왼쪽 여백 20
+        label.rectTransform.anchoredPosition = new Vector2(10, 0);
+        b.GetComponent<Image>().color = new Color(0.12f, 0.09f, 0.07f, 0.75f);   // 조금 투명한 어두운 바탕
+        return b;
+    }
+
+    // 그림 파일을 UI 그림(Sprite)으로 불러오기 (처음이면 가져오기 설정을 Sprite로 바꿈)
+    static Sprite LoadSprite(string path)
+    {
+        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer == null) { Debug.LogWarning("그림이 없습니다: " + path + " (python tools/genlogo.py)"); return null; }
+        if (importer.textureType != TextureImporterType.Sprite)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
 }

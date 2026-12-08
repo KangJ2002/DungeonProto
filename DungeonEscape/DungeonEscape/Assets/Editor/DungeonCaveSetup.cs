@@ -752,12 +752,14 @@ public static class DungeonCaveSetup
         GameObject cam = Root("TitleCam");
         if (cam != null)
         {
+            // 동굴 맨 앞 벽 바로 안쪽, 길 가운데에서 오른쪽으로 2m, 높이 2.4 (천장보다 한참 아래)
+            // → 첫 넓은 동굴 방(z -8 쯤, 길이 왼쪽으로 휨)을 바라봄
             var orbit = cam.GetComponent<TitleCameraOrbit>();
-            orbit.center = new Vector3(L.CenterX(-2f), 1.5f, -2f);
-            orbit.radius = 8f;
-            orbit.height = 3.5f;
-            cam.transform.position = orbit.center + new Vector3(0f, orbit.height, orbit.radius);
-            cam.transform.LookAt(orbit.center);
+            float camZ = L.StartZ - 2f, lookZ = -8f;
+            orbit.viewPoint = new Vector3(L.CenterX(camZ) + 2f, 2.4f, camZ);
+            orbit.lookAt = new Vector3(L.CenterX(lookZ), 1.8f, lookZ);
+            cam.transform.position = orbit.viewPoint;
+            cam.transform.LookAt(orbit.lookAt);
             EditorUtility.SetDirty(orbit);
         }
     }

@@ -43,6 +43,7 @@ public class PauseMenu : MonoBehaviour
     public PlayerHealth playerHealth;
 
     Text languageValue;               // 언어 버튼의 글자 ("한국어" / "English")
+    GameObject currentPanel;          // 지금 보이는 창 (닫히는 중인 창과 헷갈리지 않게 따로 기억)
 
     void Awake()
     {
@@ -67,9 +68,13 @@ public class PauseMenu : MonoBehaviour
         musicSlider.minValue = 0f; musicSlider.maxValue = 1f;
         sfxSlider.onValueChanged.AddListener(v => { GameSettings.SetSfxVolume(v); RefreshLabels(); });
         musicSlider.onValueChanged.AddListener(v => { GameSettings.SetMusicVolume(v); RefreshLabels(); });
-        // 모든 버튼: 누르면 딸깍 소리
+        // 모든 버튼: 누르면 딸깍 소리 + 마우스 올리면 커짐
         foreach (Button b in GetComponentsInChildren<Button>(true))
             b.onClick.AddListener(() => AudioManager.Play2D(SoundId.UIClick));
+        MenuButtonFx.AddTo(GetComponentsInChildren<Button>(true));
+        // 세 창: 부드럽게 열리고 닫힘
+        foreach (GameObject panel in new[] { mainPanel, settingsPanel, confirmPanel })
+            panel.AddComponent<PanelPop>();
         brightnessSlider.onValueChanged.AddListener(v => { GameSettings.SetBrightness(v); RefreshLabels(); });
         RefreshSliders();
 
@@ -90,7 +95,7 @@ public class PauseMenu : MonoBehaviour
         if (!Keyboard.current.escapeKey.wasPressedThisFrame) return;
 
         if (!IsOpen) Open();
-        else if (mainPanel.activeSelf) Resume();
+        else if (currentPanel == mainPanel) Resume();
         else Show(mainPanel);                 // 설정·확인 창에서는 한 단계 뒤로
     }
 
@@ -136,12 +141,13 @@ public class PauseMenu : MonoBehaviour
         Show(mainPanel);
     }
 
-    // 세 창 중 하나만 보이게
+    // 세 창 중 하나만 보이게 (나머지는 작아지며 사라짐)
     void Show(GameObject panel)
     {
-        mainPanel.SetActive(panel == mainPanel);
-        settingsPanel.SetActive(panel == settingsPanel);
-        confirmPanel.SetActive(panel == confirmPanel);
+        currentPanel = panel;
+        PanelPop.Show(mainPanel, panel == mainPanel);
+        PanelPop.Show(settingsPanel, panel == settingsPanel);
+        PanelPop.Show(confirmPanel, panel == confirmPanel);
     }
 
     void QuitGame()
