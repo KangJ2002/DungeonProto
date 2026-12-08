@@ -28,7 +28,7 @@ public static class DungeonCaveDecor
         Transform group = new GameObject(r.name).transform;
         group.SetParent(parent, false);
         int count = 0;
-        float[] slots = { -9f, -5f, -1f, 3f, 7f };
+        float[] slots = { -12f, -6.5f, -1.5f, 4f, 9f };
 
         for (int zone = 0; zone < L.ZoneCount(r); zone++)
         {

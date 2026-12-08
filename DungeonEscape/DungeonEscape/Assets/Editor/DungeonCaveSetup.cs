@@ -496,14 +496,14 @@ public static class DungeonCaveSetup
             for (int zone = 0; zone < L.ZoneCount(r); zone++)
             {
                 Vector2[] spots;
-                if (r == L.Room1) spots = new[] { new Vector2(-4f, -6f), new Vector2(4f, 6f) };
-                else if (r == L.Room3 && zone % 2 == 1) spots = new[] { new Vector2(0f, -6f), new Vector2(0f, 6f) };
-                else spots = new[] { new Vector2(-6.4f, -6.4f), new Vector2(6.4f, 6.4f), new Vector2(6.4f, -6.4f) };
+                if (r == L.Room1) spots = new[] { new Vector2(-6f, -8f), new Vector2(6f, 8f) };
+                else if (r == L.Room3 && zone % 2 == 1) spots = new[] { new Vector2(0f, -9f), new Vector2(0f, 9f) };
+                else spots = new[] { new Vector2(-9.6f, -8.3f), new Vector2(9.6f, 8.3f), new Vector2(9.6f, -8.3f) };
                 foreach (Vector2 s in spots)
                     PillarRock(L.ZonePoint(r, zone, s.x, 0f, s.y, 3f), rnd);
             }
-        // 보스 동굴: 대각선 9m에 4개
-        foreach (Vector2 s in new[] { new Vector2(-6.4f, -6.4f), new Vector2(6.4f, -6.4f), new Vector2(-6.4f, 6.4f), new Vector2(6.4f, 6.4f) })
+        // 보스 동굴: 대각선 12m에 4개
+        foreach (Vector2 s in new[] { new Vector2(-8.5f, -8.5f), new Vector2(8.5f, -8.5f), new Vector2(-8.5f, 8.5f), new Vector2(8.5f, 8.5f) })
             PillarRock(new Vector3(s.x, 0f, L.Boss.CenterZ + s.y), rnd);
     }
 
@@ -687,8 +687,9 @@ public static class DungeonCaveSetup
             Quaternion q = Quaternion.LookRotation(-L.Forward(z));
             var spots = new (Vector3 local, float phase)[]
             {
-                (new Vector3(-2.5f, 0f, 2.5f), 0f), (new Vector3(2.5f, 0f, -2.5f), 0f),
-                (new Vector3(2.5f, 0f, 2.5f), 0.5f), (new Vector3(-2.5f, 0f, -2.5f), 0.5f),
+                // 몬스터 무리(칸 가운데)보다 입구 쪽 7~12m: 무리에 다가가려면 가시밭을 지나야 함
+                (new Vector3(-2.5f, 0f, 12f), 0f), (new Vector3(2.5f, 0f, 7f), 0f),
+                (new Vector3(2.5f, 0f, 12f), 0.5f), (new Vector3(-2.5f, 0f, 7f), 0.5f),
             };
             foreach (var s in spots)
             {

@@ -8,21 +8,22 @@ using UnityEngine;
 //     → 안에 있는지: |x - CenterX(z)| < HalfWidth(z)
 //   - 구역 1·2·3은 반타원처럼 한쪽으로 불룩하게 휘었다가 끝에서 다시 가운데(x = 0)로 돌아온다.
 //     구역 1은 왼쪽, 2는 오른쪽, 3은 왼쪽 (번갈아)
-//   - 30m 칸마다 가운데는 넓은 동굴 방(몬스터 한 무리), 칸과 칸 사이는 좁은 목
+//   - 40m 칸마다 가운데는 넓은 동굴 방(몬스터 한 무리), 칸과 칸 사이는 좁은 목
 //   - 구역과 구역 사이는 곧은 좁은 통로 (x = 0)
 //   - 맨 끝은 둥근 보스 동굴, 그 뒤 짧은 출구 통로
 public class LevelBuilder : MonoBehaviour
 {
     // ── 구역 배치표 ──
     // 이름, 넓은 곳 반폭, 시작 Z(입구 쪽), 길이, 천장 높이(가운데), 휘는 방향(-1 왼쪽, +1 오른쪽), 휘는 정도(m)
-    public static readonly RoomInfo Room1 = new RoomInfo("Room1", 11f, 15f, 90f, 6.5f, -1f, 14f);
-    public static readonly RoomInfo Room2 = new RoomInfo("Room2", 13f, -87f, 90f, 6.5f, 1f, 16f);
-    public static readonly RoomInfo Room3 = new RoomInfo("Room3", 14f, -189f, 120f, 8f, -1f, 18f);
-    // 보스 동굴: 반지름 16의 원 (가운데 Z = -337). 휘지 않음
-    public static readonly RoomInfo Boss = new RoomInfo("BossRoom", 16f, -321f, 32f, 9f, 0f, 0f);
+    // 시작 Z = 앞 구역 끝 - 통로 12m (구역 1: 15 → -105, 구역 2: -117 → -237, 구역 3: -249 → -409)
+    public static readonly RoomInfo Room1 = new RoomInfo("Room1", 16.5f, 15f, 120f, 7.5f, -1f, 18f);
+    public static readonly RoomInfo Room2 = new RoomInfo("Room2", 19.5f, -117f, 120f, 7.5f, 1f, 21f);
+    public static readonly RoomInfo Room3 = new RoomInfo("Room3", 21f, -249f, 160f, 9f, -1f, 24f);
+    // 보스 동굴: 반지름 21의 원 (가운데 Z = -442). 휘지 않음
+    public static readonly RoomInfo Boss = new RoomInfo("BossRoom", 21f, -421f, 42f, 10f, 0f, 0f);
     static readonly RoomInfo[] Rooms = { Room1, Room2, Room3 };
 
-    public const float ZoneLen = 30f;                                   // 구역 안의 "칸" 하나 길이
+    public const float ZoneLen = 40f;                                   // 구역 안의 "칸" 하나 길이
     public static int ZoneCount(RoomInfo r) => Mathf.RoundToInt(r.length / ZoneLen);
     public static float ZoneZ(RoomInfo r, int i) => r.zTop - ZoneLen * (i + 0.5f);   // i번째 칸 가운데 Z
 
@@ -66,13 +67,13 @@ public class LevelBuilder : MonoBehaviour
     {
         float hw = NeckHalf;
 
-        // 구역 1·2·3: 칸 가운데는 넓고, 칸 경계 쪽 2m는 좁은 목, 그 사이 4m 동안 넓어짐
+        // 구역 1·2·3: 칸 가운데는 넓고, 칸 경계 쪽 2m는 좁은 목, 그 사이 6m 동안 넓어짐
         foreach (RoomInfo r in Rooms)
             if (r.Contains(z))
             {
                 float u = (r.zTop - z) % ZoneLen;                       // 칸 안에서 몇 m 들어왔는지
                 float d = Mathf.Min(u, ZoneLen - u);                    // 가까운 칸 경계까지 거리
-                float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 6f, d));
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 8f, d));
                 hw = Mathf.Lerp(NeckHalf, r.halfW, k);
             }
 
@@ -128,6 +129,6 @@ public class LevelBuilder : MonoBehaviour
         return new Vector3(CenterX(z) + Mathf.Clamp(side, -lim, lim), y, z);
     }
 
-    // 방 3 단상 (바위 언덕): 칸 1·3의 양쪽 벽 쪽. 높이 2.5, 길이 10, 양 끝에 길이 4 경사로
-    public const float PlatformH = 2.5f, PlatformLen = 10f, StairLen = 4f, PlatformSide = 11.5f, PlatformW = 5f;
+    // 방 3 단상 (바위 언덕): 칸 1·3의 양쪽 벽 쪽. 높이 2.5, 길이 13, 양 끝에 길이 4 경사로
+    public const float PlatformH = 2.5f, PlatformLen = 13f, StairLen = 4f, PlatformSide = 18f, PlatformW = 5f;
 }

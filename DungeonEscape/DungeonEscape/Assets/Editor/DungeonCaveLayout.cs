@@ -6,8 +6,9 @@ using UnityEngine;
 using L = LevelBuilder;
 
 // 동굴 던전의 몬스터 배치표 (DungeonCaveSetup이 부름)
-// 칸(30m)마다 한 무리. 위치는 "칸 가운데 기준": 옆(+오른쪽), 높이, 앞뒤(+입구 쪽)
-// → 휘어진 동굴의 실제 위치로 바꿔서 놓는다 (LevelBuilder.ZonePoint). 벽에 너무 붙으면 안쪽으로 당김
+// 칸(40m)마다 한 무리 3~4마리가 칸 가운데에 3m 간격으로 뭉쳐 있다.
+// 무리 안에서는 표에 적은 순서대로 앞줄(입구 쪽) → 뒷줄. 근접·방패병을 앞에, 원거리·도깨비불을 뒤에 적는다
+// → 휘어진 동굴의 실제 위치로 바꿔서 놓는다 (LevelBuilder.ZonePoint)
 public static class DungeonCaveLayout
 {
     enum Kind { Ranged, Fast, Shield, Wisp }
@@ -18,40 +19,37 @@ public static class DungeonCaveLayout
         public Spawn(Kind k, int z, float x, float y, float dz) { kind = k; zone = z; offset = new Vector3(x, y, dz); }
     }
 
-    const float P = -1f;      // 높이 칸에 P = "방 3 단상 위" (옆이 -면 왼쪽 단상, +면 오른쪽 단상)
     const float FlyY = 4f;    // 도깨비불 시작 높이
+    const float Gap = 3f;     // 무리 안 몬스터 사이 거리
 
-    // 구역 1 (연습): 원거리 해골·도깨비불만 (2 → 3 → 4)
-    static readonly Spawn[] Room1 =
-    {
-        new Spawn(Kind.Ranged, 0, -5f, 0f, -8f), new Spawn(Kind.Ranged, 0, 5f, 0f, -8f),
-        new Spawn(Kind.Ranged, 1, -6f, 0f, -3f), new Spawn(Kind.Ranged, 1, 6f, 0f, -3f), new Spawn(Kind.Wisp, 1, 0f, FlyY, 0f),
-        new Spawn(Kind.Ranged, 2, -6f, 0f, 0f), new Spawn(Kind.Ranged, 2, 6f, 0f, 0f), new Spawn(Kind.Ranged, 2, 0f, 0f, -8f),
-        new Spawn(Kind.Wisp, 2, 0f, FlyY, 4f),
-    };
+    // 무리 자리 (칸 가운데 기준 옆, 앞뒤). 앞줄 2 + 뒷줄 1~2
+    static readonly Vector2[] Slots3 = { new Vector2(-Gap / 2f, 1.3f), new Vector2(Gap / 2f, 1.3f), new Vector2(0f, -1.3f) };
+    static readonly Vector2[] Slots4 = { new Vector2(-Gap / 2f, Gap / 2f), new Vector2(Gap / 2f, Gap / 2f),
+                                         new Vector2(-Gap / 2f, -Gap / 2f), new Vector2(Gap / 2f, -Gap / 2f) };
 
-    // 구역 2: 빠른 해골 첫 등장 → 가시 칸(1·2)에서 원거리와 섞임 (3 → 4 → 5)
-    static readonly Spawn[] Room2 =
+    // 한 칸의 무리: 종류를 앞줄부터 적으면 자리를 채워 줌
+    static IEnumerable<Spawn> Group(int zone, params Kind[] kinds)
     {
-        new Spawn(Kind.Fast, 0, -6f, 0f, 2f), new Spawn(Kind.Fast, 0, 6f, 0f, 2f), new Spawn(Kind.Fast, 0, 0f, 0f, -6f),
-        new Spawn(Kind.Fast, 1, -8f, 0f, -6f), new Spawn(Kind.Fast, 1, 8f, 0f, -6f),
-        new Spawn(Kind.Ranged, 1, -10f, 0f, -9f), new Spawn(Kind.Ranged, 1, 10f, 0f, -9f),
-        new Spawn(Kind.Fast, 2, -8f, 0f, 0f), new Spawn(Kind.Fast, 2, 8f, 0f, 0f), new Spawn(Kind.Fast, 2, 0f, 0f, -8f),
-        new Spawn(Kind.Ranged, 2, -10f, 0f, -9f), new Spawn(Kind.Ranged, 2, 10f, 0f, -9f),
-    };
+        Vector2[] slots = kinds.Length == 3 ? Slots3 : Slots4;
+        for (int i = 0; i < kinds.Length; i++)
+            yield return new Spawn(kinds[i], zone, slots[i].x, kinds[i] == Kind.Wisp ? FlyY : 0f, slots[i].y);
+    }
 
-    // 구역 3: 전부 섞임. 칸 1·3은 양쪽 바위 단상 위에 원거리 해골 (4 → 4 → 4 → 4)
-    static readonly Spawn[] Room3 =
-    {
-        new Spawn(Kind.Shield, 0, -3f, 0f, -4f), new Spawn(Kind.Shield, 0, 3f, 0f, -4f),
-        new Spawn(Kind.Fast, 0, -7f, 0f, -8f), new Spawn(Kind.Fast, 0, 7f, 0f, -8f),
-        new Spawn(Kind.Ranged, 1, -1f, P, -2f), new Spawn(Kind.Ranged, 1, 1f, P, 2f),
-        new Spawn(Kind.Fast, 1, -5f, 0f, 0f), new Spawn(Kind.Fast, 1, 5f, 0f, 0f),
-        new Spawn(Kind.Shield, 2, 0f, 0f, -4f), new Spawn(Kind.Ranged, 2, -8f, 0f, -8f),
-        new Spawn(Kind.Wisp, 2, 0f, FlyY, 0f), new Spawn(Kind.Fast, 2, 8f, 0f, -8f),
-        new Spawn(Kind.Ranged, 3, -1f, P, 0f), new Spawn(Kind.Ranged, 3, 1f, P, 0f),
-        new Spawn(Kind.Shield, 3, -3f, 0f, -6f), new Spawn(Kind.Shield, 3, 3f, 0f, -6f),
-    };
+    // 구역 1 (연습): 원거리 해골·도깨비불만 (3 / 3 / 3 = 9)
+    static readonly Spawn[] Room1 = Group(0, Kind.Ranged, Kind.Ranged, Kind.Ranged)
+        .Concat(Group(1, Kind.Ranged, Kind.Ranged, Kind.Wisp))
+        .Concat(Group(2, Kind.Ranged, Kind.Ranged, Kind.Wisp)).ToArray();
+
+    // 구역 2: 빠른 해골 첫 등장 → 원거리와 섞임 (4 / 4 / 4 = 12)
+    static readonly Spawn[] Room2 = Group(0, Kind.Fast, Kind.Fast, Kind.Fast, Kind.Fast)
+        .Concat(Group(1, Kind.Fast, Kind.Fast, Kind.Ranged, Kind.Ranged))
+        .Concat(Group(2, Kind.Fast, Kind.Fast, Kind.Ranged, Kind.Ranged)).ToArray();
+
+    // 구역 3: 전부 섞임 (4 / 4 / 4 / 4 = 16). 바위 단상(칸 1·3)은 비워 둠 → 플레이어가 올라가 싸울 수 있음
+    static readonly Spawn[] Room3 = Group(0, Kind.Shield, Kind.Shield, Kind.Fast, Kind.Fast)
+        .Concat(Group(1, Kind.Fast, Kind.Fast, Kind.Ranged, Kind.Ranged))
+        .Concat(Group(2, Kind.Shield, Kind.Fast, Kind.Ranged, Kind.Wisp))
+        .Concat(Group(3, Kind.Shield, Kind.Shield, Kind.Ranged, Kind.Ranged)).ToArray();
 
     public static void PlaceAll()
     {
@@ -86,21 +84,8 @@ public static class DungeonCaveLayout
             var e = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[s.kind], parent.transform);
             e.name = s.kind + "_" + count[s.kind] + "_칸" + s.zone;
 
-            Vector3 pos;
-            Quaternion look;
-            if (s.offset.y == P)
-            {
-                // 단상 위: 단상 가운데에서 단상 방향으로 앞뒤 dz
-                int side = s.offset.x < 0f ? -1 : 1;
-                Quaternion q = DungeonCaveSetup.PlatformRotation(s.zone);
-                pos = DungeonCaveSetup.PlatformCenter(s.zone, side) + q * new Vector3(0f, L.PlatformH, s.offset.z);
-                look = q * Quaternion.Euler(0f, side < 0 ? 90f : -90f, 0f);     // 동굴 가운데를 봄
-            }
-            else
-            {
-                pos = L.ZonePoint(r, s.zone, s.offset.x, s.offset.y, s.offset.z, 1.8f);
-                look = Quaternion.LookRotation(-L.Forward(pos.z));               // 입구 쪽을 봄
-            }
+            Vector3 pos = L.ZonePoint(r, s.zone, s.offset.x, s.offset.y, s.offset.z, 1.8f);
+            Quaternion look = Quaternion.LookRotation(-L.Forward(pos.z));        // 입구 쪽을 봄
             e.transform.SetPositionAndRotation(pos, look);
 
             if (s.kind == Kind.Wisp)

@@ -31,8 +31,8 @@ public class BossController : MonoBehaviour, IDamageable
     public LayerMask weakPointMask;
 
     [Header("방")]
-    public Vector3 roomCenter = new Vector3(0f, 0f, -337f);
-    public float roomHalfSize = 16f;      // 둥근 보스 동굴의 반지름
+    public Vector3 roomCenter = new Vector3(0f, 0f, -442f);
+    public float roomHalfSize = 21f;      // 둥근 보스 동굴의 반지름 (동굴 던전 만들기가 맞춰 넣음)
 
     [Header("확인용 (보기만 하세요)")]
     [SerializeField] BossState state = BossState.Sleep;
