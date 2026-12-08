@@ -12,6 +12,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
     [Header("제자리 (멀리 따라가지 않기)")]
     public float leashRange = 35f;           // 플레이어가 내 제자리에서 이만큼 멀어지면 포기하고 돌아감
+                                             // (단, 한 번이라도 맞은 몬스터는 끝까지 쫓아옴)
 
     public int Health => health;
     public int MaxHealth { get; private set; }
@@ -24,6 +25,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     UnityEngine.AI.NavMeshAgent navAgent;
     bool navFixTried;
     Vector3 home;                            // 처음 놓인 자리 (돌아갈 곳)
+    bool provoked;                           // 한 번이라도 맞았으면 true → 제자리로 안 돌아가고 끝까지 쫓아옴
 
     // 맞으면 하얗게 번쩍
     Renderer[] renderers;
@@ -76,7 +78,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     // 플레이어가 내 제자리에서 너무 멀어지면 추격을 그만두고 돌아감 (길찾기를 쓰는 해골만)
     void CheckLeash()
     {
-        if (navAgent == null || !navAgent.isOnNavMesh) return;
+        if (navAgent == null || !navAgent.isOnNavMesh || provoked) return;
         if (state != EnemyState.Chase && state != EnemyState.Attack) return;
         if (FlatDistance(player.position, home) <= leashRange) return;
 
@@ -182,7 +184,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
         OnHit(info);
 
-        if (state == EnemyState.Idle)
+        // 맞으면 화나서 끝까지 쫓아옴 (멀리서 일방적으로 쏘지 못하게). 돌아가던 중이어도 다시 쫓아옴
+        provoked = true;
+        if (state == EnemyState.Idle || state == EnemyState.Return)
             state = EnemyState.Chase;
     }
 
