@@ -17,6 +17,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
     protected Transform player;
 
+    // 길찾기 바닥 위에 있는지 확인용 (도깨비불처럼 없는 몬스터는 null)
+    UnityEngine.AI.NavMeshAgent navAgent;
+    bool navFixTried;
+
     // 맞으면 하얗게 번쩍
     Renderer[] renderers;
     Color[] originalColors;
@@ -28,6 +32,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     protected virtual void Awake()
     {
         player = GameObject.FindWithTag("Player").transform;
+        navAgent = GetComponent<UnityEngine.AI.NavMeshAgent>();
 
         renderers = GetComponentsInChildren<Renderer>();
         originalColors = new Color[renderers.Length];
@@ -48,6 +53,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
     protected virtual void Update()
     {
+        // 길찾기 바닥 밖에 놓였으면 움직이지 않음 (매 프레임 오류가 쏟아지지 않게)
+        if (!OnNavMeshOrFix()) { UpdateFlash(); return; }
+
         switch (state)
         {
             case EnemyState.Idle:   UpdateIdle();   break;
@@ -56,6 +64,24 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             case EnemyState.Dead:   UpdateDead();   break;
         }
         UpdateFlash();
+    }
+
+    // 길찾기 바닥 위에 있으면 true. 아니면 한 번만 가까운 바닥(4m 안)으로 옮겨 보고, 못 찾으면 로그를 남김
+    bool OnNavMeshOrFix()
+    {
+        if (navAgent == null || !navAgent.enabled || navAgent.isOnNavMesh) return true;
+        if (navFixTried) return false;
+        navFixTried = true;
+
+        var filter = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = navAgent.agentTypeID, areaMask = UnityEngine.AI.NavMesh.AllAreas };
+        if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out UnityEngine.AI.NavMeshHit hit, 4f, filter))
+        {
+            navAgent.Warp(hit.position);
+            Debug.LogWarning($"[길찾기] {name}: 바닥 밖이라 {Vector3.Distance(transform.position, hit.position):0.0}m 옆 바닥으로 옮김 ({hit.position})");
+            return navAgent.isOnNavMesh;
+        }
+        Debug.LogWarning($"[길찾기] {name}: 근처에 길찾기 바닥이 없어 멈춤 ({transform.position})");
+        return false;
     }
 
     protected abstract void UpdateIdle();

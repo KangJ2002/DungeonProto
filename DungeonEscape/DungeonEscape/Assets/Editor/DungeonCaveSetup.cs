@@ -79,6 +79,7 @@ public static class DungeonCaveSetup
         // ── 3) 장식 → NavMesh
         DungeonCaveDecor.Run(gDeco, torchSpots);
         BakeAll(levelGo);
+        SnapAgentsToNavMesh();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -338,7 +339,7 @@ public static class DungeonCaveSetup
         float top = L.CeilingAt(z);
         float edge = L.EdgeY - 0.4f;
         float bump = (Mathf.PerlinNoise(x * 0.25f + 50f, z * 0.25f + 50f) - 0.5f) * 0.9f;
-        float shape = Mathf.Sqrt(Mathf.Sin(Mathf.PI * t));
+        float shape = Mathf.Sqrt(Mathf.Max(0f, Mathf.Sin(Mathf.PI * t)));   // sin(π)가 -0.00000009처럼 나와도 NaN이 안 되게
         return edge + (top - edge) * shape + bump * shape;
     }
 
@@ -389,6 +390,7 @@ public static class DungeonCaveSetup
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = ceilingMat;
         go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;   // 길찾기 바닥 굽기에서 뺌 (충돌은 그대로)
     }
 
     // ───────────────────────── 방 3 바위 단상 ─────────────────────────
@@ -783,6 +785,35 @@ public static class DungeonCaveSetup
             if (NavMesh.GetSettingsNameFromID(id) == name) return id;
         }
         return int.MinValue;
+    }
+
+    // 길찾기를 쓰는 모든 몬스터·보스를 가장 가까운 길찾기 바닥 위로 옮김 (장식·바위·벽에 걸려 바닥 밖에 놓인 경우)
+    // 많이 옮겨진 것·바닥을 못 찾은 것은 로그에 남김
+    static void SnapAgentsToNavMesh()
+    {
+        int moved = 0, failed = 0;
+        foreach (NavMeshAgent a in Object.FindObjectsByType<NavMeshAgent>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (a.GetComponentInParent<SimplePool>() != null) continue;     // 풀 안의 것(소환용)은 제외
+            var filter = new NavMeshQueryFilter { agentTypeID = a.agentTypeID, areaMask = NavMesh.AllAreas };
+            Vector3 p = a.transform.position;
+            if (NavMesh.SamplePosition(p, out NavMeshHit hit, 6f, filter))
+            {
+                float d = Vector3.Distance(p, hit.position);
+                if (d > 0.05f)
+                {
+                    a.transform.position = hit.position;
+                    moved++;
+                    if (d > 0.5f) Debug.Log($"[길찾기] {a.name} {p} → {hit.position} ({d:0.0}m 옮김)");
+                }
+            }
+            else
+            {
+                failed++;
+                Debug.LogWarning($"[길찾기] {a.name} {p}: 6m 안에 길찾기 바닥이 없습니다");
+            }
+        }
+        Debug.Log($"[길찾기] 몬스터 바닥 맞춤: 옮김 {moved}, 못 찾음 {failed}");
     }
 
     static void BakeSurface(GameObject levelGo, int agentTypeID, string label)

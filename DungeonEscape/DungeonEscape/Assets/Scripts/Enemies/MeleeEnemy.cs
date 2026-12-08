@@ -140,7 +140,7 @@ public class MeleeEnemy : EnemyBase
 
     protected override void Knockback(Vector3 direction)
     {
-        if (agent.enabled) agent.Move(KnockbackStep(direction));
+        if (agent.enabled && agent.isOnNavMesh) agent.Move(KnockbackStep(direction));
     }
 
     protected override void OnDeath(DamageInfo info)

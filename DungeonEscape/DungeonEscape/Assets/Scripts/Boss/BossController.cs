@@ -78,7 +78,8 @@ public class BossController : MonoBehaviour, IDamageable
     float castTimer = 99f;
     bool shieldBlastAnim;          // 보호막 중 장판 동작을 하는 중인지
 
-    bool corpseGone;               // 시체가 사라졌는지
+    bool corpseGone;
+    bool navFixTried;              // 길찾기 바닥 밖일 때 옮기기를 한 번 해 봤는지               // 시체가 사라졌는지
 
     // 번쩍임 (색 + Emission, 빛나는 눈·핵은 제외)
     Renderer[] renderers;
@@ -135,6 +136,15 @@ public class BossController : MonoBehaviour, IDamageable
 
     void Update()
     {
+        // 길찾기 바닥 밖에 놓였으면 한 번 가까운 바닥으로 옮겨 봄 (못 찾으면 로그)
+        if (agent.enabled && !agent.isOnNavMesh && !navFixTried)
+        {
+            navFixTried = true;
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = NavMesh.AllAreas };
+            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 4f, filter)) agent.Warp(hit.position);
+            else Debug.LogWarning($"[길찾기] 보스: 근처에 Boss 길찾기 바닥이 없음 ({transform.position})");
+        }
+
         switch (state)
         {
             case BossState.Sleep: break;
@@ -160,7 +170,7 @@ public class BossController : MonoBehaviour, IDamageable
         timer = 0f;
         animator.speed = 1f;                      // 돌진 때 빠르게 돌린 애니 속도를 원래대로
         if (lineBack != null) { lineBack.enabled = false; lineFill.enabled = false; }   // 예고선 숨김
-        if (agent.enabled)
+        if (agent.enabled && agent.isOnNavMesh)
         {
             agent.isStopped = next != BossState.Chase;
             if (next != BossState.Chase) agent.velocity = Vector3.zero;

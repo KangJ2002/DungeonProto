@@ -10,6 +10,7 @@ public class RoomStatusUI : MonoBehaviour
 
     void Update()
     {
+        if (text == null) { enabled = false; return; }   // 길 안내가 이 글자를 없앴으면 그만
         int n = GameManager.Instance.CurrentRoom;
         if (n == 4)
         {

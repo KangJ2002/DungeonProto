@@ -133,6 +133,7 @@ public static class Loc
     static void ReportMissingInScene(Text t)
     {
 #if UNITY_EDITOR
+        if (t.text == "한국어" || t.name == "Value") return;   // 언어 이름·코드가 바꾸는 숫자 칸은 일부러 그대로
         if (reported.Add(t.text)) Debug.LogWarning($"[번역 없음] 씬 글자 '{t.name}': {t.text}");
 #endif
     }
