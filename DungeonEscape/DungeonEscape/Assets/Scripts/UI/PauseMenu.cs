@@ -92,6 +92,8 @@ public class PauseMenu : MonoBehaviour
             return;
         }
 
+        if (UpgradeScreen.IsOpen) return;     // 강화 고르는 중에는 ESC 메뉴 안 열림
+
         GameManager gm = GameManager.Instance;
         if (gm.State != GameManager.GameState.Playing || playerHealth.IsDead) return;   // 게임 오버·탈출 중엔 안 열림
         if (!Keyboard.current.escapeKey.wasPressedThisFrame) return;

@@ -6,6 +6,7 @@ using UnityEngine;
 // - 들어온 뒤 이 방 몬스터를 다 잡으면: 열쇠 + 물약 등장
 // - 열쇠를 주우면 HasKey → 출구 문(Door)이 열린다
 // - 체크포인트로 더 뒤 방에서 시작하면, 앞 방들은 SkipAsCleared()로 "이미 깬 방" 처리
+// - 다 잡으면 마법서(강화 고르기)도 나옴. 고르지 않고 지나갔다가 뒤 구역에서 다시 시작해도 다시 나옴
 public class RoomManager : MonoBehaviour
 {
     // 씬에 있는 모든 방 (방 번호로 찾기용)
@@ -62,6 +63,16 @@ public class RoomManager : MonoBehaviour
         Entered = Cleared = KeySpawned = HasKey = true;
         RemainingEnemies = 0;
         if (enemiesParent != null) enemiesParent.gameObject.SetActive(false);
+        SpawnBook();                                   // 아직 강화를 안 골랐으면 마법서를 다시 둠
+    }
+
+    // 물약 옆(없으면 이 오브젝트 자리)에 마법서. 이 구역 강화를 이미 골랐으면 안 나옴
+    void SpawnBook()
+    {
+        if (Upgrades.Claimed(roomNumber)) return;
+        Vector3 at = potion != null ? potion.transform.position - Vector3.right * 2.5f : transform.position;
+        at.y = 0f;
+        UpgradeBook.Create(at, roomNumber);
     }
 
     void Update()
@@ -88,6 +99,7 @@ public class RoomManager : MonoBehaviour
             Cleared = KeySpawned = true;
             if (key != null) key.SetActive(true);
             if (potion != null) potion.SetActive(true);
+            SpawnBook();
         }
     }
 

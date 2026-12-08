@@ -221,6 +221,23 @@ public static class Loc
         { "R: (테스트) 이 방 처음부터", "R: (test) restart this room" },
         { "1 또는 클릭: 처음부터", "1 or click: start over" },
 
+        // 강화 (마법서)
+        { "마법서 — 강화 하나를 고르세요", "Spellbook — choose one upgrade" },
+        { "클릭해서 고르기", "Click to choose" },
+        { "강화", "Upgrades" },
+        { "갈래 파이어볼", "Split Fireball" },
+        { "관통 파이어볼", "Piercing Fireball" },
+        { "화상", "Burn" },
+        { "터지는 파이어볼", "Exploding Fireball" },
+        { "불바다", "Sea of Fire" },
+        { "연쇄 번개", "Chain Lightning" },
+        { "양옆으로 작은 파이어볼 2발이 함께 나간다 (피해 50%)", "Two smaller fireballs fly out to the sides (50% damage)" },
+        { "몬스터를 뚫고 뒤의 몬스터를 2마리까지 더 맞힌다", "Passes through monsters and hits up to 2 more behind" },
+        { "파이어볼에 맞은 몬스터가 3초 동안 불에 탄다 (0.5초마다 3)", "Monsters hit by a fireball burn for 3 seconds (3 every 0.5s)" },
+        { "파이어볼이 맞은 곳이 작게 터져 주변 몬스터도 맞힌다 (피해 50%)", "Fireballs explode on impact and hit nearby monsters (50% damage)" },
+        { "범위 폭발 자리에 3초 동안 불이 남는다 (0.5초마다 5)", "Area Blast leaves fire for 3 seconds (5 every 0.5s)" },
+        { "파이어볼이 맞으면 근처 몬스터 2마리에게 번개가 튄다 (피해 40%)", "Fireball hits arc lightning to 2 nearby monsters (40% damage)" },
+
         // 오른쪽 위 방 정보 (지금은 꺼 둠)
         { "방 4 — 보스", "Room 4 — Boss" },
         { "방 {0}\n남은 몬스터: {1}\n열쇠: {2}", "Room {0}\nMonsters left: {1}\nKey: {2}" },

@@ -70,10 +70,12 @@ public class GameManager : MonoBehaviour
             runStartTime = Time.realtimeSinceStartup;   // 처음부터 시작하면 기록도 처음부터
             deathCount = 0;
             playTime = 0f;
+            Upgrades.ResetRun();                        // 강화도 처음부터
         }
         Record($"시작 (방 {start})");
         AudioManager.PlayMusic(MusicId.Dungeon);       // 보스방에서 다시 시작해도 보스가 깨기 전엔 던전 음악
         ObjectiveUI.Create();                          // 목표 문구·방향 화살표·입장 카드 (코드로 만듦)
+        UpgradeScreen.Create();                        // 강화 고르기 화면·가진 강화 목록 (코드로 만듦)
 
         // 시작 방보다 앞의 방은 "이미 깸"
         foreach (RoomManager r in RoomManager.All)

@@ -38,10 +38,17 @@ public class HitFeedback : MonoBehaviour
     Camera cam;
     Font font;
 
-    public static void Report(Vector3 worldPos, int amount, HitKind kind, bool big)
+    // quiet = 화상·불바다 같은 작은 피해: 작은 주황 숫자만 (조준점 표시·멈칫 없음)
+    public static void Report(Vector3 worldPos, int amount, HitKind kind, bool big, bool quiet = false)
     {
         if (instance == null && !Create()) return;
-        instance.ShowNumber(worldPos, amount, kind);
+        Number n = instance.ShowNumber(worldPos, amount, kind);
+        if (quiet && kind != HitKind.Kill)
+        {
+            n.text.fontSize = 24;
+            n.text.color = new Color(1f, 0.6f, 0.2f);
+            return;
+        }
         instance.ShowMarker(kind);
 
         float stop = (big || kind == HitKind.Kill || kind == HitKind.Weak) ? 0.06f : 0.03f;
@@ -98,7 +105,7 @@ public class HitFeedback : MonoBehaviour
         return rt;
     }
 
-    void ShowNumber(Vector3 world, int amount, HitKind kind)
+    Number ShowNumber(Vector3 world, int amount, HitKind kind)
     {
         // 쉬고 있는 글자를 다시 쓰거나, 없으면 새로 (풀과 같은 생각)
         Number n = numbers.Find(x => !x.text.gameObject.activeSelf);
@@ -123,6 +130,7 @@ public class HitFeedback : MonoBehaviour
         n.world = world + new Vector3(Random.Range(-0.3f, 0.3f), 0.3f, Random.Range(-0.3f, 0.3f));
         n.t = 0f;
         n.text.gameObject.SetActive(true);
+        return n;
     }
 
     void ShowMarker(HitKind kind)

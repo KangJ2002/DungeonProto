@@ -44,6 +44,8 @@ public class PlayerAttack : MonoBehaviour
         actions = new InputSystem_Actions();
         look = GetComponent<PlayerLook>();
         mainCam = Camera.main;
+        if (aoeIndicator != null && aoeIndicator.ring != null)
+            UpgradeEffects.LineMaterial = aoeIndicator.ring.sharedMaterial;   // 번개·불바다 선에 빌려 씀
     }
 
     void OnEnable()  { actions.Player.Enable(); }
@@ -130,11 +132,30 @@ public class PlayerAttack : MonoBehaviour
             dir = camForward;
         dir.Normalize();
 
+        AudioManager.Play(SoundId.FireballCast, origin);
+        LaunchBall(origin, dir, fireData.damage);
+
+        // 강화 "갈래": 양옆으로 약한 파이어볼 (옆으로 SpreadAngle만큼 돌림)
+        if (Upgrades.Has(UpgradeId.Spread))
+        {
+            int sideDamage = Mathf.CeilToInt(fireData.damage * Upgrades.SpreadDamage);
+            for (int i = 0; i < Upgrades.SpreadCount; i++)
+            {
+                float angle = (i % 2 == 0 ? -1f : 1f) * Upgrades.SpreadAngle * (i / 2 + 1);
+                LaunchBall(origin, Quaternion.AngleAxis(angle, Vector3.up) * dir, sideDamage);
+            }
+        }
+    }
+
+    // 파이어볼 한 발 + 가진 강화 켜기
+    void LaunchBall(Vector3 origin, Vector3 dir, int damage)
+    {
         PoolManager pools = PoolManager.Instance;
         GameObject ball = pools.fireball.Get(origin, Quaternion.LookRotation(dir));
-        AudioManager.Play(SoundId.FireballCast, origin);
-        ball.GetComponent<Projectile>().Launch(dir, fireData.speed, fireData.damage, fireData.range,
-                                               pools.fireballHit);
+        Projectile p = ball.GetComponent<Projectile>();
+        p.Launch(dir, fireData.speed, damage, fireData.range, pools.fireballHit);
+        p.SetUpgrades(Upgrades.Has(UpgradeId.Pierce) ? Upgrades.PierceCount : 0,
+                      Upgrades.Has(UpgradeId.Burn), Upgrades.Has(UpgradeId.Explode), Upgrades.Has(UpgradeId.Chain));
     }
 
     // ───────── 범위 폭발 ─────────
@@ -218,7 +239,12 @@ public class PlayerAttack : MonoBehaviour
 
         aoeTimer = aoeData.cooldown;
         AudioManager.Play(SoundId.AoeBlast, center);
-        PoolManager.Instance.aoeBlast.Get(center + Vector3.up * 1f, Quaternion.identity);
+        GameObject fx = PoolManager.Instance.aoeBlast.Get(center + Vector3.up * 1f, Quaternion.identity);
+        fx.transform.localScale = Vector3.one;      // "터지는 파이어볼"이 작게 줄여 쓴 것일 수 있어서 원래 크기로
+
+        // 강화 "불바다": 폭발 자리에 불이 남음
+        if (Upgrades.Has(UpgradeId.FireField))
+            FireField.Spawn(center, aoeData.radius, aoeData.maxHeight);
     }
 
     // ───────── 조준 (공용) ─────────

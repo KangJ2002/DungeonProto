@@ -40,7 +40,7 @@ public class PlayerLook : MonoBehaviour
 
     void Update()
     {
-        if (!PauseMenu.IsOpen && !TitleScreen.IsShowing && Cursor.lockState != CursorLockMode.Locked && Mouse.current.leftButton.wasPressedThisFrame)
+        if (!PauseMenu.IsOpen && !TitleScreen.IsShowing && !UpgradeScreen.IsOpen && Cursor.lockState != CursorLockMode.Locked && Mouse.current.leftButton.wasPressedThisFrame)
             SetLocked(true);
 
         if (Cursor.lockState != CursorLockMode.Locked) return;

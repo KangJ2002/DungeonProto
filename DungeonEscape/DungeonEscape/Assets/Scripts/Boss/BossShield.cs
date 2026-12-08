@@ -55,6 +55,7 @@ public class BossShield : MonoBehaviour, IDamageable
 
     public void TakeDamage(DamageInfo info)
     {
+        if (info.quiet) return;                     // 화상·불바다는 조용히 막힘
         AudioManager.Play(SoundId.ShieldHit, info.point);
         HitFeedback.Report(info.point, 0, HitKind.Blocked, false);   // "막힘"
         hitGlow = 0.3f;

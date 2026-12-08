@@ -193,9 +193,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         bool blocked = amount < info.amount;                       // 방패에 막혀 줄어듦
         if (info.amount < 9999)
             HitFeedback.Report(info.point, amount, health <= 0 ? HitKind.Kill : blocked ? HitKind.Blocked : HitKind.Normal,
-                               !info.isFireball);
-        if (health > 0 && !blocked) Knockback(info.direction);      // 살짝 밀림
-        AudioManager.Play(health > 0 ? SoundId.EnemyHurt : DeathSound, transform.position + Vector3.up);
+                               !info.isFireball, info.quiet);
+        if (health > 0 && !blocked && !info.quiet) Knockback(info.direction);      // 살짝 밀림
+        if (health <= 0 || !info.quiet)
+            AudioManager.Play(health > 0 ? SoundId.EnemyHurt : DeathSound, transform.position + Vector3.up);
 
         if (health <= 0)
         {
