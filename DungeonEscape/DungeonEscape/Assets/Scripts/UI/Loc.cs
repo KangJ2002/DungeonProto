@@ -245,7 +245,7 @@ public static class Loc
         { "파이어볼이 맞은 곳이 터져 반지름 {0}m 안의 몬스터도 맞힌다 (피해 {1}%)", "Fireballs explode on impact, hitting monsters within {0}m ({1}% damage)" },
         { "범위 폭발 자리에 {0}초 동안 불이 남는다 (0.5초마다 {1})", "Area Blast leaves fire for {0} seconds ({1} every 0.5s)" },
         { "파이어볼이 맞으면 근처 몬스터 {0}마리에게 번개가 튄다 (피해 {1}%)", "Fireball hits arc lightning to {0} nearby monsters ({1}% damage)" },
-        { "파이어볼이 조준선 근처 몬스터 쪽으로 휘어 날아간다 (1초에 {0}° 꺾임)", "Fireballs curve toward monsters near your aim (turns {0}° per second)" },
+        { "파이어볼이 조준선 근처 몬스터 쪽으로 살짝 휘어 날아간다 (1초에 {0}° 꺾임)", "Fireballs curve slightly toward monsters near your aim (turns {0}° per second)" },
         { "파이어볼·범위 폭발 피해 +{0}%", "Fireball and Area Blast damage +{0}%" },
         { "파이어볼 쿨타임 -{0}%", "Fireball cooldown -{0}%" },
 

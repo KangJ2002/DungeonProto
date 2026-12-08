@@ -50,11 +50,13 @@ public static class Upgrades
     public const float ChainRange = 6f;
     public const float ChainDamage = 0.4f;
 
-    // 유도: 20m 안, 앞쪽 30 → 50° 안의 몬스터를 따라감, 1초에 90 → 270° 꺾임
+    // 유도 (약하게): 20m 안, 앞쪽 20 → 30° 안의 몬스터 쪽으로 1초에 40 → 80° 꺾임
+    // → 조준이 거의 맞으면 휘어서 맞고, 많이 빗나가면 휘긴 해도 못 맞힐 수 있음
+    //   (빠르기 20 기준: 1단계로 10m 앞 몬스터는 약 10° 빗나간 것까지 맞음, 20m 앞은 약 20°)
     public const float HomingRange = 20f;
-    public static float HomingAngle => 30f + 5f * Step(Level(UpgradeId.Homing));
+    public static float HomingAngle => 20f + 2.5f * Step(Level(UpgradeId.Homing));
     public static float HomingTurn => HomingTurnAt(Level(UpgradeId.Homing));
-    static float HomingTurnAt(int level) => 90f + 45f * Step(level);
+    static float HomingTurnAt(int level) => 40f + 10f * Step(level);
 
     // 마력 강화: 파이어볼·범위 폭발 피해 +15% / 단계
     public static float DamageMult => 1f + 0.15f * Level(UpgradeId.Power);
@@ -169,7 +171,7 @@ public static class Upgrades
                                                    FieldTimeAt(level).ToString("0.#"), FieldDamageAt(level));
             case UpgradeId.Power:     return Loc.F("파이어볼·범위 폭발 피해 +{0}%", PowerPercent(level));
             case UpgradeId.Haste:     return Loc.F("파이어볼 쿨타임 -{0}%", Percent(1f - CooldownMultAt(level)));
-            default:                  return Loc.F("파이어볼이 조준선 근처 몬스터 쪽으로 휘어 날아간다 (1초에 {0}° 꺾임)", Mathf.RoundToInt(HomingTurnAt(level)));
+            default:                  return Loc.F("파이어볼이 조준선 근처 몬스터 쪽으로 살짝 휘어 날아간다 (1초에 {0}° 꺾임)", Mathf.RoundToInt(HomingTurnAt(level)));
         }
     }
 
