@@ -15,23 +15,23 @@ public class GameOverlay : MonoBehaviour
         if (TitleScreen.IsShowing) { panel.SetActive(false); return; }
 
         if (gm.State == GameManager.GameState.GameOver)
-            Show("게임 오버", "클릭: 이 구역 처음부터", true);
+            Show(Loc.T("게임 오버"), Loc.T("클릭: 이 구역 처음부터"), true);
         else if (gm.State == GameManager.GameState.Escaped)
         {
             // 결과: 걸린 시간, 죽은 횟수, 등급
             float t = GameManager.PlayTime;
             string result = string.Join("\n",
-                $"걸린 시간  {(int)(t / 60)}분 {(int)(t % 60):00}초",
-                $"죽은 횟수  {GameManager.Deaths}번",
+                Loc.F("걸린 시간  {0}분 {1:00}초", (int)(t / 60), (int)(t % 60)),
+                Loc.F("죽은 횟수  {0}번", GameManager.Deaths),
                 "",
-                "클릭: 시작 화면으로");
-            Show($"탈출 성공!  등급 {GameManager.Grade()}", result, false);
+                Loc.T("클릭: 시작 화면으로"));
+            Show(Loc.F("탈출 성공!  등급 {0}", GameManager.Grade()), result, false);
             // 여러 줄: 가운데 정렬이면 위로도 넘쳐서 제목과 겹침 → 칸 위쪽부터 아래로 쓰기
             sub.verticalOverflow = VerticalWrapMode.Overflow;
             sub.alignment = TextAnchor.UpperCenter;
         }
         else if (gm.IsPaused && !PauseMenu.IsOpen)
-            Show("일시정지", "화면을 클릭하면 계속", false);   // 창 밖을 눌러 마우스가 풀렸을 때
+            Show(Loc.T("일시정지"), Loc.T("화면을 클릭하면 계속"), false);   // 창 밖을 눌러 마우스가 풀렸을 때
         else
             panel.SetActive(false);
     }

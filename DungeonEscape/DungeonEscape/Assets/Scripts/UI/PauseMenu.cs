@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // 일시정지 메뉴 (ESC)
 // - ESC: 메뉴 열기 / 닫기. 설정·종료 확인 창이 열려 있으면 한 단계 뒤로
 // - 계속하기 / 설정 / 게임 종료("정말 종료할까요?" 확인)
-// - 설정: 마우스 감도, 화면 밝기, 효과음·음악 크기 (바꾸면 바로 적용 + 자동 저장), 기본값으로, 뒤로
+// - 설정: 마우스 감도, 화면 밝기, 효과음·음악 크기, 언어 (바꾸면 바로 적용 + 자동 저장), 기본값으로, 뒤로
 // 메뉴가 열려 있는 동안 마우스가 풀리고, GameManager가 그걸 보고 세상을 멈춘다.
 public class PauseMenu : MonoBehaviour
 {
@@ -42,10 +42,13 @@ public class PauseMenu : MonoBehaviour
     public PlayerLook playerLook;
     public PlayerHealth playerHealth;
 
+    Text languageValue;               // 언어 버튼의 글자 ("한국어" / "English")
+
     void Awake()
     {
         IsOpen = false;
         GameSettings.Load();
+        BuildLanguageRow();               // 버튼 연결·딸깍 소리보다 먼저 만들어야 함께 연결됨
 
         resumeButton.onClick.AddListener(Resume);
         settingsButton.onClick.AddListener(() => Show(settingsPanel));
@@ -162,9 +165,49 @@ public class PauseMenu : MonoBehaviour
 
     void RefreshLabels()
     {
-        sensitivityValue.text = $"{GameSettings.Sensitivity:0.0}배";
+        sensitivityValue.text = Loc.F("{0:0.0}배", GameSettings.Sensitivity);
+        if (languageValue != null) languageValue.text = Loc.Current == Language.Korean ? "한국어" : "English";
         brightnessValue.text = GameSettings.Brightness >= 0f ? $"+{GameSettings.Brightness:0.0}" : $"{GameSettings.Brightness:0.0}";
         sfxValue.text = $"{Mathf.RoundToInt(GameSettings.SfxVolume * 100)}%";
         musicValue.text = $"{Mathf.RoundToInt(GameSettings.MusicVolume * 100)}%";
+    }
+
+    // 설정 창에 "언어  [한국어]" 줄을 코드로 추가 (씬을 다시 만들 필요 없음)
+    // 모양은 기존 "음악" 줄(글자)과 "기본값으로" 버튼을 복사해서 맞춘다
+    void BuildLanguageRow()
+    {
+        RectTransform musicRow = (RectTransform)musicSlider.transform.parent;
+
+        // 1) 음악 줄을 복사 → 슬라이더와 값 글자는 지우고 이름 글자만 남김
+        RectTransform row = (RectTransform)Instantiate(musicRow.gameObject, musicRow.parent).transform;
+        row.name = "Language";
+        row.anchoredPosition = musicRow.anchoredPosition + new Vector2(0f, -70f);
+        Destroy(row.Find("Slider").gameObject);
+        Destroy(row.Find("Value").gameObject);
+        LocalizedText.Attach(row.Find("Label").GetComponent<Text>(), "언어");
+
+        // 2) 버튼을 복사해서 슬라이더가 있던 자리에 둠. 누르면 한국어 ↔ English
+        RectTransform sliderRt = (RectTransform)musicSlider.transform;
+        RectTransform btn = (RectTransform)Instantiate(resetButton.gameObject, row).transform;
+        btn.name = "LanguageButton";
+        btn.anchoredPosition = sliderRt.anchoredPosition;
+        btn.sizeDelta = new Vector2(sliderRt.sizeDelta.x, 50f);
+        languageValue = btn.GetComponentInChildren<Text>();
+        LocalizedText copied = languageValue.GetComponent<LocalizedText>();
+        if (copied != null) DestroyImmediate(copied);     // 복사된 "기본값으로" 번역은 필요 없음
+        btn.GetComponent<Button>().onClick.AddListener(ToggleLanguage);
+
+        // 3) 아래 버튼 두 개(기본값으로·뒤로)를 한 줄만큼 내림
+        foreach (Button b in new[] { resetButton, backButton })
+        {
+            RectTransform rt = (RectTransform)b.transform;
+            rt.anchoredPosition += new Vector2(0f, -25f);
+        }
+    }
+
+    void ToggleLanguage()
+    {
+        Loc.Set(Loc.Current == Language.Korean ? Language.English : Language.Korean);   // 화면의 글자들이 바로 바뀜
+        RefreshLabels();
     }
 }

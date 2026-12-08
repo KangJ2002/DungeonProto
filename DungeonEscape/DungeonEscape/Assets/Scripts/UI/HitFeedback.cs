@@ -116,7 +116,7 @@ public class HitFeedback : MonoBehaviour
             numbers.Add(n);
         }
 
-        n.text.text = kind == HitKind.Blocked && amount <= 0 ? "막힘" : amount.ToString();
+        n.text.text = kind == HitKind.Blocked && amount <= 0 ? Loc.T("막힘") : amount.ToString();
         n.text.fontSize = kind == HitKind.Weak ? 46 : kind == HitKind.Blocked ? 26 : 34;
         n.text.color = kind == HitKind.Weak ? new Color(1f, 0.77f, 0f) : kind == HitKind.Blocked ? new Color(0.7f, 0.7f, 0.7f) : Color.white;
         // 같은 곳에 여러 개가 겹치지 않게 옆으로 조금씩 흩음

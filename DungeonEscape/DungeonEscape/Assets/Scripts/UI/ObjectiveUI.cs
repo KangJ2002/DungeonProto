@@ -78,7 +78,9 @@ public class ObjectiveUI : MonoBehaviour
         card.alpha = 0f; card.blocksRaycasts = false;
         cardTitle = MakeText("Title", cardRt, 60, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(1000, 90));
         cardTitle.fontStyle = FontStyle.Bold;
-        MakeText("Sub", cardRt, 26, Gold, new Vector2(0.5f, 0.5f), new Vector2(0, -45), new Vector2(1000, 40)).text = "체크포인트 저장";
+        cardTitle.resizeTextForBestFit = true;      // 영어 이름이 길면 글자를 줄여서 한 줄에
+        cardTitle.resizeTextMinSize = 30; cardTitle.resizeTextMaxSize = 60;
+        LocalizedText.Attach(MakeText("Sub", cardRt, 26, Gold, new Vector2(0.5f, 0.5f), new Vector2(0, -45), new Vector2(1000, 40)), "체크포인트 저장");
     }
 
     void Update()
@@ -97,12 +99,12 @@ public class ObjectiveUI : MonoBehaviour
             if (boss != null && boss.IsAlive)
             {
                 bool entered = boss.State != BossState.Sleep;
-                goal = entered ? "감옥의 파수꾼을 쓰러뜨려라" : "보스 동굴로 들어가라";
+                goal = Loc.T(entered ? "감옥의 파수꾼을 쓰러뜨려라" : "보스 동굴로 들어가라");
                 if (!entered && bossTrigger != null) target = bossTrigger.entranceDoor.transform;
             }
             else
             {
-                goal = "출구로 탈출하라";
+                goal = Loc.T("출구로 탈출하라");
                 target = GameManager.Instance.exitDoor.transform;
             }
         }
@@ -118,7 +120,7 @@ public class ObjectiveUI : MonoBehaviour
             else if (bossTrigger != null) target = bossTrigger.entranceDoor.transform;
 
             int alive = room.Entered ? room.RemainingEnemies : 0;
-            goal = alive > 0 ? $"동굴 깊은 곳으로 나아가라  (이 구역 몬스터 {alive})" : "동굴 깊은 곳으로 나아가라";
+            goal = alive > 0 ? Loc.F("동굴 깊은 곳으로 나아가라  (이 구역 몬스터 {0})", alive) : Loc.T("동굴 깊은 곳으로 나아가라");
         }
 
         objective.text = goal;
@@ -135,7 +137,7 @@ public class ObjectiveUI : MonoBehaviour
         if (room.Entered && announcedRoom != n)
         {
             announcedRoom = n;
-            cardTitle.text = $"구역 {n} — {RoomNames[Mathf.Clamp(n, 0, RoomNames.Length - 1)]}";
+            cardTitle.text = Loc.F("구역 {0} — {1}", n, Loc.T(RoomNames[Mathf.Clamp(n, 0, RoomNames.Length - 1)]));
             cardTimer = 0f;
         }
     }

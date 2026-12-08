@@ -18,7 +18,7 @@ public class BossIntroUI : MonoBehaviour
 
     void Start()
     {
-        nameText.text = boss.data.bossName;
+        LocalizedText.Attach(nameText, boss.data.bossName);   // 언어에 따라 이름이 바뀜
         group.alpha = 0f;
     }
 
