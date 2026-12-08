@@ -45,7 +45,7 @@ public class BossController : MonoBehaviour, IDamageable
 
     public BossState State => state;
     public int Health => health;
-    public int MaxHealth => data.maxHealth;
+    public int MaxHealth => Mathf.RoundToInt(data.maxHealth * GameSettings.BossHealthMult);   // 어려움 = 1.5배
     public int Phase => phase;
     public bool IsAlive => health > 0;
     public bool ShowBar => state != BossState.Sleep && state != BossState.Dead;
@@ -106,7 +106,9 @@ public class BossController : MonoBehaviour, IDamageable
         playerHealth = p.GetComponent<PlayerHealth>();
         playerMove = p.GetComponent<PlayerController>();
 
-        health = data.maxHealth;
+        health = MaxHealth;
+        lastMaxHealth = MaxHealth;
+        GameSettings.DifficultyChanged += OnDifficultyChanged;
 
         // 번쩍일 부품 = 모델의 그림 중 빛나는 구(눈·핵)를 뺀 것
         List<Renderer> list = new List<Renderer>();
@@ -205,9 +207,9 @@ public class BossController : MonoBehaviour, IDamageable
     BossEvent NextEvent(out int hpLine)
     {
         hpLine = 0;
-        if (!summon1Done) { hpLine = Mathf.CeilToInt(data.maxHealth * data.summonRatio1); return BossEvent.Summon1; }
-        if (phase == 1)   { hpLine = Mathf.CeilToInt(data.maxHealth * data.phase2Ratio);  return BossEvent.Phase2; }
-        if (!summon2Done) { hpLine = Mathf.CeilToInt(data.maxHealth * data.summonRatio2); return BossEvent.Summon2; }
+        if (!summon1Done) { hpLine = Mathf.CeilToInt(MaxHealth * data.summonRatio1); return BossEvent.Summon1; }
+        if (phase == 1)   { hpLine = Mathf.CeilToInt(MaxHealth * data.phase2Ratio);  return BossEvent.Phase2; }
+        if (!summon2Done) { hpLine = Mathf.CeilToInt(MaxHealth * data.summonRatio2); return BossEvent.Summon2; }
         return BossEvent.None;
     }
 
@@ -779,9 +781,23 @@ public class BossController : MonoBehaviour, IDamageable
         if (Keyboard.current.f3Key.wasPressedThisFrame && phase == 1)
         {
             summon1Done = true;
-            health = Mathf.CeilToInt(data.maxHealth * data.phase2Ratio);
+            health = Mathf.CeilToInt(MaxHealth * data.phase2Ratio);
             StartRoar();
         }
     }
 #endif
+
+    // 게임 중에 난이도를 바꾸면: 남은 체력 비율은 그대로 두고 최대 체력에 맞춤
+    int lastMaxHealth;      // 지난번 최대 체력 (비율 계산용)
+    void OnDifficultyChanged()
+    {
+        if (health <= 0) return;
+        health = Mathf.Max(1, Mathf.RoundToInt(MaxHealth * (health / (float)lastMaxHealth)));
+        lastMaxHealth = MaxHealth;
+    }
+
+    void OnDestroy()
+    {
+        GameSettings.DifficultyChanged -= OnDifficultyChanged;
+    }
 }

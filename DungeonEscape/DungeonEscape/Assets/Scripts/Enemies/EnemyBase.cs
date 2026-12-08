@@ -25,6 +25,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     UnityEngine.AI.NavMeshAgent navAgent;
     bool navFixTried;
     Vector3 home;                            // 처음 놓인 자리 (돌아갈 곳)
+    int baseMaxHealth;                       // 데이터에 적힌 체력 (난이도 배율을 곱하기 전)
     bool provoked;                           // 한 번이라도 맞았으면 true → 제자리로 안 돌아가고 끝까지 쫓아옴
 
     // 맞으면 하얗게 번쩍
@@ -40,6 +41,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         player = GameObject.FindWithTag("Player").transform;
         navAgent = GetComponent<UnityEngine.AI.NavMeshAgent>();
         home = transform.position;
+        GameSettings.DifficultyChanged += OnDifficultyChanged;
 
         renderers = GetComponentsInChildren<Renderer>();
         originalColors = new Color[renderers.Length];
@@ -54,8 +56,28 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
     protected void SetupHealth(int max)
     {
-        MaxHealth = max;
-        health = max;
+        baseMaxHealth = max;
+        MaxHealth = ScaledMaxHealth();
+        health = MaxHealth;
+    }
+
+    // 난이도에 따른 최대 체력 (어려움 = 1.3배). 도깨비불처럼 난이도를 안 타는 몬스터는 그대로
+    protected virtual bool ScalesWithDifficulty => true;
+    int ScaledMaxHealth() =>
+        ScalesWithDifficulty ? Mathf.RoundToInt(baseMaxHealth * GameSettings.EnemyHealthMult) : baseMaxHealth;
+
+    // 게임 중에 난이도를 바꾸면: 남은 체력 비율은 그대로 두고 최대 체력만 바꿈
+    void OnDifficultyChanged()
+    {
+        if (!IsAlive || MaxHealth <= 0) return;
+        float ratio = health / (float)MaxHealth;
+        MaxHealth = ScaledMaxHealth();
+        health = Mathf.Max(1, Mathf.RoundToInt(MaxHealth * ratio));
+    }
+
+    protected virtual void OnDestroy()
+    {
+        GameSettings.DifficultyChanged -= OnDifficultyChanged;
     }
 
     protected virtual void Update()

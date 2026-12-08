@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// 설정 값 (마우스 감도, 화면 밝기, 효과음·음악 크기)
+// 설정 값 (마우스 감도, 화면 밝기, 효과음·음악 크기, 난이도)
 // - 바꾸면 바로 적용되고 PlayerPrefs에 자동 저장 → 게임을 껐다 켜도 유지
 // - static: 씬을 다시 불러와도(방 처음부터) 값이 그대로
 public static class GameSettings
@@ -16,6 +16,17 @@ public static class GameSettings
     const string KeyBrightness = "settings.brightness";
     const string KeySfx = "settings.sfx";
     const string KeyMusic = "settings.music";
+    const string KeyHard = "settings.difficulty";
+
+    // 어려움일 때 체력 배율 (몬스터가 주는 피해는 그대로)
+    public const float HardEnemyHealth = 1.3f;   // 해골들 (도깨비불은 제외)
+    public const float HardBossHealth = 1.5f;    // 보스
+
+    // 난이도: false = 보통(기본), true = 어려움
+    public static bool Hard { get; private set; }
+    public static float EnemyHealthMult => Hard ? HardEnemyHealth : 1f;
+    public static float BossHealthMult => Hard ? HardBossHealth : 1f;
+    public static event System.Action DifficultyChanged;   // 바뀌면 지금 있는 몬스터·보스 체력도 같은 비율로 맞춤
 
     // 마우스 감도 배율 (PlayerLook이 CameraData의 감도에 곱함)
     public static float Sensitivity { get; private set; } = DefaultSensitivity;
@@ -35,6 +46,7 @@ public static class GameSettings
         Brightness = PlayerPrefs.GetFloat(KeyBrightness, DefaultBrightness);
         SfxVolume = PlayerPrefs.GetFloat(KeySfx, DefaultVolume);
         MusicVolume = PlayerPrefs.GetFloat(KeyMusic, DefaultVolume);
+        Hard = PlayerPrefs.GetInt(KeyHard, 0) == 1;
         FindVolume();
         ApplyBrightness();
     }
@@ -66,6 +78,16 @@ public static class GameSettings
         MusicVolume = Mathf.Clamp01(v);
         PlayerPrefs.SetFloat(KeyMusic, MusicVolume);
         PlayerPrefs.Save();
+    }
+
+    // 난이도 바꾸기 ("기본값으로"는 난이도를 건드리지 않음, 언어처럼)
+    public static void SetHard(bool hard)
+    {
+        if (Hard == hard) return;
+        Hard = hard;
+        PlayerPrefs.SetInt(KeyHard, hard ? 1 : 0);
+        PlayerPrefs.Save();
+        DifficultyChanged?.Invoke();
     }
 
     public static void ResetToDefault()

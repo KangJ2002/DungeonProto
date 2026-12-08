@@ -36,6 +36,8 @@ public class FlyingEnemy : EnemyBase
     float deadTimer;
     float fallSpeed;
 
+    protected override bool ScalesWithDifficulty => false;   // 도깨비불은 난이도와 상관없이 같은 체력
+
     protected override void Awake()
     {
         base.Awake();
