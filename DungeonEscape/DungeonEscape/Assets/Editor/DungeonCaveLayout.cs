@@ -45,8 +45,8 @@ public static class DungeonCaveLayout
         }
     }
 
-    // 구역 1 (연습): 원거리 해골·도깨비불 + 자폭 해골 (5 / 5 / 5 = 15)
-    static readonly Spawn[] Room1 = Group(0, Kind.Ranged, Kind.Ranged, Kind.Ranged, Kind.Ranged, Kind.Wisp)
+    // 구역 1 (연습): 원거리 해골·도깨비불 + 자폭 해골 (5 / 5 / 5 = 15). 맨 처음 무리는 원거리 해골만 (도깨비불 없음)
+    static readonly Spawn[] Room1 = Group(0, Kind.Ranged, Kind.Ranged, Kind.Ranged, Kind.Ranged, Kind.Ranged)
         .Concat(Group(1, Kind.Bomber, Kind.Ranged, Kind.Ranged, Kind.Ranged, Kind.Wisp))
         .Concat(Group(2, Kind.Bomber, Kind.Bomber, Kind.Ranged, Kind.Ranged, Kind.Wisp)).ToArray();
 
