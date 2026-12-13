@@ -7,7 +7,7 @@ using L = LevelBuilder;
 // 동굴 구역별 장식 (DungeonCaveSetup이 부름) — "동굴 안에 자리 잡은 해골들의 거처"
 //   구역 1 서재(책장·탁자·통) / 구역 2 창고(통·상자·자루·항아리) / 구역 3 무기고(무기걸이·통·상자)
 // - 칸(30m)마다 양쪽 벽가에 2~3개. 앞면이 동굴 가운데를 보게 세우고, 실제 크기를 재서 벽에서 조금 띄움
-// - 방 3의 단상 칸은 벽 쪽이 단상이라 놓지 않음. 횃불 바로 옆도 피함
+// - 방 3의 단상 칸은 벽 쪽이 단상이라 놓지 않음. 횃불 바로 옆, 이미 놓인 바위·종유석·수정과 겹치는 자리도 피함
 // - 바닥 장식은 보이지 않는 충돌 상자(Environment)를 붙여 막히게 (NavMesh는 DungeonCaveSetup이 나중에 굽는다)
 public static class DungeonCaveDecor
 {
@@ -68,6 +68,9 @@ public static class DungeonCaveDecor
                     g.transform.position = pos;
                     b = DungeonCaveSetup.WorldBounds(g);
                     g.transform.position += new Vector3(pos.x - b.center.x, -b.min.y, pos.z - b.center.z);
+                    // 종유석·바위·수정·다른 장식과 겹치면 놓지 않음
+                    if (DungeonCaveSetup.Overlaps(g, 0.15f)) { Object.DestroyImmediate(g); continue; }
+                    DungeonCaveSetup.AddObstacle(g);
                     DungeonCaveSetup.AddBoxCollider(g, 1f);
                     count++;
                 }

@@ -109,6 +109,7 @@ public static class DungeonCaveGlow
             lt.shadows = LightShadows.None;
             DungeonCaveSetup.AddBoxCollider(g, 0.6f);        // 큰 수정은 막힘 (작은 것·버섯은 그냥 지나감)
         }
+        DungeonCaveSetup.AddObstacle(g);
         spots.Add(p);
         return true;
     }
@@ -134,6 +135,7 @@ public static class DungeonCaveGlow
             r.sharedMaterials = dst;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
+        DungeonCaveSetup.AddObstacle(g);
         spots.Add(p);
         return true;
     }

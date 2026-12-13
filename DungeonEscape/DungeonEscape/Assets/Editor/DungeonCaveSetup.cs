@@ -31,6 +31,21 @@ public static class DungeonCaveSetup
     static Transform level, gFloor, gWalls, gRocks, gTorches, gPlatforms, gCollision, gDeco;
     static int envLayer;
     static readonly List<Vector3> torchSpots = new List<Vector3>();   // 바위·장식이 횃불을 가리지 않게
+    // 이미 놓인 바위·종유석·기둥·수정·장식의 바닥 넓이 → 뒤에 놓는 장식(통·상자 등)이 겹치지 않게
+    public static readonly List<Bounds> Obstacles = new List<Bounds>();
+
+    // 놓인 모델의 자리를 기록
+    public static void AddObstacle(GameObject g) => Obstacles.Add(WorldBounds(g));
+
+    // 이 모델이 이미 놓인 것과 바닥에서(X·Z) 겹치는지. gap = 사이에 남길 틈
+    public static bool Overlaps(GameObject g, float gap)
+    {
+        Bounds b = WorldBounds(g);
+        foreach (Bounds o in Obstacles)
+            if (b.min.x < o.max.x + gap && b.max.x > o.min.x - gap && b.min.z < o.max.z + gap && b.max.z > o.min.z - gap)
+                return true;
+        return false;
+    }
 
     [MenuItem("Dungeon/동굴 던전 만들기")]
     public static void Run()
@@ -45,6 +60,7 @@ public static class DungeonCaveSetup
         envLayer = LayerMask.NameToLayer("Environment");
         sizeCache.Clear();
         torchSpots.Clear();
+        Obstacles.Clear();
 
         // 시작 화면을 먼저 다시 만든다 (규칙 글이 바뀌었고, 이 메뉴가 씬을 저장하므로 순서상 먼저)
         DungeonTitleSetup.Run();
@@ -520,6 +536,7 @@ public static class DungeonCaveSetup
         float s = height / b.size.y;
         var g = Place(prefab, gRocks, pos, Quaternion.Euler(0f, rnd.Next(360), 0f), Vector3.one * s, rockMat);
         GroundIt(g, 0f);
+        AddObstacle(g);
         AddBoxCollider(g, 0.6f);     // 울퉁불퉁한 모양이라 충돌은 조금 작게 (옆 몬스터가 끼지 않게)
     }
 
@@ -548,6 +565,7 @@ public static class DungeonCaveSetup
                 var g = Place(prefab, gRocks, p + n * 0.9f, Quaternion.Euler(0f, rnd.Next(360), 0f), Vector3.one * s, rockMat);
                 GroundIt(g, -0.2f);
                 AddBoxCollider(g, 0.7f);
+                AddObstacle(g);
             }
             else if (kind < 7)
             {
@@ -556,6 +574,7 @@ public static class DungeonCaveSetup
                 var g = Place(stalagmite, gRocks, p + n * 1.2f, Quaternion.Euler(0f, rnd.Next(360), 0f), Vector3.one * s, caveMat);
                 GroundIt(g, 0f);
                 AddBoxCollider(g, 0.6f);
+                AddObstacle(g);
             }
             // 작은 돌 1~2개 (충돌 없음, 발에 걸리지 않을 만큼 작게)
             int pebbles = 1 + rnd.Next(2);
