@@ -91,6 +91,7 @@ public class BossController : MonoBehaviour, IDamageable
 
     float AttackInterval => phase == 2 ? data.attackInterval2 : data.attackInterval;
     float TelegraphTime  => phase == 2 ? data.telegraphTime2  : data.telegraphTime;
+    float ChargeTelegraphTime => phase == 2 ? data.chargeTelegraph2 : data.chargeTelegraph;
     Color GlowColor      => phase == 2 ? data.glowPhase2      : data.glowNormal;
 
     void Awake()
@@ -287,13 +288,18 @@ public class BossController : MonoBehaviour, IDamageable
     void UpdateTelegraph()
     {
         timer += Time.deltaTime;
-        float k = Mathf.Clamp01(timer / TelegraphTime);
+        float k = Mathf.Clamp01(timer / (pattern == BossPattern.Charge ? ChargeTelegraphTime : TelegraphTime));
         glow.Set(GlowColor, 1f + 1.5f * k);   // 빛이 점점 강해짐
 
         if (pattern == BossPattern.Charge)
         {
-            // 방향은 이미 정해짐 (돌아보지 않음). 예고선이 보스 쪽에서 끝까지 차오름
-            SetLine(lineFill, lineStart, Vector3.Lerp(lineStart, lineEnd, k));
+            // 앞 60% 동안은 플레이어를 따라 방향을 다시 정함 → 그 뒤엔 고정 (벽을 등지고 있다가 옆으로 피하면 벽에 박음)
+            bool tracking = k < data.chargeTrackRatio;
+            if (tracking) PrepareCharge();
+            Color c = lineFill.startColor;
+            c.a = tracking ? 0.6f : 0.95f;    // 방향이 멈추면 더 진한 빨강
+            lineFill.startColor = lineFill.endColor = c;
+            SetLine(lineFill, lineStart, Vector3.Lerp(lineStart, lineEnd, k));   // 예고선이 보스 쪽에서 끝까지 차오름
             if (k >= 1f) StartCharge();
             return;
         }

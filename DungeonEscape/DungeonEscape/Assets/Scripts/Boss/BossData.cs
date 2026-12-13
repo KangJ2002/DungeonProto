@@ -37,8 +37,8 @@ public class BossData : ScriptableObject
     public int blastCount = 3;
     public int blastCount2 = 5;
     public float blastRadius = 2.5f;
-    public float blastWarn = 1.2f;
-    public float blastWarn2 = 0.9f;
+    public float blastWarn = 1.8f;
+    public float blastWarn2 = 1.4f;
     public int blastDamage = 20;
     public float blastRandomRange = 6f;
     public float blastMinGap = 2f;
@@ -53,6 +53,9 @@ public class BossData : ScriptableObject
     public float fanRepeatDelay = 0.5f;
 
     [Header("돌진")]
+    public float chargeTelegraph = 1.6f;     // 돌진 예고 시간 (1페이즈)
+    public float chargeTelegraph2 = 1.2f;    //               (2페이즈)
+    [Range(0f, 1f)] public float chargeTrackRatio = 0.6f;   // 예고 중 앞의 이만큼은 플레이어를 따라 방향을 바꿈, 그 뒤 고정
     public float chargeSpeed = 14f;          // 돌진 빠르기 (초당 m)
     public float chargeMaxDistance = 14f;    // 가장 멀리 달리는 거리 (이 안에 벽이 있으면 부딪힘)
     public float chargeLineWidth = 2.4f;     // 바닥 예고선 폭 (보스 몸 폭)

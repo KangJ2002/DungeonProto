@@ -51,7 +51,7 @@ MonoBehaviour:
   segments: 64
   color: {r: 1, g: 0.165, b: 0.102, a: 1}
   fillAlpha: 0.4
-  fadeTime: 0.3
+  fadeTime: 0.45
 --- !u!1 &6664910757306964422
 GameObject:
   m_ObjectHideFlags: 0

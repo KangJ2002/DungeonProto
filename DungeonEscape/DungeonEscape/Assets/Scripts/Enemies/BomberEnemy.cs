@@ -3,7 +3,7 @@ using UnityEngine;
 // 자폭 해골 (빠른 해골을 물려받음)
 // - 빠른 해골보다 더 빨리 달려옴, 체력은 절반
 // - 2.5m 안에 오면 멈춰서 0.9초 동안 빨갛게 깜빡이며 바닥에 폭발 범위(빨간 원) → 펑!
-// - 쓰러질 때도 터짐 (내가 잡아도) → 주변 몬스터도 피해를 입음. 멀리서 잡으면 이득
+// - 잡아도 터짐: 쓰러진 자리에 빨간 원이 생기고 1초 깜빡인 뒤 펑 → 피할 시간이 있음. 주변 몬스터도 피해
 // - 몸은 붉은빛 + 붉은 조명
 public class BomberEnemy : MeleeEnemy
 {
@@ -15,8 +15,11 @@ public class BomberEnemy : MeleeEnemy
     public float blastRadius = 3.5f;     // 폭발 반지름
     public int playerDamage = 30;        // 나에게 주는 피해
     public int enemyDamage = 40;         // 주변 몬스터에게 주는 피해
+    public float deathFuseTime = 1f;     // 잡혔을 때 터질 때까지
 
     bool fusing, exploded;
+    bool selfDestruct;                   // 스스로 터지는 중 (불붙은 시간이 다 됨) → 바로 폭발
+    bool deathFusing;                    // 잡혀서 터지기를 기다리는 중
     float fuseTimer;
     Light glow;
     LineRenderer ring;
@@ -63,7 +66,10 @@ public class BomberEnemy : MeleeEnemy
         glow.intensity = blink > 0f ? 6f : 1f;
 
         if (fuseTimer >= fuseTime)
-            TakeDamage(new DamageInfo { amount = 99999, point = transform.position + Vector3.up, direction = Vector3.up });   // 스스로 쓰러짐 → OnDeath에서 터짐
+        {
+            selfDestruct = true;
+            TakeDamage(new DamageInfo { amount = 99999, point = transform.position + Vector3.up, direction = Vector3.up });   // 스스로 쓰러짐 → OnDeath에서 바로 터짐
+        }
     }
 
     // 빠른 해골의 공격 애니 이벤트(칼 내려치기)는 무시
@@ -71,8 +77,33 @@ public class BomberEnemy : MeleeEnemy
 
     protected override void OnDeath(DamageInfo info)
     {
-        Explode();
+        fusing = false;
+        if (selfDestruct) Explode();
+        else
+        {
+            // 잡힘: 그 자리에 빨간 원 + 1초 깜빡임 → UpdateDead에서 터짐
+            deathFusing = true;
+            fuseTimer = 0f;
+            if (ring == null) ring = UpgradeEffects.MakeRing(transform, blastRadius, new Color(1f, 0.15f, 0.1f));
+            AudioManager.Play(SoundId.SpikeWarn, transform.position, 0.8f);
+        }
         base.OnDeath(info);
+    }
+
+    protected override void UpdateDead()
+    {
+        if (deathFusing)
+        {
+            fuseTimer += Time.deltaTime;
+            float blink = Mathf.Sin(fuseTimer * Mathf.Lerp(12f, 40f, fuseTimer / deathFuseTime));
+            glow.intensity = blink > 0f ? 6f : 1f;
+            if (fuseTimer >= deathFuseTime)
+            {
+                deathFusing = false;
+                Explode();
+            }
+        }
+        base.UpdateDead();
     }
 
     void Explode()

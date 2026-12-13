@@ -15,7 +15,8 @@ public class FloorBlast : MonoBehaviour
     public int segments = 64;
     public Color color = new Color(1f, 0.165f, 0.102f);   // 빨강 #FF2A1A (장판 경고 색)
     public float fillAlpha = 0.4f;                        // 안쪽 투명도
-    public float fadeTime = 0.3f;                         // 폭발 후 사라지는 시간
+    public float fadeTime = 0.45f;                        // 폭발 후 사라지는 시간
+    public float pillarHeight = 4f;                       // 터질 때 솟는 불기둥 높이 (점프로 못 피한다는 표시)
 
     // 같은 번에 깔린 원들이 함께 보는 "이미 맞았나?" 메모
     public class BlastGroup { public bool hit; }
@@ -26,10 +27,17 @@ public class FloorBlast : MonoBehaviour
     BlastGroup group;
     PlayerHealth target;
     Material fillMat;
+    Transform pillar;            // 불기둥 (안쪽 원기둥을 복사해서 세움)
+    Material pillarMat;
 
     void Awake()
     {
         fillMat = fill.GetComponent<Renderer>().material;   // 이 원만의 머티리얼 복사본
+
+        pillar = Instantiate(fill.gameObject, transform).transform;
+        pillar.name = "Pillar";
+        pillarMat = pillar.GetComponent<Renderer>().material;
+        pillar.gameObject.SetActive(false);
     }
 
     // 보스가 풀에서 꺼내자마자 불러 줌
@@ -54,6 +62,7 @@ public class FloorBlast : MonoBehaviour
         }
 
         fill.localScale = new Vector3(0.01f, 0.005f, 0.01f);   // 안쪽은 0에서 시작
+        pillar.gameObject.SetActive(false);
         SetAlpha(1f);
     }
 
@@ -71,8 +80,12 @@ public class FloorBlast : MonoBehaviour
             return;
         }
 
-        // 폭발 뒤: 흐려지다가 풀로 돌아감
-        float alpha = 1f - (timer - warnTime) / fadeTime;
+        // 폭발 뒤: 불기둥이 0.1초 만에 솟고, 다 같이 흐려지다가 풀로 돌아감
+        float after = timer - warnTime;
+        float alpha = 1f - after / fadeTime;
+        float h = pillarHeight * Mathf.Clamp01(after / 0.1f);
+        pillar.localScale = new Vector3(radius * 2f, h / 2f, radius * 2f);   // 원기둥 기본 높이 2
+        pillar.localPosition = new Vector3(0f, h / 2f, 0f);
         SetAlpha(Mathf.Max(0f, alpha));
         if (alpha <= 0f) GetComponent<PooledObject>().Release();
     }
@@ -80,6 +93,7 @@ public class FloorBlast : MonoBehaviour
     void Explode()
     {
         exploded = true;
+        pillar.gameObject.SetActive(true);
 
         // 맞음 판정: 높이는 무시하고 바닥 위 거리만 잼 (점프로 못 피함)
         Vector3 p = target.transform.position;
@@ -104,5 +118,7 @@ public class FloorBlast : MonoBehaviour
         ring.endColor = c;
         c.a = fillAlpha * a;
         fillMat.color = c;
+        Color p = new Color(1f, 0.35f, 0.1f, 0.55f * a);     // 불기둥: 주황빛 빨강
+        pillarMat.color = p;
     }
 }
