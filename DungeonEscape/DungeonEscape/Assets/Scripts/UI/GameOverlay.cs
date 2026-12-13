@@ -9,8 +9,15 @@ public class GameOverlay : MonoBehaviour
     public Text sub;
     public Text devHint;
 
+    float pausedFor;   // 메뉴·카드 없이 멈춰 있은 시간 (실제 시간)
+
     void Update()
     {
+        // 메뉴·카드 화면 없이 멈춰 있는지 (ESC 메뉴가 열리기 직전·닫힌 직전의 한두 프레임은 0.25초 기다려서 거름)
+        GameManager g = GameManager.Instance;
+        bool bare = g.IsPaused && !PauseMenu.IsOpen && !UpgradeScreen.IsOpen;
+        pausedFor = bare ? pausedFor + Time.unscaledDeltaTime : 0f;
+
         GameManager gm = GameManager.Instance;
         if (TitleScreen.IsShowing) { panel.SetActive(false); return; }
 
@@ -30,7 +37,7 @@ public class GameOverlay : MonoBehaviour
             sub.verticalOverflow = VerticalWrapMode.Overflow;
             sub.alignment = TextAnchor.UpperCenter;
         }
-        else if (gm.IsPaused && !PauseMenu.IsOpen)
+        else if (pausedFor >= 0.25f)
             Show(Loc.T("일시정지"), Loc.T("화면을 클릭하면 계속"), false);   // 창 밖을 눌러 마우스가 풀렸을 때
         else
             panel.SetActive(false);
