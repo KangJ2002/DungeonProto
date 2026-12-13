@@ -305,6 +305,7 @@
 - **자폭·보스 패턴 조정 (2026-12-14, 사용자 결정)**: 자폭 해골은 잡히면 쓰러진 자리에 빨간 원 + 1초 깜빡인 뒤 폭발(deathFuseTime), 스스로 불붙어 터질 때만 바로. 보스 돌진 예고 1.6초(2페이즈 1.2초, BossData.chargeTelegraph), 앞 60%는 플레이어를 따라 방향을 다시 정하고 그 뒤 고정(선이 진해짐) → 벽 유도. 장판 경고 1.2/0.9 → 1.8/1.4초, 터질 때 높이 4m 주황빛 불기둥(FloorBlast가 안쪽 원기둥을 복사해 세움, fadeTime 0.45) — 판정은 원래부터 높이 무시(점프로 못 피함)
 - **전용 소리 8개 (2026-12-14, Claude가 고름)**: SoundId 맨 뒤에 SniperAim·SniperShot·BomberFuse·BomberBoom·NecroHeal·ChainZap·BossChargeHit·BookPickup 추가(번호 밀림 방지). `python tools/make_custom_sounds.py new`로 이 8개만 만듦(출처 sound_sources.md). 번개 소리는 0.08초에 한 번. 메뉴 `Dungeon/소리 연결` 다시 눌러야 들림, .ogg.meta는 그 뒤 커밋
 - **원거리 해골 공격 우선 (2026-12-14, 사용자 요청)**: 공격 동작(저격은 조준) 중에는 거리가 벗어나도 끝까지 쏘고 이동(GroundEnemy.Busy). 거리 맞추러 가는 중에도 공격 타이머가 돌고, 쏠 때가 됐고 보이고 유지 거리 + 6m 안이면 멈춰서 쏨(원거리·저격·강령술사 모두)
+- **마법서 모델 (2026-12-14)**: `tools/genspellbook.py` → `Assets/Resources/Spellbook/Spellbook.obj`(+mtl, 색상표 복사본). 닫힌 두꺼운 책: 진홍 표지·크림 종이·어두운 보라 책등·금 모서리/띠/걸쇠·앞표지 주황 보석, 폭 0.52 × 깊이 0.42 × 두께 0.15 (게임에서 1.2배). UpgradeBook이 Resources.Load로 불러 URP Lit + 색상표 + 은은한 Emission 재질을 코드로 입힘, 못 찾으면 옛 상자. obj·폴더 .meta는 Unity가 열 때 만듦 → 그때 커밋
 - **테스트 대기 중인 메뉴 순서**: 소리 연결 → 시작 화면 만들기 → 보스 등장 연출 만들기 → E8 장식 배치 (그다음 E7 밸런스 재플레이)
 - 남은 일 목록(2026-11-29 사용자에게 안내): 백업(git), 21-B 증빙 문서, 빌드 테스트, 정리(파일명 오타), 방 확장 설계 → LevelBuilder·NavMesh·조명 → 20-B 장식, unity_guide.md 갱신, 보고서(에셋 출처)
 - 11단계 안내에서 정한 것 (제안): 도깨비불마다 Point Light 하나(33FFE0, 세기 3, 거리 9), 위치 (0,4,-9), 날 수 있는 범위는 컴포넌트 칸(roomCenter, roomHalfSize (9,14), maxY 4.55), 벽은 SphereCast 후 X·Z 따로 미끄러짐, 체력바 0.8 위 폭 60

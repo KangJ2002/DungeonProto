@@ -2,7 +2,7 @@ using UnityEngine;
 
 // 마법서: 몬스터 무리를 다 잡으면 마지막으로 쓰러진 자리에 나타남 (RoomManager가 Create로 만듦)
 // 빙글빙글 돌며 둥둥 뜨고 금빛으로 빛남. 플레이어가 닿으면 카드 고르기 화면(UpgradeScreen)을 연다
-// 모델 파일 없이 상자 두 개(표지 + 종이)로 만든다
+// 모양은 직접 만든 모델(Resources/Spellbook, tools/genspellbook.py). 모델을 못 찾으면 상자 두 개(표지 + 종이)로 대신함
 public class UpgradeBook : MonoBehaviour
 {
     // 씬에 있는 마법서들 (길 안내 화살표가 가장 가까운 것을 가리킴)
@@ -33,9 +33,12 @@ public class UpgradeBook : MonoBehaviour
         var root = new GameObject("UpgradeBook_" + key);
         root.transform.position = position + Vector3.up * 0.9f;
 
-        // 표지 (진한 빨강 + 은은한 주황 빛) 와 종이 (크림색)
-        Box(root.transform, "Cover", new Vector3(0.55f, 0.12f, 0.42f), Vector3.zero, new Color(0.45f, 0.08f, 0.06f), new Color(0.6f, 0.2f, 0f));
-        Box(root.transform, "Pages", new Vector3(0.5f, 0.13f, 0.38f), new Vector3(0.03f, 0f, 0f), new Color(0.95f, 0.9f, 0.75f), Color.black);
+        // 마법서 모델 (진홍 표지 + 금 장식 + 주황 보석). 없으면 상자로
+        if (!AddModel(root.transform))
+        {
+            Box(root.transform, "Cover", new Vector3(0.55f, 0.12f, 0.42f), Vector3.zero, new Color(0.45f, 0.08f, 0.06f), new Color(0.6f, 0.2f, 0f));
+            Box(root.transform, "Pages", new Vector3(0.5f, 0.13f, 0.38f), new Vector3(0.03f, 0f, 0f), new Color(0.95f, 0.9f, 0.75f), Color.black);
+        }
 
         // 금빛 조명
         var lightGo = new GameObject("BookGlow");
@@ -56,6 +59,37 @@ public class UpgradeBook : MonoBehaviour
         var book = root.AddComponent<UpgradeBook>();
         book.key = key;
         return book;
+    }
+
+    static GameObject modelPrefab;    // Resources/Spellbook/Spellbook.obj
+    static Material modelMat;         // 색상표 그림을 쓰는 재질 (한 번만 만들어 모든 마법서가 같이 씀)
+
+    static bool AddModel(Transform parent)
+    {
+        if (modelPrefab == null) modelPrefab = Resources.Load<GameObject>("Spellbook/Spellbook");
+        if (modelPrefab == null) return false;
+
+        GameObject m = Instantiate(modelPrefab, parent, false);
+        m.name = "Model";
+        m.transform.localScale = Vector3.one * 1.2f;
+        foreach (Collider c in m.GetComponentsInChildren<Collider>()) Destroy(c);   // 모양만
+
+        if (modelMat == null)
+        {
+            Texture2D tex = Resources.Load<Texture2D>("Spellbook/kaykit_palette");
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (tex != null && lit != null)
+            {
+                modelMat = new Material(lit);
+                modelMat.SetTexture("_BaseMap", tex);
+                modelMat.EnableKeyword("_EMISSION");                       // 어두운 동굴에서도 은은하게 보이게
+                modelMat.SetTexture("_EmissionMap", tex);
+                modelMat.SetColor("_EmissionColor", new Color(0.3f, 0.25f, 0.2f));
+            }
+        }
+        if (modelMat != null)
+            foreach (Renderer r in m.GetComponentsInChildren<Renderer>()) r.sharedMaterial = modelMat;
+        return true;
     }
 
     static void Box(Transform parent, string name, Vector3 size, Vector3 pos, Color color, Color emission)
