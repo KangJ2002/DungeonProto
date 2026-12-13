@@ -38,6 +38,8 @@ public class GroundEnemy : EnemyBase
     protected virtual float KeepMax => data.keepMax;
     protected virtual float AttackInterval => data.attackInterval;
     protected virtual bool HoldStill => false;   // true면 게걸음을 멈춤 (저격 조준 중)
+    protected virtual bool Busy => casting;      // 공격 동작 중 (끝날 때까지 이동보다 공격이 먼저)
+    const float ChaseShootExtra = 6f;            // 거리를 맞추러 가는 중에도 이 거리(유지 거리 + 6m) 안이면 멈춰서 쏨
 
     protected override void Awake()
     {
@@ -89,6 +91,17 @@ public class GroundEnemy : EnemyBase
     {
         float dist = DistanceToPlayer();
 
+        // 공격이 먼저: 쏠 때가 됐고, 보이고, 닿는 거리면 이동을 멈추고 쏨 (거리 맞추기는 쏜 뒤에)
+        attackTimer += Time.deltaTime;
+        if (attackTimer >= AttackInterval && !Busy && dist <= KeepMax + ChaseShootExtra && CanSeePlayer())
+        {
+            agent.ResetPath();
+            state = EnemyState.Attack;
+            attackTimer = 0f;
+            StartCast();
+            return;
+        }
+
         if (dist >= KeepMin && dist <= KeepMax)
         {
             state = EnemyState.Attack;
@@ -106,7 +119,8 @@ public class GroundEnemy : EnemyBase
     {
         float dist = DistanceToPlayer();
 
-        if (dist < KeepMin - 0.5f || dist > KeepMax + 0.5f)
+        // 거리가 벗어나도 공격 동작 중이면 끝까지 쏘고 나서 이동
+        if (!Busy && (dist < KeepMin - 0.5f || dist > KeepMax + 0.5f))
         {
             state = EnemyState.Chase;
             return;

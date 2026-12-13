@@ -25,6 +25,7 @@ public class SniperEnemy : GroundEnemy
     protected override float KeepMax => 22f;
     protected override float AttackInterval => shotInterval;
     protected override bool HoldStill => aiming;
+    protected override bool Busy => aiming || base.Busy;   // 조준 중에는 거리가 바뀌어도 끝까지 쏨
 
     protected override void Awake()
     {
@@ -50,7 +51,7 @@ public class SniperEnemy : GroundEnemy
 
     void UpdateAim()
     {
-        if (state != EnemyState.Attack) { StopAim(); return; }   // 거리가 바뀌어 추격으로 돌아가면 취소
+        if (state != EnemyState.Attack) { StopAim(); return; }   // (죽음 등으로 공격 상태가 끝나면 취소)
 
         aimTimer += Time.deltaTime;
         Vector3 from = firePoint.position;
