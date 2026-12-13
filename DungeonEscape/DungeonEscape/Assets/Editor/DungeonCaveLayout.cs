@@ -23,34 +23,43 @@ public static class DungeonCaveLayout
     const float FlyY = 4f;    // 도깨비불 시작 높이
     const float Gap = 3f;     // 무리 안 몬스터 사이 거리
 
-    // 무리 자리 (칸 가운데 기준 옆, 앞뒤). 앞줄 2 + 뒷줄 1~2
-    static readonly Vector2[] Slots3 = { new Vector2(-Gap / 2f, 1.3f), new Vector2(Gap / 2f, 1.3f), new Vector2(0f, -1.3f) };
-    static readonly Vector2[] Slots4 = { new Vector2(-Gap / 2f, Gap / 2f), new Vector2(Gap / 2f, Gap / 2f),
-                                         new Vector2(-Gap / 2f, -Gap / 2f), new Vector2(Gap / 2f, -Gap / 2f) };
+    // 무리 자리 (칸 가운데 기준 옆, 앞뒤): 앞줄 = 절반(올림), 뒷줄 = 나머지. 줄마다 3m 간격으로 가운데 맞춤
+    // 예) 5마리 = 앞 3 + 뒤 2, 6마리 = 앞 3 + 뒤 3
+    static Vector2 Slot(int index, int count)
+    {
+        int front = (count + 1) / 2;
+        bool isFront = index < front;
+        int inRow = isFront ? index : index - front;
+        int rowCount = isFront ? front : count - front;
+        float x = (inRow - (rowCount - 1) / 2f) * Gap;
+        return new Vector2(x, isFront ? Gap / 2f : -Gap / 2f);
+    }
 
     // 한 칸의 무리: 종류를 앞줄부터 적으면 자리를 채워 줌
     static IEnumerable<Spawn> Group(int zone, params Kind[] kinds)
     {
-        Vector2[] slots = kinds.Length == 3 ? Slots3 : Slots4;
         for (int i = 0; i < kinds.Length; i++)
-            yield return new Spawn(kinds[i], zone, slots[i].x, kinds[i] == Kind.Wisp ? FlyY : 0f, slots[i].y);
+        {
+            Vector2 s = Slot(i, kinds.Length);
+            yield return new Spawn(kinds[i], zone, s.x, kinds[i] == Kind.Wisp ? FlyY : 0f, s.y);
+        }
     }
 
-    // 구역 1 (연습): 원거리 해골·도깨비불 + 마지막 무리에 자폭 해골 첫 등장 (3 / 3 / 4 = 10)
-    static readonly Spawn[] Room1 = Group(0, Kind.Ranged, Kind.Ranged, Kind.Ranged)
-        .Concat(Group(1, Kind.Ranged, Kind.Ranged, Kind.Wisp))
-        .Concat(Group(2, Kind.Bomber, Kind.Ranged, Kind.Ranged, Kind.Wisp)).ToArray();
+    // 구역 1 (연습): 원거리 해골·도깨비불 + 자폭 해골 (5 / 5 / 5 = 15)
+    static readonly Spawn[] Room1 = Group(0, Kind.Ranged, Kind.Ranged, Kind.Ranged, Kind.Ranged, Kind.Wisp)
+        .Concat(Group(1, Kind.Bomber, Kind.Ranged, Kind.Ranged, Kind.Ranged, Kind.Wisp))
+        .Concat(Group(2, Kind.Bomber, Kind.Bomber, Kind.Ranged, Kind.Ranged, Kind.Wisp)).ToArray();
 
-    // 구역 2: 빠른 해골 → 저격 해골 → 강령술사 첫 등장 (4 / 4 / 4 = 12)
-    static readonly Spawn[] Room2 = Group(0, Kind.Fast, Kind.Fast, Kind.Fast, Kind.Fast)
-        .Concat(Group(1, Kind.Fast, Kind.Fast, Kind.Sniper, Kind.Ranged))
-        .Concat(Group(2, Kind.Bomber, Kind.Fast, Kind.Ranged, Kind.Necro)).ToArray();
+    // 구역 2: 빠른 해골 → 저격 해골 → 강령술사 (5 / 6 / 6 = 17)
+    static readonly Spawn[] Room2 = Group(0, Kind.Fast, Kind.Fast, Kind.Fast, Kind.Fast, Kind.Fast)
+        .Concat(Group(1, Kind.Fast, Kind.Fast, Kind.Fast, Kind.Sniper, Kind.Ranged, Kind.Ranged))
+        .Concat(Group(2, Kind.Bomber, Kind.Fast, Kind.Fast, Kind.Ranged, Kind.Necro, Kind.Sniper)).ToArray();
 
-    // 구역 3: 전부 섞임 (4 / 4 / 4 / 4 = 16). 바위 단상(칸 1·3)은 비워 둠 → 플레이어가 올라가 싸울 수 있음
-    static readonly Spawn[] Room3 = Group(0, Kind.Shield, Kind.Shield, Kind.Fast, Kind.Fast)
-        .Concat(Group(1, Kind.Fast, Kind.Bomber, Kind.Ranged, Kind.Sniper))
-        .Concat(Group(2, Kind.Shield, Kind.Fast, Kind.Necro, Kind.Wisp))
-        .Concat(Group(3, Kind.Shield, Kind.Bomber, Kind.Sniper, Kind.Necro)).ToArray();
+    // 구역 3: 전부 섞임 (6 / 6 / 6 / 6 = 24). 앞줄 3 = 근접, 뒷줄 3 = 원거리
+    static readonly Spawn[] Room3 = Group(0, Kind.Shield, Kind.Shield, Kind.Fast, Kind.Fast, Kind.Ranged, Kind.Ranged)
+        .Concat(Group(1, Kind.Fast, Kind.Bomber, Kind.Fast, Kind.Ranged, Kind.Sniper, Kind.Ranged))
+        .Concat(Group(2, Kind.Shield, Kind.Fast, Kind.Bomber, Kind.Necro, Kind.Wisp, Kind.Ranged))
+        .Concat(Group(3, Kind.Shield, Kind.Shield, Kind.Bomber, Kind.Sniper, Kind.Necro, Kind.Ranged)).ToArray();
 
     public static void PlaceAll()
     {

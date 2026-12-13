@@ -6,15 +6,15 @@ public class BossData : ScriptableObject
 {
     [Header("기본")]
     public string bossName = "감옥의 파수꾼";
-    public int maxHealth = 5000;
+    public int maxHealth = 7000;
     public float moveSpeed = 2f;
     public float bodyRadius = 1.2f;
     public float stopDistance = 2f;
 
     [Header("시간 (뒤에 2가 붙은 것 = 2페이즈)")]
     public float wakeTime = 1.5f;
-    public float attackInterval = 2.5f;
-    public float attackInterval2 = 1.6f;
+    public float attackInterval = 2f;
+    public float attackInterval2 = 1.3f;
     public float telegraphTime = 1f;
     public float telegraphTime2 = 0.7f;
     public float roarTime = 1f;
@@ -61,7 +61,7 @@ public class BossData : ScriptableObject
 
     [Header("약점 노출")]
     public float weakTime = 3f;
-    public int weakDamageMult = 2;
+    public int weakDamageMult = 3;
 
     [Header("죽음 (래그돌)")]
     public float ragdollForce = 30f;     // 맞은 방향으로 미는 힘

@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: BossData
   m_EditorClassIdentifier: Assembly-CSharp::BossData
   bossName: "\uAC10\uC625\uC758 \uD30C\uC218\uAFBC"
-  maxHealth: 5000
+  maxHealth: 7000
   moveSpeed: 2
   bodyRadius: 1.2
   stopDistance: 2
   wakeTime: 1.5
-  attackInterval: 2.5
+  attackInterval: 2
   glowNormal: {r: 0.749, g: 0.902, b: 1, a: 1}
