@@ -155,7 +155,7 @@ def new_sounds():
     out.append(("BomberFuse", fuse, 0.8))
     # 자폭 해골 폭발: 우지끈 폭발 + 낮은 쿵
     boom = mix(load(find(SF + "explosionCrunch_000.ogg")), slow_down(load(find(SF + "lowFrequency_explosion_000.ogg")), 0.9) * 0.8)
-    out.append(("BomberBoom", louder(boom, 2.0), 0.95))
+    out.append(("BomberBoom", boom, 0.7))      # 찌그러짐(louder) 없이, 작게 — 소리가 깨지는 느낌이 나서 (사용자 지적)
     # 강령술사 회복: 부드럽게 웅 하고 퍼지는 소리
     out.append(("NecroHeal", cut(slow_down(load(find(SF + "forceField_002.ogg")), 0.85), 1.0, 0.05, 0.4), 0.7))
     # 연쇄 번개: 지직 (짧고 날카롭게)

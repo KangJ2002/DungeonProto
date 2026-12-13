@@ -296,6 +296,62 @@ MonoBehaviour:
     pitchJitter: 0.06
     is3D: 1
     maxDistance: 8
+  - id: 39
+    clips:
+    - {fileID: 8300000, guid: 058a55289e1a4a04fa4c1abacefd3f14, type: 3}
+    volume: 0.7
+    pitchJitter: 0.06
+    is3D: 1
+    maxDistance: 40
+  - id: 40
+    clips:
+    - {fileID: 8300000, guid: 73535ca6d1348d7419fe6057b15e3f87, type: 3}
+    volume: 0.8
+    pitchJitter: 0.06
+    is3D: 1
+    maxDistance: 45
+  - id: 41
+    clips:
+    - {fileID: 8300000, guid: ad81992af4c10c84bbdefbfb5bb0f057, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    is3D: 1
+    maxDistance: 30
+  - id: 42
+    clips:
+    - {fileID: 8300000, guid: 93b5e6e6dec0a56448d5d515fe167c25, type: 3}
+    volume: 0.7
+    pitchJitter: 0.06
+    is3D: 1
+    maxDistance: 45
+  - id: 43
+    clips:
+    - {fileID: 8300000, guid: a7be0c1e56fed4248b2bdf982c66c0f0, type: 3}
+    volume: 0.8
+    pitchJitter: 0.06
+    is3D: 1
+    maxDistance: 35
+  - id: 44
+    clips:
+    - {fileID: 8300000, guid: f578f17ac8e7ac245a30e35f478ba9e8, type: 3}
+    volume: 0.5
+    pitchJitter: 0.06
+    is3D: 1
+    maxDistance: 30
+  - id: 45
+    clips:
+    - {fileID: 8300000, guid: d7f456143e3a2ea4eb20fee476df21b4, type: 3}
+    volume: 1
+    pitchJitter: 0.06
+    is3D: 1
+    maxDistance: 60
+  - id: 46
+    clips:
+    - {fileID: 8300000, guid: cce6683f519558744bf839de8cb783be, type: 3}
+    volume: 0.8
+    pitchJitter: 0.06
+    is3D: 0
+    maxDistance: 30
   dungeonMusic: {fileID: 8300000, guid: 07e06bb025265af46a18651b1ee47399, type: 3}
   bossMusic: {fileID: 8300000, guid: 16e01557504a8b44d9972b5c7fbcb403, type: 3}
   musicVolume: 0.5
