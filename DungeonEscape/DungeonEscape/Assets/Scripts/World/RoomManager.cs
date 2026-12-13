@@ -115,8 +115,20 @@ public class RoomManager : MonoBehaviour
     {
         int key = Upgrades.GroupKey(roomNumber, zone);
         if (Upgrades.Claimed(key)) return;
-        at.y = 0f;
-        UpgradeBook.Create(at, key);
+        UpgradeBook.Create(FloorUnder(at), key);
+    }
+
+    // 쓰러진 자리 바로 아래의 바닥 (단상·다리 위면 그 위). 그 근처의 걸을 수 있는 곳으로 살짝 옮김
+    static Vector3 FloorUnder(Vector3 p)
+    {
+        int env = LayerMask.GetMask("Environment");
+        if (Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 20f, env, QueryTriggerInteraction.Ignore))
+            p = hit.point;
+        else
+            p.y = 0f;
+        if (UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit nav, 3f, UnityEngine.AI.NavMesh.AllAreas))
+            p = nav.position;
+        return p;
     }
 
     // 칸마다 살아 있는 수를 세고, 방금 다 잡힌 칸에는 마법서

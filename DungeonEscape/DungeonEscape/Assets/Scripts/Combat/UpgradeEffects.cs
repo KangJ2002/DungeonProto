@@ -31,7 +31,14 @@ public static class UpgradeEffects
         }
     }
 
-    static bool IsAlive(IDamageable t) => !(t is EnemyBase e) || e.IsAlive;
+    // 번개·터짐·불바다가 맞힐 수 있는 대상인지: 죽은 몬스터, 보호막, 보호막을 켠 보스는 뺌
+    static bool IsAlive(IDamageable t)
+    {
+        if (t is EnemyBase e) return e.IsAlive;
+        if (t is BossShield) return false;
+        if (t is BossController b) return !b.ShieldActive;
+        return true;
+    }
 
     // ── 터지는 파이어볼: 맞은 곳에 작은 폭발 ──
     public static void Explode(Vector3 point, int amount, IDamageable exclude)

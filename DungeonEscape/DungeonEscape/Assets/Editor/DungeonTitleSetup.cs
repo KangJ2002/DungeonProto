@@ -78,19 +78,15 @@ public static class DungeonTitleSetup
             "마우스  둘러보기 · 조준",
             "왼쪽 클릭  파이어볼",
             "오른쪽 클릭  누르고 조준 → 떼면 범위 폭발",
-            "    (누른 채 왼쪽 클릭 = 취소)",
             "왼쪽 Shift  순간이동",
             "ESC  일시정지 · 설정"),
             25, new Vector2(-270, 20), new Vector2(480, 330), Color.white, false, TextAnchor.UpperLeft);
         UI.Label("RulesHead", how, "규칙", 30, new Vector2(270, 195), new Vector2(460, 44), UI.Orange, true);
         UI.Label("Rules", how, string.Join("\n",
-            "• 동굴 깊은 곳으로 나아가 감옥의 파수꾼을 쓰러뜨려라",
-            "• 금색 화살표가 갈 길을 알려 준다",
-            "• 구역에 들어가면 체크포인트. 죽으면 그 구역 처음부터",
-            "• 빨간 바닥은 곧 터지거나 가시가 솟는다 — 피하라",
-            "• 방패병은 정면 공격을 막는다 — 옆·뒤를 노려라",
-            "• 보스가 노랗게 빛나면 눈·가슴을 맞혀라 (2배)",
-            "• 구역의 몬스터를 다 잡으면 빨간 물약 (체력 +40)"),
+            "• 동굴 끝의 보스를 쓰러뜨리고 탈출하라",
+            "• 몬스터 무리를 잡으면 마법서 → 강화 하나",
+            "• 빨간 바닥·빨간 선은 피하라",
+            "• 죽으면 그 구역 처음부터"),
             23, new Vector2(270, 20), new Vector2(500, 330), Color.white, false, TextAnchor.UpperLeft);
         Button howBack = UI.MakeButton("Back", how, "뒤로", new Vector2(0, -255), new Vector2(240, 60));
 

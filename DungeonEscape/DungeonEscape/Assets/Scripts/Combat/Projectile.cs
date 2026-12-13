@@ -153,21 +153,22 @@ public class Projectile : MonoBehaviour
 
         // 맞는 소리 (피해를 준 뒤에: 방패에 막혔으면 방패 소리가 잘 들리게 작게)
         bool blocked = ShieldEnemy.BlockedFrame == Time.frameCount;
+        bool onBossShield = target is BossShield;        // 보스 보호막에 맞음 → 강화 효과(화상·번개·터짐) 없음
         AudioManager.Play(hitSound, point, blocked ? 0.3f : 1f);
 
         if (hitEffectPool != null)
             hitEffectPool.Get(point, Quaternion.identity);
 
         // 강화 효과 (방패에 막혔으면 화상·번개는 없음, 폭발은 주변에 그대로)
-        if (target != null && !blocked)
+        if (target != null && !blocked && !onBossShield)
         {
             if (burn) UpgradeEffects.Burn(target);
             if (chain) UpgradeEffects.Chain(point, target, Mathf.RoundToInt(damage * Upgrades.ChainDamage));
         }
-        if (explode) UpgradeEffects.Explode(point, Mathf.CeilToInt(damage * Upgrades.ExplodeDamage), target);
+        if (explode && !onBossShield) UpgradeEffects.Explode(point, Mathf.CeilToInt(damage * Upgrades.ExplodeDamage), target);
 
         // 관통: 몬스터를 맞혔고 막히지 않았으면 뚫고 계속 (벽은 못 뚫음)
-        if (target != null && !blocked && pierceLeft > 0)
+        if (target != null && !blocked && !onBossShield && pierceLeft > 0)
         {
             pierceLeft--;
             pierced.Add(target);
