@@ -87,7 +87,7 @@ IM = "kenney_impact-sounds/Audio/"
 def cut(x, sec, fade_in, fade_out):
     """앞에서 sec초만 자르고, 처음·끝을 부드럽게"""
     x = x[:int(sec * SR)].copy()
-    a, b = int(fade_in * SR), int(fade_out * SR)
+    a, b = min(int(fade_in * SR), len(x) // 2), min(int(fade_out * SR), len(x) // 2)   # 소리가 짧으면 줄임
     x[:a] *= np.linspace(0, 1, a, dtype=np.float32)
     x[-b:] *= np.linspace(1, 0, b, dtype=np.float32)
     return x
@@ -124,6 +124,58 @@ def attack_sounds():
     return out
 
 
+# ── 새 몬스터·보스·마법서 전용 소리 (2026-12-14, Claude가 고름) ──
+RPG = "kenney_rpg-audio/Audio/"
+
+
+def place(total, *parts):
+    """(소리, 시작 초) 들을 total초 길이에 겹쳐 놓기"""
+    y = np.zeros(int(total * SR), np.float32)
+    for x, t in parts:
+        i = int(t * SR)
+        n = min(len(x), len(y) - i)
+        if n > 0:
+            y[i:i + n] += x[:n]
+    return y
+
+
+def new_sounds():
+    out = []
+    # 저격 해골 조준: 윙 하고 차오르는 소리 1.2초 (점점 커짐)
+    aim = cut(load(find(SF + "forceField_000.ogg")), 1.2, 0.05, 0.1)
+    aim *= np.linspace(0.3, 1, len(aim), dtype=np.float32)
+    out.append(("SniperAim", aim, 0.6))
+    # 저격 해골 발사: 굵은 레이저를 조금 낮게
+    out.append(("SniperShot", cut(slow_down(load(find(SF + "laserLarge_002.ogg")), 0.85), 0.6, 0.005, 0.2), 0.85))
+    # 자폭 해골 불붙음: 똑딱 소리가 점점 빨라짐 (0.9~1초) + 불 타닥
+    tick = cut(load(find(UI + "tick_001.ogg")), 0.08, 0.002, 0.03)
+    times = [0.0, 0.3, 0.52, 0.68, 0.79, 0.87, 0.93]
+    fire = load(find("opengameart/fire-1.ogg"))
+    fuse = place(1.0, *[(tick, t) for t in times], (cut(fire[int(2 * SR):], 1.0, 0.05, 0.1) * 0.35, 0.0))
+    out.append(("BomberFuse", fuse, 0.8))
+    # 자폭 해골 폭발: 우지끈 폭발 + 낮은 쿵
+    boom = mix(load(find(SF + "explosionCrunch_000.ogg")), slow_down(load(find(SF + "lowFrequency_explosion_000.ogg")), 0.9) * 0.8)
+    out.append(("BomberBoom", louder(boom, 2.0), 0.95))
+    # 강령술사 회복: 부드럽게 웅 하고 퍼지는 소리
+    out.append(("NecroHeal", cut(slow_down(load(find(SF + "forceField_002.ogg")), 0.85), 1.0, 0.05, 0.4), 0.7))
+    # 연쇄 번개: 지직 (짧고 날카롭게)
+    zap = mix(cut(load(find(UI + "glitch_002.ogg")), 0.3, 0.002, 0.1), cut(slow_down(load(find(SF + "laserSmall_001.ogg")), 1.3), 0.25, 0.002, 0.1) * 0.6)
+    out.append(("ChainZap", zap, 0.6))
+    # 보스 돌진이 벽에 쾅: 돌 깨지는 소리 + 낮은 쿵, 느리고 무겁게
+    hit = mix(slow_down(load(find(IM + "impactMining_000.ogg")), 0.7), slow_down(load(find(SF + "lowFrequency_explosion_001.ogg")), 0.8))
+    out.append(("BossChargeHit", louder(hit, 2.5), 0.95))
+    # 마법서 줍기: 책 펼치는 소리 + 반짝 (확인음)
+    out.append(("BookPickup", mix(load(find(RPG + "bookOpen.ogg")), load(find(UI + "confirmation_002.ogg")) * 0.5), 0.8))
+    return out
+
+
+def main_new():
+    for name, x, peak in new_sounds():
+        x = x / max(1e-6, np.abs(x).max()) * peak
+        save_ogg(x, os.path.join(OUT, name + ".ogg"))
+        print(f"{name:14s} {len(x) / SR:6.2f}s  (새 전용 소리)")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, rel, rate, peak in PICKS:
@@ -145,4 +197,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if "new" in sys.argv:      # python tools/make_custom_sounds.py new → 새 전용 소리만 (다른 파일은 다시 안 만듦)
+        main_new()
+    else:
+        main()
+        main_new()

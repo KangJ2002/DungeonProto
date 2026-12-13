@@ -530,7 +530,7 @@ public class BossController : MonoBehaviour, IDamageable
         {
             Vector3 front = Ground(transform.position + chargeDir * data.bodyRadius);
             PoolManager.Instance.floorBlastBoom.Get(front, Quaternion.identity);
-            AudioManager.Play(SoundId.BossBlastBoom, front);
+            AudioManager.Play(SoundId.BossChargeHit, front);
             if (roarImpulse != null) roarImpulse.GenerateImpulseWithForce(0.5f);
             FacePlayer();                     // 약점(눈·가슴)이 플레이어 쪽을 보게
             StartWeak();

@@ -96,7 +96,7 @@ public class UpgradeBook : MonoBehaviour
         if (!UpgradeScreen.Open(key)) return;
 
         taken = true;
-        AudioManager.Play2D(SoundId.PotionPickup);
+        AudioManager.Play2D(SoundId.BookPickup);
         Destroy(gameObject);
     }
 }

@@ -65,3 +65,11 @@
 | TorchLoop.ogg | Fire crackling | fire-1.ogg (반복 이음매 처리) |
 | Music_Dungeon.ogg | Dungeon Ambience | dungeon002.ogg (크기 키움) |
 | Music_Boss.ogg | Heavy Dungeon (MintoDog) | heavy_dungeon_bpm160.mp3 (크기 줄임) |
+| SniperAim.ogg | Sci-fi Sounds | forceField_000.ogg (점점 커지게) |
+| SniperShot.ogg | Sci-fi Sounds | laserLarge_002.ogg (0.85배) |
+| BomberFuse.ogg | Interface Sounds + Fire crackling | tick_001.ogg 7번(점점 빠르게) + fire-1.ogg |
+| BomberBoom.ogg | Sci-fi Sounds | explosionCrunch_000.ogg + lowFrequency_explosion_000.ogg |
+| NecroHeal.ogg | Sci-fi Sounds | forceField_002.ogg (0.85배) |
+| ChainZap.ogg | Interface Sounds + Sci-fi Sounds | glitch_002.ogg + laserSmall_001.ogg (1.3배) |
+| BossChargeHit.ogg | Impact Sounds + Sci-fi Sounds | impactMining_000.ogg (0.7배) + lowFrequency_explosion_001.ogg (0.8배) |
+| BookPickup.ogg | RPG Audio + Interface Sounds | bookOpen.ogg + confirmation_002.ogg |

@@ -52,7 +52,7 @@ public class BomberEnemy : MeleeEnemy
         agent.isStopped = true;
         agent.velocity = Vector3.zero;
         animator.SetTrigger("Attack");                     // 칼을 드는 동작 (베는 판정은 없음, OnStrikeEvent 참고)
-        AudioManager.Play(SoundId.SpikeWarn, transform.position, 0.8f);
+        AudioManager.Play(SoundId.BomberFuse, transform.position);
         if (ring == null) ring = UpgradeEffects.MakeRing(transform, blastRadius, new Color(1f, 0.15f, 0.1f));
     }
 
@@ -85,7 +85,7 @@ public class BomberEnemy : MeleeEnemy
             deathFusing = true;
             fuseTimer = 0f;
             if (ring == null) ring = UpgradeEffects.MakeRing(transform, blastRadius, new Color(1f, 0.15f, 0.1f));
-            AudioManager.Play(SoundId.SpikeWarn, transform.position, 0.8f);
+            AudioManager.Play(SoundId.BomberFuse, transform.position);
         }
         base.OnDeath(info);
     }
@@ -116,7 +116,7 @@ public class BomberEnemy : MeleeEnemy
 
         Vector3 center = transform.position;
         PoolManager.Instance.floorBlastBoom.Get(center, Quaternion.identity);
-        AudioManager.Play(SoundId.BossBlastBoom, center, 0.8f);
+        AudioManager.Play(SoundId.BomberBoom, center);
 
         // 주변 몬스터 (다른 자폭 해골이 맞아 쓰러지면 또 터짐 → 연쇄 폭발)
         UpgradeEffects.DamageAround(center, blastRadius, 2f, enemyDamage, this, false);

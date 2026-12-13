@@ -16,6 +16,9 @@ public enum SoundId
 
     // 환경·UI
     DoorOpen, DoorClose, KeyPickup, PotionPickup, SpikeWarn, SpikeUp, UIClick, GameOver, Escape, TorchLoop,
+
+    // 새 몬스터·보스·강화 전용 (번호가 밀리지 않게 항상 맨 뒤에 추가)
+    SniperAim, SniperShot, BomberFuse, BomberBoom, NecroHeal, ChainZap, BossChargeHit, BookPickup,
 }
 
 // 배경음악 종류

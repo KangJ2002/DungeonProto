@@ -53,7 +53,7 @@ public class NecromancerEnemy : GroundEnemy
         if (done.Count == 0) return false;
 
         animator.SetTrigger("Attack");                          // 지팡이를 내미는 동작 (마법구는 안 나감)
-        AudioManager.Play(SoundId.BossSummon, transform.position + Vector3.up, 0.5f);
+        AudioManager.Play(SoundId.NecroHeal, transform.position + Vector3.up);
         return true;
     }
 

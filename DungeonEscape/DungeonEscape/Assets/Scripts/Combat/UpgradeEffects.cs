@@ -74,6 +74,13 @@ public static class UpgradeEffects
         }
         found.Sort((a, b) => a.dist.CompareTo(b.dist));
 
+        // 지직 소리: 여러 발이 한꺼번에 튀어도 0.08초에 한 번만
+        if (found.Count > 0 && Time.time - lastZapAt >= 0.08f)
+        {
+            lastZapAt = Time.time;
+            AudioManager.Play(SoundId.ChainZap, from);
+        }
+
         for (int i = 0; i < found.Count && i < Upgrades.ChainTargets; i++)
         {
             DrawBolt(from, found[i].pos);
@@ -84,6 +91,7 @@ public static class UpgradeEffects
 
     // 지그재그 번개 선 (0.15초 뒤 사라짐). 한 프레임에 6줄까지만 그림 (피해는 그대로)
     const int MaxBoltsPerFrame = 6;
+    static float lastZapAt = -1f;
     static int boltFrame = -1, boltsThisFrame;
 
     static void DrawBolt(Vector3 a, Vector3 b)

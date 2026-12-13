@@ -40,6 +40,10 @@ public static class DungeonSoundSetup
         { SoundId.SpikeWarn, (0.4f, false, 15f) },    { SoundId.SpikeUp, (0.6f, false, 18f) },
         { SoundId.UIClick, (0.6f, true, 0f) },        { SoundId.GameOver, (0.9f, true, 0f) },
         { SoundId.Escape, (0.9f, true, 0f) },         { SoundId.TorchLoop, (0.35f, false, 8f) },
+        { SoundId.SniperAim, (0.7f, false, 40f) },    { SoundId.SniperShot, (0.8f, false, 45f) },
+        { SoundId.BomberFuse, (0.9f, false, 30f) },   { SoundId.BomberBoom, (1f, false, 45f) },
+        { SoundId.NecroHeal, (0.8f, false, 35f) },    { SoundId.ChainZap, (0.5f, false, 30f) },
+        { SoundId.BossChargeHit, (1f, false, 60f) },  { SoundId.BookPickup, (0.8f, true, 0f) },
     };
 
     [MenuItem("Dungeon/소리 연결")]

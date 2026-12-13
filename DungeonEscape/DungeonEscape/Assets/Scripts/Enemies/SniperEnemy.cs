@@ -39,7 +39,7 @@ public class SniperEnemy : GroundEnemy
         aimTimer = 0f;
         if (line == null) line = MakeLine();
         line.enabled = true;
-        AudioManager.Play(SoundId.SpikeWarn, firePoint.position, 0.6f);
+        AudioManager.Play(SoundId.SniperAim, firePoint.position);
     }
 
     protected override void Update()
@@ -81,7 +81,7 @@ public class SniperEnemy : GroundEnemy
 
     void FireAlong(Vector3 dir)
     {
-        AudioManager.Play(SoundId.EnemyCast, firePoint.position);
+        AudioManager.Play(SoundId.SniperShot, firePoint.position);
         GameObject orb = PoolManager.Instance.enemyOrb.Get(firePoint.position, Quaternion.LookRotation(dir));
         orb.GetComponent<Projectile>().Launch(dir, shotSpeed, shotDamage, orbData.range, PoolManager.Instance.enemyOrbHit);
     }
