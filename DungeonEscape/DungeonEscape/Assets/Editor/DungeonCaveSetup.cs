@@ -64,6 +64,7 @@ public static class DungeonCaveSetup
         BuildCeiling();
         BuildPlatforms();
         BuildTorches();
+        DungeonCaveGlow.Run(level, torchSpots);     // 빛나는 수정·버섯 (바위·장식이 이 자리를 피함)
         BuildPillars();
         BuildWallRocks();
         BuildNoMonsterZones();
@@ -75,6 +76,7 @@ public static class DungeonCaveSetup
         PlaceSpikes();
         SetupBossArea();
         PlacePlayerAndTitleCam();
+        DungeonCaveGlow.SetupAmbience();           // 구역별 주변광·안개 + 떠다니는 먼지·불티
 
         // ── 3) 장식 → NavMesh
         DungeonCaveDecor.Run(gDeco, torchSpots);
@@ -84,7 +86,8 @@ public static class DungeonCaveSetup
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
-        Debug.Log($"동굴 던전 완료: 벽 {gWalls.childCount}, 바닥 {gFloor.childCount}, 바위 {gRocks.childCount}, 횃불 {gTorches.childCount}, 장식 {gDeco.childCount}개. NavMesh를 굽고 씬을 저장했습니다.");
+        Transform glow = level.Find("Glow");
+        Debug.Log($"동굴 던전 완료: 벽 {gWalls.childCount}, 바닥 {gFloor.childCount}, 바위 {gRocks.childCount}, 횃불 {gTorches.childCount}, 장식 {gDeco.childCount}, 수정·버섯 {(glow != null ? glow.childCount : 0)}개. NavMesh를 굽고 씬을 저장했습니다.");
     }
 
     // ───────────────────────── 에셋 ─────────────────────────
@@ -180,6 +183,7 @@ public static class DungeonCaveSetup
             Vector3 delta = top - lt.position;
             foreach (Transform c in root.transform)
                 if (c != m.transform) c.position += delta;
+            DungeonCaveGlow.AddEmbers(root, light.transform.position);   // 불꽃에서 튀어 오르는 불티
         }
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -483,6 +487,7 @@ public static class DungeonCaveSetup
     {
         var t = (GameObject)PrefabUtility.InstantiatePrefab(torchStand, gTorches);
         t.transform.position = pos;
+        DungeonCaveGlow.TintTorch(t);              // 구역 색 횃불
         torchSpots.Add(pos);
     }
 
