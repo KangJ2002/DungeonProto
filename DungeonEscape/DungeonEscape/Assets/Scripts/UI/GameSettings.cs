@@ -54,16 +54,26 @@ public static class GameSettings
     static ColorAdjustments colorAdjust;   // 지금 씬의 밝기 조절 칸
     static float baseExposure;             // 씬에 원래 정해 둔 노출 (여기에 설정 값을 더함)
 
-    // 저장된 값 불러오기 (게임 시작할 때·씬을 불러올 때 PauseMenu가 부름)
+    // 씬의 어떤 오브젝트보다도 먼저 저장된 값을 불러옴
+    // (전에는 PauseMenu.Awake에서만 불러와서, 보스·몬스터가 먼저 체력을 정하면 난이도가 "보통"으로 들어갔음)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void LoadEarly() { LoadValues(); }
+
+    // 저장된 값 불러오기 (게임 시작할 때·씬을 불러올 때 PauseMenu가 부름) + 밝기 적용
     public static void Load()
+    {
+        LoadValues();
+        FindVolume();
+        ApplyBrightness();
+    }
+
+    static void LoadValues()
     {
         Sensitivity = PlayerPrefs.GetFloat(KeySensitivity, DefaultSensitivity);
         Brightness = PlayerPrefs.GetFloat(KeyBrightness, DefaultBrightness);
         SfxVolume = PlayerPrefs.GetFloat(KeySfx, DefaultVolume);
         MusicVolume = PlayerPrefs.GetFloat(KeyMusic, DefaultVolume);
         CurrentDifficulty = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt(KeyDifficulty, (int)Difficulty.Normal), 0, 3);
-        FindVolume();
-        ApplyBrightness();
     }
 
     public static void SetSensitivity(float v)
