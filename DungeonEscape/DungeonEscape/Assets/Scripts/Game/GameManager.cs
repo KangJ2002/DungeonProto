@@ -124,7 +124,7 @@ public class GameManager : MonoBehaviour
             else
             {
                 // 마우스가 안 잠겨 있으면 일시정지 (클릭하면 다시 잠금 → 계속)
-                IsPaused = Cursor.lockState != CursorLockMode.Locked;
+                IsPaused = Cursor.lockState != CursorLockMode.Locked && !PresentationShots.Running;   // 사진 찍는 중엔 마우스가 풀려도 계속
                 // 일시정지면 0, 맞혔을 때 멈칫(히트스톱) 중이면 아주 느리게, 아니면 1
                 bool hitStop = Time.unscaledTime < HitFeedback.HitStopUntil;
                 Time.timeScale = IsPaused ? 0f : (hitStop ? HitFeedback.HitStopScale : 1f);

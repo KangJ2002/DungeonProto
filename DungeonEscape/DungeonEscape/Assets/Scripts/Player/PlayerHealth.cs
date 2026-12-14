@@ -31,6 +31,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public void TakeDamage(DamageInfo info)
     {
         if (IsDead) return;                           // 이미 죽었으면 무시
+        if (PresentationShots.Running) return;        // 발표 사진 찍는 중에는 안 맞음
 
         // 난이도 배율 (쉬움 0.6배 ~ 매우 어려움 1.7배), 최소 1
         int amount = Mathf.Max(1, Mathf.RoundToInt(info.amount * GameSettings.EnemyDamageMult));

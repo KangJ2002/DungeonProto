@@ -57,6 +57,13 @@ public class PlayerLook : MonoBehaviour
         cameraTarget.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
     }
 
+    // 보는 방향을 코드로 정하기 (발표 사진 자동 촬영용)
+    public void SetView(float yaw, float pitch)
+    {
+        Yaw = yaw;
+        Pitch = Mathf.Clamp(pitch, -cameraData.maxUpAngle, cameraData.maxDownAngle);
+    }
+
     public void SetLocked(bool locked)
     {
         Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;

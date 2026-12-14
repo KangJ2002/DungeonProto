@@ -127,6 +127,9 @@ public class PlayerAttack : MonoBehaviour
     }
 
     // AnimationEventRelay가 부름 (애니메이션에서 지팡이를 내미는 순간)
+    // 코드로 "공격 버튼 누름" (발표 사진 자동 촬영용)
+    public void PressAttack() => OnAttackPressed();
+
     public void OnFireEvent()
     {
         if (!swinging || fired) return;      // 한 번 휘두르기에 한 발만
