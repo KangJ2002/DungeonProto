@@ -171,7 +171,7 @@ public static class DungeonCaveGlow
         m.SetFloat("_Cull", 0f);                       // 앞뒤 모두 그림 (만든 모델의 면 방향이 혹시 뒤집혀도 보이게)
         m.SetColor("_EmissionColor", emission);
         m.EnableKeyword("_EMISSION");
-        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;   // "빛남 사용 중" 표시 → Unity가 _EMISSION을 지우지 않게
         EditorUtility.SetDirty(m);
         return m;
     }
