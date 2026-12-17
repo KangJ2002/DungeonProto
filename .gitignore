@@ -40,3 +40,7 @@ Thumbs.db
 
 # 받은 에셋 원본 (zip·압축 푼 것, 쓸 파일만 Assets/Audio/Custom에 복사)
 downloads/
+
+# Claude Code 작업용 파일 (내 PC에만 둠)
+.claude/
+CLAUDE.md
