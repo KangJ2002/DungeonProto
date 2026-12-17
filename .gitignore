@@ -44,3 +44,14 @@ downloads/
 # Claude Code 작업용 파일 (내 PC에만 둠)
 .claude/
 CLAUDE.md
+
+# 작업 메모·프로토타입·도구 (내 PC에만 둠, 게임 실행에 필요 없음)
+spec_room4.md
+spec_expansion.md
+unity_guide.md
+현재_결과_요약.md
+제출문서_정리.md
+sound_sources.md
+index.html
+genmodels.py
+/tools/
