@@ -11,7 +11,7 @@ A wizard fights through a winding cave, defeats the boss "Prison Guardian" and e
 ## Play it
 
 - **Windows build:** download the zip from the [Releases](https://github.com/KangJ2002/DungeonProto/releases) page, unzip it and run the .exe.
-- **Playtime video:** [YouTube link to be added]
+- **Playtime video:** [https://youtu.be/ZFNpC6cd2Gc]
 - **From the source:** open the `DungeonEscape/DungeonEscape` folder in Unity 6000.6.0f1, open `Assets/Scenes/Dungeon.unity` and press Play.
 
 ## How to play
